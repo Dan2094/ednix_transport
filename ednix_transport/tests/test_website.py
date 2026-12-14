@@ -171,3 +171,25 @@ class TestWebsite(TransportTestCase):
 			"Transport Schedule", sched.name, "departure_datetime", add_days(sched.departure_datetime, -5)
 		)
 		self.assertIsNone(data.get_public_schedule(sched.name))
+
+	def test_agency_cash_payment_confirms_an_online_reservation(self):
+		from ednix_transport.api.agency import record_agency_payment
+
+		sched = self._create_schedule()
+		_hold, booking = self._book(sched, seats=("1A", "1B"), phone=PHONE)
+
+		frappe.set_user("Guest")
+		with self.assertRaises(frappe.PermissionError):
+			record_agency_payment(booking.name)
+		frappe.set_user("Administrator")
+
+		res = record_agency_payment(booking.name, "Agency Cash")
+		bk = frappe.get_doc("Transport Booking", booking.name)
+		self.assertEqual((bk.booking_status, bk.payment_status), ("Confirmed", "Paid"))
+		self.assertEqual(res["amount"], bk.grand_total)
+		self.assertEqual(frappe.db.count("Transport Ticket", {"booking": bk.name}), 2)
+		pe = frappe.db.get_value("Transport Payment Transaction", res["transaction"], "payment_entry")
+		self.assertEqual(frappe.db.get_value("Payment Entry", pe, "paid_to"), self.cash_account)
+
+		with self.assertRaises(frappe.ValidationError):
+			record_agency_payment(booking.name)

@@ -7,6 +7,52 @@ frappe.ui.form.on("Transport Booking", {
 		const awaiting = frm.doc.booking_status === "Pending Payment" && frm.doc.payment_status !== "Paid";
 		if (!awaiting) return;
 
+		frm.add_custom_button(__("Record Agency Payment"), () => {
+			const dialog = new frappe.ui.Dialog({
+				title: __("Take payment at the counter"),
+				fields: [
+					{
+						fieldname: "payment_method",
+						label: __("Paid By"),
+						fieldtype: "Select",
+						options: ["Agency Cash", "Bank Card", "Bank Transfer"],
+						default: "Agency Cash",
+						reqd: 1,
+					},
+					{
+						fieldname: "reference",
+						label: __("Receipt / Transfer Reference"),
+						fieldtype: "Data",
+						description: __("Optional for cash."),
+					},
+					{
+						fieldname: "amount_note",
+						fieldtype: "HTML",
+						options: `<p><b>${__("Collect")}: ${format_currency(
+							frm.doc.outstanding_amount || frm.doc.grand_total,
+							frm.doc.currency
+						)}</b></p>`,
+					},
+				],
+				primary_action_label: __("Confirm Payment and Issue Tickets"),
+				primary_action(values) {
+					frappe
+						.call({
+							method: "ednix_transport.api.agency.record_agency_payment",
+							args: { booking: frm.doc.name, ...values },
+							freeze: true,
+							freeze_message: __("Issuing tickets..."),
+						})
+						.then(() => {
+							dialog.hide();
+							frappe.show_alert({ message: __("Paid. Tickets issued."), indicator: "green" });
+							frm.reload_doc();
+						});
+				},
+			});
+			dialog.show();
+		});
+
 		frm.add_custom_button(__("Request Mobile Money"), () => {
 			const dialog = new frappe.ui.Dialog({
 				title: __("Send payment prompt to customer's phone"),

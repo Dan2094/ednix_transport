@@ -72,11 +72,12 @@
    "label": "Seat Map",
    "fieldtype": "Table",
    "options": "Bus Seat",
-   "reqd": 1
+   "reqd": 1,
+   "allow_bulk_edit": 1
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-14 18:00:31.558264",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Bus Seat Configuration",

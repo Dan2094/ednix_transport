@@ -278,6 +278,19 @@ payment deadline, maximum seats per booking and refund table come from the exist
 - **Cancellations** made on the site go through the same policy engine as desk cancellations:
   credit notes, a Transport Refund to pay out, and seats released for sale.
 
+### Taking payment at an agency
+
+A customer who chose "pay at an agency" shows the booking reference at the counter. The agent opens
+the booking in the desk, clicks **Record Agency Payment**, and picks Agency Cash, Bank Card or Bank Transfer.
+That issues the tickets, the invoice and the payment entry. Cash goes into the branch's cash account.
+The customer sees the tickets on My booking straight away.
+
+### Test guide
+
+`docs/Ednix_Transport_Test_Guide.pdf` sets up a realistic test company and runs 12 test scripts with
+expected results. It covers every settings screen with values: accounts, the TVA template, terminals,
+agencies, seat maps, schedules, Mobile Money sandbox, website and WhatsApp.
+
 ### Deploying
 
 ```bash
