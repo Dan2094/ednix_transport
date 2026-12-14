@@ -148,6 +148,22 @@ def after_migrate():
 	setup_modes_of_payment()
 	setup_default_items()
 	setup_cancellation_defaults()
+	sync_workspace()
+
+
+def sync_workspace():
+	"""Re-imports the module workspace on every migrate.
+
+	Frappe skips a changed workspace file whose 'modified' date is not newer than the
+	copy in the database, which would leave new menu entries out of the sidebar.
+	"""
+	from frappe.modules.import_file import import_file_by_path
+
+	path = frappe.get_app_path(
+		"ednix_transport", "ednix_transport", "workspace", "ednix_transport", "ednix_transport.json"
+	)
+	import_file_by_path(path, force=True)
+	frappe.clear_cache()
 
 
 def setup_cancellation_defaults():

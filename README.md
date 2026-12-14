@@ -160,6 +160,14 @@ Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and ra
   the documentation Orange gives you with your merchant account, and do a small real payment
   before opening sales.
 
+## Workspace
+
+Everything is under the **Ednix Transport** module in the sidebar (and on the apps screen):
+Bookings & Ticketing, Payments & Refunds (payment transactions, refunds, mobile money
+settings), Trips, Network, Fleet & Crew, Accounting and Settings, plus shortcuts with live
+counts (pending payments, open trips, payments under review, refunds due). The workspace is
+re-synced from the app on every `bench migrate`, so new entries appear after an update.
+
 ## Cancellations and refunds
 
 ### Refund policy
