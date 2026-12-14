@@ -1,0 +1,72 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ticket",
+  "passenger_name",
+  "seat_number",
+  "ticket_total",
+  "refund_percent",
+  "credit_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "ticket",
+   "label": "Ticket",
+   "fieldtype": "Link",
+   "options": "Transport Ticket",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "passenger_name",
+   "label": "Passenger",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "seat_number",
+   "label": "Seat",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ticket_total",
+   "label": "Ticket Total",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "refund_percent",
+   "label": "Refund %",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "credit_note",
+   "label": "Credit Note",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Refund Ticket",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

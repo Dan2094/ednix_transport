@@ -113,7 +113,7 @@ def create_and_submit_booking_invoices(booking_doc, tickets: list) -> list[str]:
 	"""
 	existing_invoices = frappe.get_all(
 		"Sales Invoice",
-		filters={"custom_transport_booking": booking_doc.name, "docstatus": 1},
+		filters={"custom_transport_booking": booking_doc.name, "docstatus": 1, "is_return": 0},
 		pluck="name",
 		order_by="creation asc",
 	)
@@ -174,6 +174,21 @@ def on_sales_invoice_cancel(doc, method=None):
 	if not booking_name or not frappe.db.exists("Transport Booking", booking_name):
 		return
 
+	if doc.is_return:
+		from ednix_transport.accounting.payment_entry import update_booking_payment_status
+
+		frappe.db.sql(
+			"UPDATE `tabTransport Ticket` SET credit_note = NULL WHERE credit_note = %s", (doc.name,)
+		)
+		update_booking_payment_status(booking_name)
+		frappe.get_doc("Transport Booking", booking_name).add_comment(
+			"Info",
+			_(
+				"Credit note {0} was cancelled. The tickets stay cancelled; re-issue the credit if needed."
+			).format(doc.name),
+		)
+		return
+
 	frappe.db.sql(
 		"""
 		UPDATE `tabTransport Ticket`
@@ -185,7 +200,12 @@ def on_sales_invoice_cancel(doc, method=None):
 
 	remaining = frappe.get_all(
 		"Sales Invoice",
-		filters={"custom_transport_booking": booking_name, "docstatus": 1, "name": ["!=", doc.name]},
+		filters={
+			"custom_transport_booking": booking_name,
+			"docstatus": 1,
+			"is_return": 0,
+			"name": ["!=", doc.name],
+		},
 		pluck="name",
 		order_by="creation asc",
 		limit=1,

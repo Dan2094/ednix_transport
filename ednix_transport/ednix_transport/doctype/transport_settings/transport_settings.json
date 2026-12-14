@@ -13,7 +13,11 @@
   "default_booking_expiry_minutes",
   "max_seats_per_booking",
   "enable_guest_checkout",
-  "require_payment_before_ticket_issue"
+  "require_payment_before_ticket_issue",
+  "cancellation_section",
+  "allow_customer_cancellation",
+  "cancellation_cutoff_hours",
+  "cancellation_policy"
  ],
  "fields": [
   {
@@ -76,6 +80,31 @@
    "label": "Require Payment Before Ticket Issuance",
    "fieldtype": "Check",
    "default": "1"
+  },
+  {
+   "fieldname": "cancellation_section",
+   "label": "Cancellation & Refunds",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "allow_customer_cancellation",
+   "label": "Customers Can Cancel Online",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "cancellation_cutoff_hours",
+   "label": "Online Cancellation Cutoff (Hours Before Departure)",
+   "fieldtype": "Float",
+   "default": "2",
+   "description": "Customers cannot cancel themselves closer to departure than this. Agents can cancel until departure."
+  },
+  {
+   "fieldname": "cancellation_policy",
+   "label": "Refund Policy",
+   "fieldtype": "Table",
+   "options": "Cancellation Policy Rule",
+   "description": "The refund % of the first rule whose hours are met applies. If no rule matches, nothing is refunded. Trips cancelled by the operator are always refunded 100%."
   }
  ],
  "issingle": 1,

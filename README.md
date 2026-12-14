@@ -160,6 +160,67 @@ Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and ra
   the documentation Orange gives you with your merchant account, and do a small real payment
   before opening sales.
 
+## Cancellations and refunds
+
+### Refund policy
+
+Set in **Transport Settings → Cancellation & Refunds**. On install (or the first migrate after
+upgrading) the policy is filled with defaults you should adjust:
+
+| Cancelled at least … before departure | Refund |
+|---|---|
+| 48 hours | 90% |
+| 24 hours | 75% |
+| 2 hours | 50% |
+| less than 2 hours | nothing |
+
+The first rule whose hours are met applies. **Online Cancellation Cutoff** (default 2 hours)
+stops customers cancelling themselves close to departure; agents can still cancel until
+departure. Nothing can be cancelled once the trip has departed or a ticket has been
+validated or boarded. A trip cancelled by the operator is always refunded 100%.
+
+### What a cancellation does
+
+* **Unpaid booking**: the seats are released. Nothing is posted.
+* **Confirmed booking** (all tickets or only some):
+  1. the seats go back on sale and the tickets are marked Cancelled (their QR codes stop working);
+  2. a **credit note** (return Sales Invoice) is issued against the original invoice for the
+     refunded share of each ticket, reversing that share of the revenue and of the VAT. The
+     retained share stays invoiced as the cancellation fee;
+  3. with revenue recognised *On Trip Completion*, the retained share is moved from the
+     deferred revenue account to revenue at once by a Journal Entry;
+  4. a **Transport Refund** records what was credited, what was kept, and how much money is
+     owed back. If the booking was never paid (corporate credit), the credit note reduces the
+     unpaid invoice and nothing is owed.
+
+### Paying refunds back
+
+Refunds are paid out by a person: send the money by MTN MoMo / Orange Money from the merchant
+account, hand over cash, or make a bank transfer. Then open the Transport Refund and use
+**Mark as Paid** with the payout reference. This posts a *Pay* Payment Entry from the matching
+clearing, cash or bank account against the credit note, and sets the booking to *Refunded* or
+*Partially Refunded*. Cancelling that Payment Entry puts the refund back to Pending. The
+workspace shortcut **Refunds Due** counts refunds still to pay.
+
+Automatic payouts through the operators' APIs are not included: MTN needs a separate
+Disbursement subscription, and Orange Cameroon's cash-in API is not publicly documented.
+
+### Desk actions and API
+
+* Booking: **Cancel Booking** (choose tickets, see the refund before confirming; managers may
+  override the refund %).
+* Trip (Transport Schedule): **Actions → Cancel Trip** closes it and cancels every booking with
+  a full refund. Failures are listed and the action can be run again.
+* Transport Refund: **Mark as Paid**.
+
+Guest endpoints under `/api/method/ednix_transport.api.cancellations.<name>`, authorised by
+booking reference and phone like `track_booking`:
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `get_cancellation_quote` | GET/POST | `booking_reference`, `customer_phone`, optional `tickets` (JSON list); returns the refund that would apply |
+| `cancel_my_booking` | POST | same, plus `reason`; applies the policy |
+
 ## Tests
 
 ```bash
@@ -179,7 +240,7 @@ tests replace the operators' HTTP APIs with a fake, so no network access or cred
 
 ## Not in this release
 
-Booking cancellation and refunds, discounts and service charges (the fields exist; service charge
+Automatic refund payouts through the mobile money APIs, discounts and service charges (the fields exist; service charge
 must be 0), return trips, boarding/validation UI, ticket PDFs.
 
 ## License

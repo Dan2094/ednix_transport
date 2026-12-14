@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\": \"168fe69c83\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Access</b></span>\", \"col\": 12}}, {\"id\": \"58da0c3253\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Booking\", \"col\": 3}}, {\"id\": \"f6aede248f\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Payment\", \"col\": 3}}, {\"id\": \"15b4e23076\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Open Trips\", \"col\": 3}}, {\"id\": \"a163ca0851\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tickets\", \"col\": 3}}, {\"id\": \"3285970607\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}, {\"id\": \"84f8764938\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Buses\", \"col\": 3}}, {\"id\": \"dddd37dfc7\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"a39252e9f5\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\", \"col\": 12}}, {\"id\": \"43fded2b88\", \"type\": \"card\", \"data\": {\"card_name\": \"Bookings & Ticketing\", \"col\": 4}}, {\"id\": \"3543e2690d\", \"type\": \"card\", \"data\": {\"card_name\": \"Trips\", \"col\": 4}}, {\"id\": \"a8f32e82ad\", \"type\": \"card\", \"data\": {\"card_name\": \"Network\", \"col\": 4}}, {\"id\": \"82203a7b52\", \"type\": \"card\", \"data\": {\"card_name\": \"Fleet & Crew\", \"col\": 4}}, {\"id\": \"e5ec24a5a5\", \"type\": \"card\", \"data\": {\"card_name\": \"Accounting\", \"col\": 4}}, {\"id\": \"b8d6545b38\", \"type\": \"card\", \"data\": {\"card_name\": \"Settings\", \"col\": 4}}]",
+ "content": "[{\"id\": \"168fe69c83\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Access</b></span>\", \"col\": 12}}, {\"id\": \"58da0c3253\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Booking\", \"col\": 3}}, {\"id\": \"f6aede248f\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Payment\", \"col\": 3}}, {\"id\": \"15b4e23076\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Open Trips\", \"col\": 3}}, {\"id\": \"a163ca0851\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tickets\", \"col\": 3}}, {\"id\": \"3285970607\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}, {\"id\": \"882bbf6b6d\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Refunds Due\", \"col\": 3}}, {\"id\": \"84f8764938\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Buses\", \"col\": 3}}, {\"id\": \"dddd37dfc7\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"a39252e9f5\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\", \"col\": 12}}, {\"id\": \"43fded2b88\", \"type\": \"card\", \"data\": {\"card_name\": \"Bookings & Ticketing\", \"col\": 4}}, {\"id\": \"3543e2690d\", \"type\": \"card\", \"data\": {\"card_name\": \"Trips\", \"col\": 4}}, {\"id\": \"a8f32e82ad\", \"type\": \"card\", \"data\": {\"card_name\": \"Network\", \"col\": 4}}, {\"id\": \"82203a7b52\", \"type\": \"card\", \"data\": {\"card_name\": \"Fleet & Crew\", \"col\": 4}}, {\"id\": \"e5ec24a5a5\", \"type\": \"card\", \"data\": {\"card_name\": \"Accounting\", \"col\": 4}}, {\"id\": \"b8d6545b38\", \"type\": \"card\", \"data\": {\"card_name\": \"Settings\", \"col\": 4}}]",
  "creation": "2026-12-14 00:00:00.000000",
  "custom_blocks": [],
  "docstatus": 0,
@@ -16,7 +16,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Bookings & Ticketing",
-   "link_count": 4,
+   "link_count": 5,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -48,6 +48,17 @@
    "label": "Transport Payment Transaction",
    "link_count": 0,
    "link_to": "Transport Payment Transaction",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Refund",
+   "link_count": 0,
+   "link_to": "Transport Refund",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link",
@@ -378,6 +389,15 @@
    "color": "Cyan",
    "format": "{} Under Review",
    "stats_filter": "{\"payment_status\": \"Under Review\"}"
+  },
+  {
+   "label": "Refunds Due",
+   "link_to": "Transport Refund",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Red",
+   "format": "{} to Pay",
+   "stats_filter": "{\"status\": \"Pending\"}"
   },
   {
    "label": "Buses",

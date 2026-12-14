@@ -27,6 +27,12 @@
   "sales_invoice",
   "invoice_item_reference",
   "revenue_journal_entry",
+  "cancellation_section",
+  "cancelled_at",
+  "refund",
+  "column_break_cancellation",
+  "refund_percent",
+  "credit_note",
   "status_section",
   "payment_status",
   "ticket_status",
@@ -191,6 +197,48 @@
    "label": "Revenue Recognition Journal Entry",
    "fieldtype": "Link",
    "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_section",
+   "label": "Cancellation",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "depends_on": "cancelled_at"
+  },
+  {
+   "fieldname": "cancelled_at",
+   "label": "Cancelled At",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "refund",
+   "label": "Refund",
+   "fieldtype": "Link",
+   "options": "Transport Refund",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_cancellation",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "refund_percent",
+   "label": "Refund %",
+   "fieldtype": "Percent",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "credit_note",
+   "label": "Credit Note",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
    "read_only": 1,
    "no_copy": 1
   },

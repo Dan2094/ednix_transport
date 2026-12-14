@@ -109,18 +109,34 @@ def update_booking_payment_status(booking_name: str):
 	"""Recomputes paid/outstanding from submitted Payment Entries (source of truth)."""
 	booking = frappe.get_doc("Transport Booking", booking_name)
 	precision = get_currency_precision(booking.currency)
-	total_paid = flt(
-		frappe.db.sql(
+	received, refunded = (
+		flt(v, precision)
+		for v in frappe.db.sql(
 			"""
-			SELECT COALESCE(SUM(paid_amount), 0) FROM `tabPayment Entry`
-			WHERE custom_transport_booking = %s AND docstatus = 1 AND payment_type = 'Receive'
+			SELECT COALESCE(SUM(CASE WHEN payment_type = 'Receive' THEN paid_amount ELSE 0 END), 0),
+			       COALESCE(SUM(CASE WHEN payment_type = 'Pay' THEN paid_amount ELSE 0 END), 0)
+			FROM `tabPayment Entry`
+			WHERE custom_transport_booking = %s AND docstatus = 1
+			""",
+			(booking_name,),
+		)[0]
+	)
+	credited = flt(
+		-frappe.db.sql(
+			"""
+			SELECT COALESCE(SUM(grand_total), 0) FROM `tabSales Invoice`
+			WHERE custom_transport_booking = %s AND docstatus = 1 AND is_return = 1
 			""",
 			(booking_name,),
 		)[0][0],
 		precision,
 	)
-	outstanding = max(0.0, flt(flt(booking.grand_total) - total_paid, precision))
-	if total_paid <= 0:
+	net_paid = flt(received - refunded, precision)
+	amount_due = flt(flt(booking.grand_total) - credited, precision)
+	outstanding = max(0.0, flt(amount_due - net_paid, precision))
+	if refunded > 0:
+		pay_status = "Refunded" if net_paid <= 0 else "Partially Refunded"
+	elif net_paid <= 0:
 		pay_status = "Unpaid"
 	elif outstanding <= 0:
 		pay_status = "Paid"
@@ -128,17 +144,31 @@ def update_booking_payment_status(booking_name: str):
 		pay_status = "Partially Paid"
 
 	booking.db_set(
-		{"paid_amount": total_paid, "outstanding_amount": outstanding, "payment_status": pay_status},
+		{
+			"paid_amount": net_paid,
+			"refunded_amount": refunded,
+			"cancelled_amount": credited,
+			"outstanding_amount": outstanding,
+			"payment_status": pay_status,
+		},
 		update_modified=False,
 	)
+	ticket_status = "Paid" if pay_status in ("Refunded", "Partially Refunded") else pay_status
 	frappe.db.sql(
-		"UPDATE `tabTransport Ticket` SET payment_status = %s WHERE booking = %s AND payment_status != 'Refunded'",
-		(pay_status, booking_name),
+		"""
+		UPDATE `tabTransport Ticket` SET payment_status = %s
+		WHERE booking = %s AND ticket_status != 'Cancelled' AND payment_status != 'Refunded'
+		""",
+		(ticket_status, booking_name),
 	)
 	return pay_status
 
 
 def on_payment_entry_cancel(doc, method=None):
+	if doc.get("custom_transport_refund"):
+		from ednix_transport.booking.cancellation import on_refund_payment_cancel
+
+		on_refund_payment_cancel(doc)
 	tx_name = getattr(doc, "custom_payment_transaction", None)
 	if tx_name and frappe.db.exists("Transport Payment Transaction", tx_name):
 		frappe.db.set_value(

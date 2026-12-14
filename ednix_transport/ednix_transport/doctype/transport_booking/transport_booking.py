@@ -46,4 +46,7 @@ class TransportBooking(Document):
 		self.discount_amount = flt(discount, precision)
 		self.tax_amount = flt(tax, precision)
 		self.grand_total = flt(subtotal - discount + tax + flt(self.service_charge), precision)
-		self.outstanding_amount = max(0.0, flt(self.grand_total - flt(self.paid_amount), precision))
+		self.outstanding_amount = max(
+			0.0,
+			flt(self.grand_total - flt(self.cancelled_amount) - flt(self.paid_amount), precision),
+		)

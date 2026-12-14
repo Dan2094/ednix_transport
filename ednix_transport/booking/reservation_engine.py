@@ -280,8 +280,10 @@ def confirm_booking_and_post_accounting(
 	caller's pending work is committed first (see seat_locking.lock_schedule).
 	"""
 	booking = _lock_booking(booking_name)
-	if booking.booking_status == "Cancelled":
-		frappe.throw(_("Cannot confirm cancelled booking {0}.").format(booking.name))
+	if booking.booking_status in ("Cancelled", "Expired"):
+		frappe.throw(
+			_("Cannot confirm {0} booking {1}.").format(booking.booking_status.lower(), booking.name)
+		)
 
 	if payment_transaction_name:
 		_validate_payment_transaction(booking, payment_transaction_name)
@@ -291,7 +293,7 @@ def confirm_booking_and_post_accounting(
 				_("Verified payment is required before confirming booking {0}.").format(booking.name)
 			)
 
-	if booking.booking_status != "Confirmed":
+	if booking.booking_status not in ("Confirmed", "Partially Cancelled"):
 		_convert_holds_to_sales(booking)
 
 	tickets = issue_tickets_for_booking(booking)

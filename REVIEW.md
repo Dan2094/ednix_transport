@@ -79,7 +79,7 @@ non-party Liability account is accepted.
 
 ## Not covered by Release 1 (unchanged scope)
 
-Cancellations and refunds, discounts, service
+Discounts, service
 charges, return trips, boarding/validation UI, ticket PDFs.
 
 ## Release 1.1: mobile money
@@ -98,3 +98,22 @@ APIs. Design points:
   keys are honoured.
 * Open requests stop the booking from expiring, and its seat holds are extended to match.
 * The Orange channel PIN is removed from stored provider responses.
+
+## Release 1.2: cancellations and refunds
+
+Cancellation of pending bookings and of some or all tickets of confirmed bookings, trip
+cancellation by the operator, a configurable refund policy, credit notes, a `Transport Refund`
+record and refund payout as a Payment Entry. 11 tests. Design points:
+
+* Cancellation runs under the same schedule lock as booking, so it cannot race a payment
+  confirmation or a seat sale; the whole cancellation is one database transaction.
+* Credit notes are ERPNext returns against the original invoice. Returning a line uses up its
+  quantity, so ERPNext itself refuses a second refund of the same ticket.
+* The refund owed is read from the credit notes' outstanding balance, so a never-paid booking
+  is credited without paying anything out.
+* The retained share is recognised immediately in *On Trip Completion* mode; otherwise it would
+  stay in the deferred revenue liability forever.
+* Changes to existing code: booking paid/outstanding figures now net off refunds and credit
+  notes; invoice idempotency and invoice-cancel handling ignore credit notes; repeated payment
+  callbacks on a partly cancelled booking no longer try to re-sell its cancelled seats; QR
+  verification rejects cancelled tickets.

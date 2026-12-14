@@ -346,9 +346,10 @@ def _ensure_booking_confirmed(tx_name: str):
 	)
 	if tx.needs_review:
 		return
-	if (
-		tx.payment_entry
-		and frappe.db.get_value("Transport Booking", tx.booking, "booking_status") == "Confirmed"
+	if tx.payment_entry and frappe.db.get_value("Transport Booking", tx.booking, "booking_status") in (
+		"Confirmed",
+		"Partially Cancelled",
+		"Cancelled",
 	):
 		return
 	try:

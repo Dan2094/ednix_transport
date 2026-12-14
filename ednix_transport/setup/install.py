@@ -90,8 +90,25 @@ CUSTOM_FIELDS = {
 			"no_copy": 1,
 			"search_index": 1,
 		},
+		{
+			"fieldname": "custom_transport_refund",
+			"label": "Transport Refund",
+			"fieldtype": "Link",
+			"options": "Transport Refund",
+			"insert_after": "custom_payment_transaction",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+		},
 	],
 }
+
+# Default refund policy, applied once (when the cancellation settings were never saved).
+DEFAULT_CANCELLATION_POLICY = [
+	{"hours_before_departure": 48, "refund_percent": 90},
+	{"hours_before_departure": 24, "refund_percent": 75},
+	{"hours_before_departure": 2, "refund_percent": 50},
+]
 
 ROLES = [
 	{"role_name": "Transport Administrator", "desk_access": 1},
@@ -121,6 +138,7 @@ def after_install():
 	setup_modes_of_payment()
 	setup_default_items()
 	setup_default_settings()
+	setup_cancellation_defaults()
 	frappe.db.commit()
 
 
@@ -129,6 +147,22 @@ def after_migrate():
 	setup_roles()
 	setup_modes_of_payment()
 	setup_default_items()
+	setup_cancellation_defaults()
+
+
+def setup_cancellation_defaults():
+	configured = frappe.db.sql(
+		"SELECT 1 FROM `tabSingles` WHERE doctype = 'Transport Settings' AND field = 'cancellation_cutoff_hours'"
+	)
+	if configured:
+		return
+	settings = frappe.get_single("Transport Settings")
+	settings.allow_customer_cancellation = 1
+	settings.cancellation_cutoff_hours = 2
+	if not settings.cancellation_policy:
+		for rule in DEFAULT_CANCELLATION_POLICY:
+			settings.append("cancellation_policy", rule)
+	settings.save(ignore_permissions=True)
 
 
 def setup_custom_fields():

@@ -36,9 +36,13 @@ def parse_qr_payload(payload: str) -> tuple[str, str]:
 def verify_ticket_qr(payload: str) -> str:
 	"""Returns the ticket name if the QR payload is genuine, otherwise throws."""
 	ticket_name, raw_token = parse_qr_payload(payload)
-	expected_hash = frappe.db.get_value("Transport Ticket", ticket_name, "ticket_token_hash")
-	if not expected_hash or not verify_token(raw_token, expected_hash):
+	ticket = frappe.db.get_value(
+		"Transport Ticket", ticket_name, ["ticket_token_hash", "ticket_status"], as_dict=True
+	)
+	if not ticket or not ticket.ticket_token_hash or not verify_token(raw_token, ticket.ticket_token_hash):
 		frappe.throw(_("Invalid ticket QR code."))
+	if ticket.ticket_status == "Cancelled":
+		frappe.throw(_("Ticket {0} has been cancelled.").format(ticket_name))
 	return ticket_name
 
 

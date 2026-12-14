@@ -1,0 +1,323 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "company",
+  "booking",
+  "schedule",
+  "customer",
+  "customer_name",
+  "customer_phone",
+  "column_break_head",
+  "status",
+  "cancelled_by",
+  "cancelled_at",
+  "reason",
+  "tickets_section",
+  "tickets",
+  "amounts_section",
+  "currency",
+  "ticket_total",
+  "credited_amount",
+  "column_break_amounts",
+  "retained_amount",
+  "refund_amount",
+  "retained_revenue_entry",
+  "payout_section",
+  "payout_method",
+  "payout_phone",
+  "original_payment_transaction",
+  "column_break_payout",
+  "payout_reference",
+  "paid_at",
+  "payment_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "RFD-.YYYY.-.#####",
+   "default": "RFD-.YYYY.-.#####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "booking",
+   "label": "Booking",
+   "fieldtype": "Link",
+   "options": "Transport Booking",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "schedule",
+   "label": "Schedule",
+   "fieldtype": "Link",
+   "options": "Transport Schedule",
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer_phone",
+   "label": "Customer Phone",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_head",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Pending\nPaid\nNot Required",
+   "default": "Pending",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "cancelled_by",
+   "label": "Cancelled By",
+   "fieldtype": "Select",
+   "options": "Customer\nAgent\nOperator",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cancelled_at",
+   "label": "Cancelled At",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tickets_section",
+   "label": "Cancelled Tickets",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "tickets",
+   "label": "Tickets",
+   "fieldtype": "Table",
+   "options": "Transport Refund Ticket",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amounts_section",
+   "label": "Amounts",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "ticket_total",
+   "label": "Value of Cancelled Tickets",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credited_amount",
+   "label": "Credited (Credit Notes)",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_amounts",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "retained_amount",
+   "label": "Retained (Cancellation Fee)",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refund_amount",
+   "label": "Amount to Pay Back",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Money to return to the customer. Lower than the credited amount when part of the booking was never paid."
+  },
+  {
+   "fieldname": "retained_revenue_entry",
+   "label": "Retained Revenue Journal Entry",
+   "fieldtype": "Link",
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payout_section",
+   "label": "Payout",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "payout_method",
+   "label": "Payout Method",
+   "fieldtype": "Select",
+   "options": "\nMTN Mobile Money\nOrange Money\nAgency Cash\nBank Transfer\nBank Card"
+  },
+  {
+   "fieldname": "payout_phone",
+   "label": "Payout Phone",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "original_payment_transaction",
+   "label": "Original Payment",
+   "fieldtype": "Link",
+   "options": "Transport Payment Transaction",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_payout",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payout_reference",
+   "label": "Payout Reference",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "description": "Provider transaction ID, cash receipt number or bank reference of the payout."
+  },
+  {
+   "fieldname": "paid_at",
+   "label": "Paid At",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_entry",
+   "label": "Refund Payment Entry",
+   "fieldtype": "Link",
+   "options": "Payment Entry",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Refund",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Finance Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Auditor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer_name",
+ "track_changes": 1
+}

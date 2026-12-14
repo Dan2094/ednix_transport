@@ -34,11 +34,18 @@
   "grand_total",
   "paid_amount",
   "outstanding_amount",
+  "cancelled_amount",
+  "refunded_amount",
   "status_section",
   "payment_status",
   "booking_status",
   "payment_deadline",
   "sales_invoice",
+  "cancellation_section",
+  "cancelled_at",
+  "cancelled_by",
+  "column_break_cancellation",
+  "cancellation_reason",
   "remarks"
  ],
  "fields": [
@@ -245,6 +252,25 @@
    "no_copy": 1
   },
   {
+   "fieldname": "cancelled_amount",
+   "label": "Credited on Cancellation",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Total of the credit notes issued for cancelled tickets."
+  },
+  {
+   "fieldname": "refunded_amount",
+   "label": "Refunded Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "status_section",
    "label": "Status",
    "fieldtype": "Section Break"
@@ -253,7 +279,7 @@
    "fieldname": "payment_status",
    "label": "Payment Status",
    "fieldtype": "Select",
-   "options": "Unpaid\nPartially Paid\nPaid\nRefunded",
+   "options": "Unpaid\nPartially Paid\nPaid\nPartially Refunded\nRefunded",
    "default": "Unpaid",
    "reqd": 1,
    "in_list_view": 1,
@@ -263,7 +289,7 @@
    "fieldname": "booking_status",
    "label": "Booking Status",
    "fieldtype": "Select",
-   "options": "Draft\nPending Payment\nConfirmed\nPartially Confirmed\nCancelled\nExpired\nCompleted",
+   "options": "Draft\nPending Payment\nConfirmed\nPartially Confirmed\nPartially Cancelled\nCancelled\nExpired\nCompleted",
    "default": "Pending Payment",
    "reqd": 1,
    "in_list_view": 1,
@@ -281,6 +307,40 @@
    "label": "Sales Invoice",
    "fieldtype": "Link",
    "options": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_section",
+   "label": "Cancellation",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "depends_on": "cancelled_at"
+  },
+  {
+   "fieldname": "cancelled_at",
+   "label": "Cancelled At",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancelled_by",
+   "label": "Cancelled By",
+   "fieldtype": "Select",
+   "options": "\nCustomer\nAgent\nOperator",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_cancellation",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cancellation_reason",
+   "label": "Cancellation Reason",
+   "fieldtype": "Small Text",
    "read_only": 1,
    "no_copy": 1
   },
