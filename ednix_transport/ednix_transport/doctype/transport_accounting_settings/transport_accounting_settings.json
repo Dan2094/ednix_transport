@@ -1,0 +1,209 @@
+{
+ "actions": [],
+ "autoname": "field:company",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "company",
+  "default_ticket_item",
+  "default_cost_center",
+  "default_tax_template",
+  "revenue_recognition_method",
+  "invoice_mode",
+  "syscohada_accounts_section",
+  "receivable_account",
+  "customer_advance_account",
+  "transport_revenue_account",
+  "vat_account",
+  "clearing_and_treasury_section",
+  "mobile_money_clearing_account",
+  "orange_money_clearing_account",
+  "mtn_money_clearing_account",
+  "bank_account",
+  "cash_account",
+  "gateway_fee_account"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "label": "ERPNext Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "default_ticket_item",
+   "label": "Default Ticket Item",
+   "fieldtype": "Link",
+   "options": "Item",
+   "default": "BUS-TICKET",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_cost_center",
+   "label": "Default Cost Center",
+   "fieldtype": "Link",
+   "options": "Cost Center",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_tax_template",
+   "label": "Default Tax Template",
+   "fieldtype": "Link",
+   "options": "Sales Taxes and Charges Template"
+  },
+  {
+   "fieldname": "revenue_recognition_method",
+   "label": "Revenue Recognition Method",
+   "fieldtype": "Select",
+   "options": "At Confirmed Sale\nOn Trip Completion",
+   "default": "At Confirmed Sale",
+   "reqd": 1
+  },
+  {
+   "fieldname": "invoice_mode",
+   "label": "Invoice Generation Mode",
+   "fieldtype": "Select",
+   "options": "Per Booking\nPer Ticket",
+   "default": "Per Booking",
+   "reqd": 1
+  },
+  {
+   "fieldname": "syscohada_accounts_section",
+   "label": "SYSCOHADA Revenue & Third-Party Accounts",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "receivable_account",
+   "label": "Customer Receivable Account (411)",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_advance_account",
+   "label": "Deferred Transport Revenue Liability (4191 / 477)",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1,
+   "description": "Liability credited by the Sales Invoice when revenue is recognised On Trip Completion, and released to the revenue account when the schedule is completed."
+  },
+  {
+   "fieldname": "transport_revenue_account",
+   "label": "Transport Revenue Account (706)",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "vat_account",
+   "label": "VAT Collected Account (443)",
+   "fieldtype": "Link",
+   "options": "Account"
+  },
+  {
+   "fieldname": "clearing_and_treasury_section",
+   "label": "Clearing, Bank & Cash Accounts",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "mobile_money_clearing_account",
+   "label": "General Mobile Money Clearing Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1,
+   "description": "Must be a Bank- or Cash-type ledger, so it can be selected as the 'Paid To' account of a Payment Entry and reconciled against provider settlements."
+  },
+  {
+   "fieldname": "orange_money_clearing_account",
+   "label": "Orange Money Clearing Account",
+   "fieldtype": "Link",
+   "options": "Account"
+  },
+  {
+   "fieldname": "mtn_money_clearing_account",
+   "label": "MTN Mobile Money Clearing Account",
+   "fieldtype": "Link",
+   "options": "Account"
+  },
+  {
+   "fieldname": "bank_account",
+   "label": "Settlement Bank Account (521)",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_account",
+   "label": "Default Agency Cash Account (571)",
+   "fieldtype": "Link",
+   "options": "Account",
+   "reqd": 1
+  },
+  {
+   "fieldname": "gateway_fee_account",
+   "label": "Payment Gateway Fee Expense Account (63)",
+   "fieldtype": "Link",
+   "options": "Account"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Accounting Settings",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Finance Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Auditor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

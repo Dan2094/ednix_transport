@@ -1,0 +1,152 @@
+{
+ "actions": [],
+ "autoname": "field:route_code",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "route_code",
+  "route_name",
+  "company",
+  "origin_terminal",
+  "destination_terminal",
+  "distance_km",
+  "estimated_duration_minutes",
+  "route_type",
+  "enabled",
+  "segments_section",
+  "segments"
+ ],
+ "fields": [
+  {
+   "fieldname": "route_code",
+   "label": "Route Code",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "route_name",
+   "label": "Route Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "origin_terminal",
+   "label": "Origin Terminal",
+   "fieldtype": "Link",
+   "options": "Bus Terminal",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "destination_terminal",
+   "label": "Destination Terminal",
+   "fieldtype": "Link",
+   "options": "Bus Terminal",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "distance_km",
+   "label": "Distance (km)",
+   "fieldtype": "Float"
+  },
+  {
+   "fieldname": "estimated_duration_minutes",
+   "label": "Estimated Duration (min)",
+   "fieldtype": "Int",
+   "reqd": 1
+  },
+  {
+   "fieldname": "route_type",
+   "label": "Route Type",
+   "fieldtype": "Select",
+   "options": "Direct\nVia Stops",
+   "default": "Direct"
+  },
+  {
+   "fieldname": "enabled",
+   "label": "Enabled",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "segments_section",
+   "label": "Intermediate Stops",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "segments",
+   "label": "Intermediate Stops",
+   "fieldtype": "Table",
+   "options": "Route Segment"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Route",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  }
+ ],
+ "search_fields": "route_name",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "route_name"
+}

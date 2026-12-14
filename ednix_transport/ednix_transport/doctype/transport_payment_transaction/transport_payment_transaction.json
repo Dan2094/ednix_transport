@@ -1,0 +1,231 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "company",
+  "booking",
+  "customer",
+  "transaction_reference",
+  "provider_transaction_id",
+  "idempotency_key",
+  "payment_method",
+  "amount",
+  "currency",
+  "payer_phone",
+  "status_section",
+  "initiated_at",
+  "verified_at",
+  "provider_status",
+  "payment_status",
+  "verification_response",
+  "sales_invoice",
+  "payment_entry",
+  "failure_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "PAY-.YYYY.-.########",
+   "default": "PAY-.YYYY.-.########",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "booking",
+   "label": "Booking",
+   "fieldtype": "Link",
+   "options": "Transport Booking",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "transaction_reference",
+   "label": "Transaction Reference",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "provider_transaction_id",
+   "label": "Provider Transaction ID",
+   "fieldtype": "Data",
+   "unique": 1
+  },
+  {
+   "fieldname": "idempotency_key",
+   "label": "Idempotency Key",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "payment_method",
+   "label": "Payment Method",
+   "fieldtype": "Select",
+   "options": "MTN Mobile Money\nOrange Money\nAgency Cash\nBank Transfer\nBank Card",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "label": "Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "default": "XAF",
+   "reqd": 1
+  },
+  {
+   "fieldname": "payer_phone",
+   "label": "Payer Phone",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "status_section",
+   "label": "Status",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "initiated_at",
+   "label": "Initiated At",
+   "fieldtype": "Datetime",
+   "reqd": 1
+  },
+  {
+   "fieldname": "verified_at",
+   "label": "Verified At",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "provider_status",
+   "label": "Provider Status",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "payment_status",
+   "label": "Payment Status",
+   "fieldtype": "Select",
+   "options": "Initiated\nPending\nSuccessful\nFailed\nExpired\nReversed\nRefunded\nUnder Review",
+   "default": "Initiated",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "verification_response",
+   "label": "Verification Response",
+   "fieldtype": "Long Text"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "label": "Sales Invoice",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "payment_entry",
+   "label": "Payment Entry",
+   "fieldtype": "Link",
+   "options": "Payment Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "failure_reason",
+   "label": "Failure Reason",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Payment Transaction",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Finance Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Auditor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -1,0 +1,316 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "company",
+  "booking",
+  "passenger_name",
+  "customer",
+  "schedule",
+  "route",
+  "seat_number",
+  "security_section",
+  "ticket_token_hash",
+  "qr_code",
+  "ticket_pdf",
+  "amounts_section",
+  "currency",
+  "fare",
+  "discount",
+  "tax_amount",
+  "total_amount",
+  "accounting_section",
+  "sales_invoice",
+  "invoice_item_reference",
+  "revenue_journal_entry",
+  "status_section",
+  "payment_status",
+  "ticket_status",
+  "boarding_status",
+  "issued_at",
+  "validated_at",
+  "boarded_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Ticket Series",
+   "fieldtype": "Select",
+   "options": "TKT-.YYYY.-.########",
+   "default": "TKT-.YYYY.-.########",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "booking",
+   "label": "Transport Booking",
+   "fieldtype": "Link",
+   "options": "Transport Booking",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "passenger_name",
+   "label": "Passenger Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer",
+   "label": "Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "schedule",
+   "label": "Schedule",
+   "fieldtype": "Link",
+   "options": "Transport Schedule",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "route",
+   "label": "Route",
+   "fieldtype": "Link",
+   "options": "Transport Route",
+   "reqd": 1
+  },
+  {
+   "fieldname": "seat_number",
+   "label": "Seat Number",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "security_section",
+   "label": "Verification",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "ticket_token_hash",
+   "label": "Ticket Token Hash",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "read_only": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "qr_code",
+   "label": "QR Code",
+   "fieldtype": "Attach Image",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "ticket_pdf",
+   "label": "Ticket PDF",
+   "fieldtype": "Attach",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amounts_section",
+   "label": "Amounts",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "default": "XAF",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fare",
+   "label": "Net Fare",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "discount",
+   "label": "Discount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "tax_amount",
+   "label": "Tax Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "total_amount",
+   "label": "Total Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "accounting_section",
+   "label": "Accounting",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "label": "Sales Invoice",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "invoice_item_reference",
+   "label": "Invoice Item Reference",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revenue_journal_entry",
+   "label": "Revenue Recognition Journal Entry",
+   "fieldtype": "Link",
+   "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "status_section",
+   "label": "Status",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "payment_status",
+   "label": "Payment Status",
+   "fieldtype": "Select",
+   "options": "Unpaid\nPartially Paid\nPaid\nRefunded",
+   "default": "Unpaid",
+   "reqd": 1
+  },
+  {
+   "fieldname": "ticket_status",
+   "label": "Ticket Status",
+   "fieldtype": "Select",
+   "options": "Issued\nValidated\nBoarded\nCancelled\nExpired",
+   "default": "Issued",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "boarding_status",
+   "label": "Boarding Status",
+   "fieldtype": "Select",
+   "options": "Not Boarded\nBoarded\nNo-show",
+   "default": "Not Boarded",
+   "reqd": 1
+  },
+  {
+   "fieldname": "issued_at",
+   "label": "Issued At",
+   "fieldtype": "Datetime",
+   "reqd": 1
+  },
+  {
+   "fieldname": "validated_at",
+   "label": "Validated At",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "boarded_at",
+   "label": "Boarded At",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Ticket",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Ticketing Officer"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Auditor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "passenger_name",
+ "track_changes": 1
+}

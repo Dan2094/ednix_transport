@@ -1,0 +1,128 @@
+{
+ "actions": [],
+ "autoname": "SSI-.########",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "schedule",
+  "bus",
+  "seat_number",
+  "seat_class",
+  "fare",
+  "status",
+  "active_hold",
+  "booking"
+ ],
+ "fields": [
+  {
+   "fieldname": "schedule",
+   "label": "Schedule",
+   "fieldtype": "Link",
+   "options": "Transport Schedule",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "bus",
+   "label": "Bus",
+   "fieldtype": "Link",
+   "options": "Transport Bus",
+   "reqd": 1
+  },
+  {
+   "fieldname": "seat_number",
+   "label": "Seat Number",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "seat_class",
+   "label": "Seat Class",
+   "fieldtype": "Link",
+   "options": "Travel Class",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fare",
+   "label": "Seat Fare",
+   "fieldtype": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Available\nHeld\nSold\nBlocked",
+   "default": "Available",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "active_hold",
+   "label": "Active Hold",
+   "fieldtype": "Link",
+   "options": "Seat Hold"
+  },
+  {
+   "fieldname": "booking",
+   "label": "Sold Under Booking",
+   "fieldtype": "Link",
+   "options": "Transport Booking",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Schedule Seat Inventory",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,199 @@
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from frappe.utils.nestedset import get_root_of
+
+CUSTOM_FIELDS = {
+	"Sales Invoice": [
+		{
+			"fieldname": "custom_ednix_transport_section",
+			"label": "Ednix Transport",
+			"fieldtype": "Section Break",
+			"insert_after": "remarks",
+			"collapsible": 1,
+		},
+		{
+			"fieldname": "custom_transport_booking",
+			"label": "Transport Booking",
+			"fieldtype": "Link",
+			"options": "Transport Booking",
+			"insert_after": "custom_ednix_transport_section",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+		},
+		{
+			"fieldname": "custom_transport_schedule",
+			"label": "Transport Schedule",
+			"fieldtype": "Link",
+			"options": "Transport Schedule",
+			"insert_after": "custom_transport_booking",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+		},
+		{
+			"fieldname": "custom_transport_route",
+			"label": "Transport Route",
+			"fieldtype": "Link",
+			"options": "Transport Route",
+			"insert_after": "custom_transport_schedule",
+			"read_only": 1,
+			"no_copy": 1,
+		},
+		{
+			"fieldname": "custom_transport_bus",
+			"label": "Transport Bus",
+			"fieldtype": "Link",
+			"options": "Transport Bus",
+			"insert_after": "custom_transport_route",
+			"read_only": 1,
+			"no_copy": 1,
+		},
+	],
+	"Sales Invoice Item": [
+		{
+			"fieldname": "custom_transport_ticket",
+			"label": "Transport Ticket",
+			"fieldtype": "Link",
+			"options": "Transport Ticket",
+			"insert_after": "description",
+			"read_only": 1,
+			"no_copy": 1,
+		},
+		{
+			"fieldname": "custom_seat_number",
+			"label": "Seat Number",
+			"fieldtype": "Data",
+			"insert_after": "custom_transport_ticket",
+			"read_only": 1,
+			"no_copy": 1,
+		},
+	],
+	"Payment Entry": [
+		{
+			"fieldname": "custom_transport_booking",
+			"label": "Transport Booking",
+			"fieldtype": "Link",
+			"options": "Transport Booking",
+			"insert_after": "reference_date",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+		},
+		{
+			"fieldname": "custom_payment_transaction",
+			"label": "Transport Payment Transaction",
+			"fieldtype": "Link",
+			"options": "Transport Payment Transaction",
+			"insert_after": "custom_transport_booking",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+		},
+	],
+}
+
+ROLES = [
+	{"role_name": "Transport Administrator", "desk_access": 1},
+	{"role_name": "Transport Manager", "desk_access": 1},
+	{"role_name": "Booking Manager", "desk_access": 1},
+	{"role_name": "Booking Agent", "desk_access": 1},
+	{"role_name": "Ticketing Officer", "desk_access": 1},
+	{"role_name": "Fleet Manager", "desk_access": 1},
+	{"role_name": "Transport Accountant", "desk_access": 1},
+	{"role_name": "Transport Finance Manager", "desk_access": 1},
+	{"role_name": "Transport Auditor", "desk_access": 1},
+	{"role_name": "Transport Customer", "desk_access": 0},
+]
+
+MODES_OF_PAYMENT = [
+	{"mode_of_payment": "MTN Mobile Money", "type": "Phone"},
+	{"mode_of_payment": "Orange Money", "type": "Phone"},
+	{"mode_of_payment": "Agency Cash", "type": "Cash"},
+	{"mode_of_payment": "Bank Transfer", "type": "Bank"},
+	{"mode_of_payment": "Bank Card", "type": "Bank"},
+]
+
+
+def after_install():
+	setup_custom_fields()
+	setup_roles()
+	setup_modes_of_payment()
+	setup_default_items()
+	setup_default_settings()
+	frappe.db.commit()
+
+
+def after_migrate():
+	setup_custom_fields()
+	setup_roles()
+	setup_modes_of_payment()
+	setup_default_items()
+
+
+def setup_custom_fields():
+	create_custom_fields(CUSTOM_FIELDS, update=True)
+
+
+def setup_roles():
+	for role_def in ROLES:
+		if not frappe.db.exists("Role", role_def["role_name"]):
+			doc = frappe.new_doc("Role")
+			doc.role_name = role_def["role_name"]
+			doc.desk_access = role_def["desk_access"]
+			doc.insert(ignore_permissions=True)
+
+
+def setup_modes_of_payment():
+	mop_types = frappe.get_meta("Mode of Payment").get_field("type").options.split("\n")
+	for mop in MODES_OF_PAYMENT:
+		if frappe.db.exists("Mode of Payment", mop["mode_of_payment"]):
+			continue
+		doc = frappe.new_doc("Mode of Payment")
+		doc.mode_of_payment = mop["mode_of_payment"]
+		doc.type = mop["type"] if mop["type"] in mop_types else "Bank"
+		doc.enabled = 1
+		doc.insert(ignore_permissions=True)
+
+
+def setup_default_items():
+	if not frappe.db.exists("Item Group", "Transport Services"):
+		ig = frappe.new_doc("Item Group")
+		ig.item_group_name = "Transport Services"
+		ig.parent_item_group = get_root_of("Item Group")
+		ig.is_group = 0
+		ig.insert(ignore_permissions=True)
+
+	if not frappe.db.exists("Item", "BUS-TICKET"):
+		uom = "Nos" if frappe.db.exists("UOM", "Nos") else "Unit"
+		if not frappe.db.exists("UOM", uom):
+			frappe.get_doc({"doctype": "UOM", "uom_name": uom, "must_be_whole_number": 1}).insert(
+				ignore_permissions=True
+			)
+		item = frappe.new_doc("Item")
+		item.item_code = "BUS-TICKET"
+		item.item_name = "Intercity Bus Ticket"
+		item.item_group = "Transport Services"
+		item.stock_uom = uom
+		item.is_stock_item = 0
+		item.is_sales_item = 1
+		item.is_purchase_item = 0
+		item.include_item_in_manufacturing = 0
+		item.insert(ignore_permissions=True)
+
+
+def setup_default_settings():
+	settings = frappe.get_single("Transport Settings")
+	if not settings.default_seat_hold_minutes:
+		settings.default_seat_hold_minutes = 10
+	if not settings.default_booking_expiry_minutes:
+		settings.default_booking_expiry_minutes = 30
+	if not settings.max_seats_per_booking:
+		settings.max_seats_per_booking = 10
+	if not settings.default_currency and frappe.db.exists("Currency", "XAF"):
+		settings.default_currency = "XAF"
+	if not settings.default_language:
+		settings.default_language = "fr"
+	settings.enable_guest_checkout = 1
+	settings.require_payment_before_ticket_issue = 1
+	settings.save(ignore_permissions=True)

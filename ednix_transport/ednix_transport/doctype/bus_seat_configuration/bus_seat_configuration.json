@@ -1,0 +1,128 @@
+{
+ "actions": [],
+ "autoname": "field:configuration_name",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "configuration_name",
+  "bus_type",
+  "total_seats",
+  "grid_rows",
+  "grid_columns",
+  "driver_position",
+  "active",
+  "seat_map_section",
+  "seats"
+ ],
+ "fields": [
+  {
+   "fieldname": "configuration_name",
+   "label": "Configuration Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "bus_type",
+   "label": "Bus Type",
+   "fieldtype": "Link",
+   "options": "Bus Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total_seats",
+   "label": "Total Sellable Seats",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "grid_rows",
+   "label": "Grid Rows",
+   "fieldtype": "Int",
+   "reqd": 1
+  },
+  {
+   "fieldname": "grid_columns",
+   "label": "Grid Columns",
+   "fieldtype": "Int",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver_position",
+   "label": "Driver Position",
+   "fieldtype": "Select",
+   "options": "Front-Left\nFront-Right",
+   "default": "Front-Left"
+  },
+  {
+   "fieldname": "active",
+   "label": "Active",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "seat_map_section",
+   "label": "Seat Map",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "seats",
+   "label": "Seat Map",
+   "fieldtype": "Table",
+   "options": "Bus Seat",
+   "reqd": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Bus Seat Configuration",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Fleet Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,36 @@
+[project]
+name = "ednix_transport"
+authors = [
+    { name = "Daniel Corporation Solutions", email = "info@dan-corp.io" }
+]
+description = "Smart Intercity Bus Booking, Ticketing & Transport Management natively integrated with ERPNext v15"
+requires-python = ">=3.10"
+readme = "README.md"
+license = { file = "license.txt" }
+dynamic = ["version"]
+dependencies = [
+    "qrcode[pil]>=7.4.2",
+]
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[tool.bench.frappe-dependencies]
+frappe = ">=15.0.0,<16.0.0"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "I", "UP", "B"]
+ignore = ["B017", "B904", "E101", "E402", "E501", "W191"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ednix_transport"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "tab"
+docstring-code-format = true

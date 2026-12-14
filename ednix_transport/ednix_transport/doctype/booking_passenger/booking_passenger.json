@@ -1,0 +1,96 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "passenger_number",
+  "full_name",
+  "telephone",
+  "email",
+  "identification_type",
+  "identification_number",
+  "seat_number",
+  "travel_class",
+  "special_assistance",
+  "ticket"
+ ],
+ "fields": [
+  {
+   "fieldname": "passenger_number",
+   "label": "#",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "full_name",
+   "label": "Full Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "telephone",
+   "label": "Telephone",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "email",
+   "label": "Email",
+   "fieldtype": "Data",
+   "options": "Email"
+  },
+  {
+   "fieldname": "identification_type",
+   "label": "ID Type",
+   "fieldtype": "Select",
+   "options": "\nNational ID (CNI)\nPassport\nDriver License\nOther"
+  },
+  {
+   "fieldname": "identification_number",
+   "label": "ID Number",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "seat_number",
+   "label": "Seat Number",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "travel_class",
+   "label": "Travel Class",
+   "fieldtype": "Link",
+   "options": "Travel Class"
+  },
+  {
+   "fieldname": "special_assistance",
+   "label": "Special Assistance",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "ticket",
+   "label": "Issued Ticket",
+   "fieldtype": "Link",
+   "options": "Transport Ticket",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Booking Passenger",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

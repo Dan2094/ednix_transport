@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "default_company",
+  "default_transport_company",
+  "default_currency",
+  "default_language",
+  "booking_section",
+  "default_seat_hold_minutes",
+  "default_booking_expiry_minutes",
+  "max_seats_per_booking",
+  "enable_guest_checkout",
+  "require_payment_before_ticket_issue"
+ ],
+ "fields": [
+  {
+   "fieldname": "default_company",
+   "label": "Default Company",
+   "fieldtype": "Link",
+   "options": "Company"
+  },
+  {
+   "fieldname": "default_transport_company",
+   "label": "Default Transport Company",
+   "fieldtype": "Link",
+   "options": "Transport Company"
+  },
+  {
+   "fieldname": "default_currency",
+   "label": "Default Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "default": "XAF"
+  },
+  {
+   "fieldname": "default_language",
+   "label": "Default Language",
+   "fieldtype": "Select",
+   "options": "fr\nen",
+   "default": "fr"
+  },
+  {
+   "fieldname": "booking_section",
+   "label": "Booking",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "default_seat_hold_minutes",
+   "label": "Seat Hold Duration (Minutes)",
+   "fieldtype": "Int",
+   "default": "10"
+  },
+  {
+   "fieldname": "default_booking_expiry_minutes",
+   "label": "Unpaid Booking Expiry (Minutes)",
+   "fieldtype": "Int",
+   "default": "30"
+  },
+  {
+   "fieldname": "max_seats_per_booking",
+   "label": "Max Seats per Booking",
+   "fieldtype": "Int",
+   "default": "10"
+  },
+  {
+   "fieldname": "enable_guest_checkout",
+   "label": "Enable Guest Checkout",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "require_payment_before_ticket_issue",
+   "label": "Require Payment Before Ticket Issuance",
+   "fieldtype": "Check",
+   "default": "1"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Administrator"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

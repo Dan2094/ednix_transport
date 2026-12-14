@@ -1,0 +1,300 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "company",
+  "transport_company",
+  "branch",
+  "route_section",
+  "route",
+  "departure_terminal",
+  "destination_terminal",
+  "column_break_route",
+  "bus",
+  "travel_class",
+  "driver",
+  "assistant",
+  "timing_section",
+  "departure_datetime",
+  "estimated_arrival_datetime",
+  "column_break_timing",
+  "actual_departure_datetime",
+  "actual_arrival_datetime",
+  "booking_section",
+  "status",
+  "booking_open",
+  "booking_close_datetime",
+  "total_capacity",
+  "available_seats",
+  "fares_section",
+  "fares",
+  "revenue_recognition_entry",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "SCH-.YYYY.-.#####",
+   "default": "SCH-.YYYY.-.#####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "transport_company",
+   "label": "Transport Company",
+   "fieldtype": "Link",
+   "options": "Transport Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "branch",
+   "label": "Branch",
+   "fieldtype": "Link",
+   "options": "Transport Branch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "route_section",
+   "label": "Route & Vehicle",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "route",
+   "label": "Route",
+   "fieldtype": "Link",
+   "options": "Transport Route",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "departure_terminal",
+   "label": "Departure Terminal",
+   "fieldtype": "Link",
+   "options": "Bus Terminal",
+   "reqd": 1
+  },
+  {
+   "fieldname": "destination_terminal",
+   "label": "Destination Terminal",
+   "fieldtype": "Link",
+   "options": "Bus Terminal",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_route",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bus",
+   "label": "Bus",
+   "fieldtype": "Link",
+   "options": "Transport Bus",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "travel_class",
+   "label": "Default Travel Class",
+   "fieldtype": "Link",
+   "options": "Travel Class",
+   "reqd": 1
+  },
+  {
+   "fieldname": "driver",
+   "label": "Driver",
+   "fieldtype": "Link",
+   "options": "Transport Driver",
+   "reqd": 1
+  },
+  {
+   "fieldname": "assistant",
+   "label": "Assistant",
+   "fieldtype": "Link",
+   "options": "Transport Driver"
+  },
+  {
+   "fieldname": "timing_section",
+   "label": "Timing",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "departure_datetime",
+   "label": "Departure Datetime",
+   "fieldtype": "Datetime",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "estimated_arrival_datetime",
+   "label": "Estimated Arrival Datetime",
+   "fieldtype": "Datetime",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_timing",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "actual_departure_datetime",
+   "label": "Actual Departure Datetime",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "actual_arrival_datetime",
+   "label": "Actual Arrival Datetime",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "booking_section",
+   "label": "Booking",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Draft\nScheduled\nOpen for Booking\nFully Booked\nBoarding\nDeparted\nCompleted\nCancelled\nDelayed",
+   "default": "Open for Booking",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "booking_open",
+   "label": "Booking Open",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "booking_close_datetime",
+   "label": "Booking Close Datetime",
+   "fieldtype": "Datetime"
+  },
+  {
+   "fieldname": "total_capacity",
+   "label": "Total Capacity",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "available_seats",
+   "label": "Available Seats",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "fares_section",
+   "label": "Fares",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "fares",
+   "label": "Fares",
+   "fieldtype": "Table",
+   "options": "Schedule Fare",
+   "reqd": 1
+  },
+  {
+   "fieldname": "revenue_recognition_entry",
+   "label": "Revenue Recognition Journal Entry",
+   "fieldtype": "Link",
+   "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "notes",
+   "label": "Notes",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Schedule",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Ticketing Officer"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Auditor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

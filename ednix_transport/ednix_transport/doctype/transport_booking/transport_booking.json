@@ -1,0 +1,378 @@
+{
+ "actions": [],
+ "autoname": "naming_series:",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "company",
+  "transport_company",
+  "branch",
+  "customer_section",
+  "customer",
+  "customer_name",
+  "customer_phone",
+  "customer_email",
+  "column_break_customer",
+  "booking_channel",
+  "booking_datetime",
+  "schedule",
+  "return_schedule",
+  "passengers_section",
+  "passenger_count",
+  "passengers",
+  "seats",
+  "totals_section",
+  "currency",
+  "taxes_and_charges",
+  "subtotal",
+  "discount_amount",
+  "tax_amount",
+  "service_charge",
+  "column_break_totals",
+  "grand_total",
+  "paid_amount",
+  "outstanding_amount",
+  "status_section",
+  "payment_status",
+  "booking_status",
+  "payment_deadline",
+  "sales_invoice",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "BK-.YYYY.-.#####",
+   "default": "BK-.YYYY.-.#####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "transport_company",
+   "label": "Transport Company",
+   "fieldtype": "Link",
+   "options": "Transport Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "branch",
+   "label": "Branch",
+   "fieldtype": "Link",
+   "options": "Transport Branch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_section",
+   "label": "Customer",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "customer",
+   "label": "ERPNext Customer",
+   "fieldtype": "Link",
+   "options": "Customer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "label": "Customer Name",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "customer_phone",
+   "label": "Customer Phone",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "customer_email",
+   "label": "Customer Email",
+   "fieldtype": "Data",
+   "options": "Email"
+  },
+  {
+   "fieldname": "column_break_customer",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "booking_channel",
+   "label": "Booking Channel",
+   "fieldtype": "Select",
+   "options": "Website\nAgency\nWalk-in\nCorporate\nAPI",
+   "default": "Website",
+   "reqd": 1
+  },
+  {
+   "fieldname": "booking_datetime",
+   "label": "Booking Datetime",
+   "fieldtype": "Datetime",
+   "reqd": 1
+  },
+  {
+   "fieldname": "schedule",
+   "label": "Outbound Schedule",
+   "fieldtype": "Link",
+   "options": "Transport Schedule",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "return_schedule",
+   "label": "Return Schedule",
+   "fieldtype": "Link",
+   "options": "Transport Schedule"
+  },
+  {
+   "fieldname": "passengers_section",
+   "label": "Passengers & Seats",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "passenger_count",
+   "label": "Passenger Count",
+   "fieldtype": "Int",
+   "read_only": 1
+  },
+  {
+   "fieldname": "passengers",
+   "label": "Passengers",
+   "fieldtype": "Table",
+   "options": "Booking Passenger",
+   "reqd": 1
+  },
+  {
+   "fieldname": "seats",
+   "label": "Allocated Seats",
+   "fieldtype": "Table",
+   "options": "Booking Seat",
+   "reqd": 1
+  },
+  {
+   "fieldname": "totals_section",
+   "label": "Totals",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "currency",
+   "label": "Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "default": "XAF",
+   "reqd": 1
+  },
+  {
+   "fieldname": "taxes_and_charges",
+   "label": "Sales Taxes and Charges Template",
+   "fieldtype": "Link",
+   "options": "Sales Taxes and Charges Template",
+   "read_only": 1
+  },
+  {
+   "fieldname": "subtotal",
+   "label": "Net Subtotal",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "discount_amount",
+   "label": "Discount Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tax_amount",
+   "label": "Tax Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "service_charge",
+   "label": "Service Charge",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0",
+   "read_only": 1,
+   "description": "Reserved for a later release; must be 0 because it is not yet invoiced."
+  },
+  {
+   "fieldname": "column_break_totals",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "grand_total",
+   "label": "Grand Total",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "paid_amount",
+   "label": "Paid Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "default": "0",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "outstanding_amount",
+   "label": "Outstanding Amount",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "status_section",
+   "label": "Status",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "payment_status",
+   "label": "Payment Status",
+   "fieldtype": "Select",
+   "options": "Unpaid\nPartially Paid\nPaid\nRefunded",
+   "default": "Unpaid",
+   "reqd": 1,
+   "in_list_view": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "booking_status",
+   "label": "Booking Status",
+   "fieldtype": "Select",
+   "options": "Draft\nPending Payment\nConfirmed\nPartially Confirmed\nCancelled\nExpired\nCompleted",
+   "default": "Pending Payment",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "payment_deadline",
+   "label": "Payment Deadline",
+   "fieldtype": "Datetime",
+   "search_index": 1
+  },
+  {
+   "fieldname": "sales_invoice",
+   "label": "Sales Invoice",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "remarks",
+   "label": "Remarks",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Booking",
+ "naming_rule": "By \"Naming Series\" field",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Ticketing Officer"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Accountant"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Finance Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Auditor"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "customer_name",
+ "track_changes": 1
+}

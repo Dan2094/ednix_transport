@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "seat_number",
+  "seat_row",
+  "seat_column",
+  "seat_class",
+  "seat_type",
+  "is_window",
+  "is_aisle",
+  "is_available_for_sale",
+  "additional_price"
+ ],
+ "fields": [
+  {
+   "fieldname": "seat_number",
+   "label": "Seat Number",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "seat_row",
+   "label": "Row",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "seat_column",
+   "label": "Column",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "seat_class",
+   "label": "Seat Class",
+   "fieldtype": "Link",
+   "options": "Travel Class",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "seat_type",
+   "label": "Seat Type",
+   "fieldtype": "Select",
+   "options": "Standard\nVIP\nPremium\nSpecial",
+   "default": "Standard",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_window",
+   "label": "Window",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "is_aisle",
+   "label": "Aisle",
+   "fieldtype": "Check"
+  },
+  {
+   "fieldname": "is_available_for_sale",
+   "label": "Sellable",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "additional_price",
+   "label": "Additional Seat Charge",
+   "fieldtype": "Currency",
+   "default": "0"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Bus Seat",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

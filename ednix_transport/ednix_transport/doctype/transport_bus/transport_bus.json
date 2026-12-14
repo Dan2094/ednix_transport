@@ -1,0 +1,183 @@
+{
+ "actions": [],
+ "autoname": "field:bus_code",
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "bus_code",
+  "registration_number",
+  "company",
+  "default_branch",
+  "bus_type",
+  "seat_configuration",
+  "capacity",
+  "asset",
+  "details_section",
+  "manufacturer",
+  "model",
+  "year_of_manufacture",
+  "insurance_expiry",
+  "inspection_expiry",
+  "current_mileage",
+  "status"
+ ],
+ "fields": [
+  {
+   "fieldname": "bus_code",
+   "label": "Bus Code",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "registration_number",
+   "label": "Registration Plate",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_branch",
+   "label": "Default Branch",
+   "fieldtype": "Link",
+   "options": "Transport Branch"
+  },
+  {
+   "fieldname": "bus_type",
+   "label": "Bus Type",
+   "fieldtype": "Link",
+   "options": "Bus Type",
+   "reqd": 1
+  },
+  {
+   "fieldname": "seat_configuration",
+   "label": "Seat Configuration",
+   "fieldtype": "Link",
+   "options": "Bus Seat Configuration",
+   "reqd": 1
+  },
+  {
+   "fieldname": "capacity",
+   "label": "Sellable Capacity",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "asset",
+   "label": "ERPNext Asset",
+   "fieldtype": "Link",
+   "options": "Asset"
+  },
+  {
+   "fieldname": "details_section",
+   "label": "Vehicle Details",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "manufacturer",
+   "label": "Manufacturer",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "model",
+   "label": "Model",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "year_of_manufacture",
+   "label": "Year of Manufacture",
+   "fieldtype": "Int"
+  },
+  {
+   "fieldname": "insurance_expiry",
+   "label": "Insurance Expiry",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "inspection_expiry",
+   "label": "Technical Inspection Expiry",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "current_mileage",
+   "label": "Current Mileage (km)",
+   "fieldtype": "Float"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Available\nAssigned\nMaintenance\nInactive",
+   "default": "Available",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport Bus",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Fleet Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Manager"
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Booking Agent"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "registration_number"
+}
