@@ -1,0 +1,382 @@
+{
+ "charts": [],
+ "content": "[{\"id\": \"168fe69c83\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Access</b></span>\", \"col\": 12}}, {\"id\": \"58da0c3253\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Booking\", \"col\": 3}}, {\"id\": \"f6aede248f\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Payment\", \"col\": 3}}, {\"id\": \"15b4e23076\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Open Trips\", \"col\": 3}}, {\"id\": \"a163ca0851\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tickets\", \"col\": 3}}, {\"id\": \"3285970607\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payments\", \"col\": 3}}, {\"id\": \"84f8764938\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Buses\", \"col\": 3}}, {\"id\": \"dddd37dfc7\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"a39252e9f5\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\", \"col\": 12}}, {\"id\": \"43fded2b88\", \"type\": \"card\", \"data\": {\"card_name\": \"Bookings & Ticketing\", \"col\": 4}}, {\"id\": \"3543e2690d\", \"type\": \"card\", \"data\": {\"card_name\": \"Trips\", \"col\": 4}}, {\"id\": \"a8f32e82ad\", \"type\": \"card\", \"data\": {\"card_name\": \"Network\", \"col\": 4}}, {\"id\": \"82203a7b52\", \"type\": \"card\", \"data\": {\"card_name\": \"Fleet & Crew\", \"col\": 4}}, {\"id\": \"e5ec24a5a5\", \"type\": \"card\", \"data\": {\"card_name\": \"Accounting\", \"col\": 4}}, {\"id\": \"b8d6545b38\", \"type\": \"card\", \"data\": {\"card_name\": \"Settings\", \"col\": 4}}]",
+ "creation": "2026-12-14 00:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "map",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Ednix Transport",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Bookings & Ticketing",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Booking",
+   "link_count": 0,
+   "link_to": "Transport Booking",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Ticket",
+   "link_count": 0,
+   "link_to": "Transport Ticket",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Payment Transaction",
+   "link_count": 0,
+   "link_to": "Transport Payment Transaction",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Seat Hold",
+   "link_count": 0,
+   "link_to": "Seat Hold",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Trips",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Schedule",
+   "link_count": 0,
+   "link_to": "Transport Schedule",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Schedule Seat Inventory",
+   "link_count": 0,
+   "link_to": "Schedule Seat Inventory",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Network",
+   "link_count": 5,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Company",
+   "link_count": 0,
+   "link_to": "Transport Company",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Branch",
+   "link_count": 0,
+   "link_to": "Transport Branch",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Bus Terminal",
+   "link_count": 0,
+   "link_to": "Bus Terminal",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Route",
+   "link_count": 0,
+   "link_to": "Transport Route",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Travel Class",
+   "link_count": 0,
+   "link_to": "Travel Class",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Fleet & Crew",
+   "link_count": 4,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Bus",
+   "link_count": 0,
+   "link_to": "Transport Bus",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Bus Type",
+   "link_count": 0,
+   "link_to": "Bus Type",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Bus Seat Configuration",
+   "link_count": 0,
+   "link_to": "Bus Seat Configuration",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Driver",
+   "link_count": 0,
+   "link_to": "Transport Driver",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Accounting",
+   "link_count": 6,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sales Invoice",
+   "link_count": 0,
+   "link_to": "Sales Invoice",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Payment Entry",
+   "link_count": 0,
+   "link_to": "Payment Entry",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Journal Entry",
+   "link_count": 0,
+   "link_to": "Journal Entry",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Customer",
+   "link_count": 0,
+   "link_to": "Customer",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "General Ledger",
+   "link_count": 0,
+   "link_to": "General Ledger",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "Accounts Receivable",
+   "link_count": 0,
+   "link_to": "Accounts Receivable",
+   "link_type": "Report",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Settings",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Settings",
+   "link_count": 0,
+   "link_to": "Transport Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Accounting Settings",
+   "link_count": 0,
+   "link_to": "Transport Accounting Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  }
+ ],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Ednix Transport",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [],
+ "sequence_id": 30.0,
+ "shortcuts": [
+  {
+   "label": "New Booking",
+   "link_to": "Transport Booking",
+   "type": "DocType",
+   "doc_view": "New",
+   "color": "Blue"
+  },
+  {
+   "label": "Pending Payment",
+   "link_to": "Transport Booking",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Orange",
+   "format": "{} Pending",
+   "stats_filter": "{\"booking_status\": \"Pending Payment\"}"
+  },
+  {
+   "label": "Open Trips",
+   "link_to": "Transport Schedule",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Green",
+   "format": "{} Open",
+   "stats_filter": "{\"status\": [\"in\", [\"Open for Booking\", \"Scheduled\"]]}"
+  },
+  {
+   "label": "Tickets",
+   "link_to": "Transport Ticket",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Grey"
+  },
+  {
+   "label": "Payments",
+   "link_to": "Transport Payment Transaction",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Cyan",
+   "format": "{} Under Review",
+   "stats_filter": "{\"payment_status\": \"Under Review\"}"
+  },
+  {
+   "label": "Buses",
+   "link_to": "Transport Bus",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Purple",
+   "format": "{} Available",
+   "stats_filter": "{\"status\": \"Available\"}"
+  }
+ ],
+ "title": "Ednix Transport"
+}

@@ -7,6 +7,18 @@ app_license = "MIT"
 
 required_apps = ["erpnext"]
 
+app_logo_url = "/assets/ednix_transport/images/ednix-transport-logo.svg"
+
+add_to_apps_screen = [
+	{
+		"name": "ednix_transport",
+		"logo": "/assets/ednix_transport/images/ednix-transport-logo.svg",
+		"title": "Ednix Transport",
+		"route": "/app/ednix-transport",
+		"has_permission": "ednix_transport.utils.check_app_permission",
+	}
+]
+
 after_install = "ednix_transport.setup.install.after_install"
 after_migrate = "ednix_transport.setup.install.after_migrate"
 

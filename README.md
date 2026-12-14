@@ -25,6 +25,12 @@ Then create, for each company:
 
 Creating a schedule generates its **Schedule Seat Inventory** (one row per sellable seat).
 
+Everything is reachable from the **Ednix Transport** workspace in the desk sidebar
+(`/app/ednix-transport`) and from the `/apps` screen. The workspace has quick-access
+shortcuts (new booking, bookings pending payment, open trips, tickets, payments, available
+buses) and cards for Bookings & Ticketing, Trips, Network, Fleet & Crew, Accounting and
+Settings.
+
 ## Booking flow
 
 ```
