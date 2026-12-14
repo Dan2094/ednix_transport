@@ -1,0 +1,129 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "passenger_number",
+  "travel_class",
+  "schedule",
+  "seat_inventory",
+  "seat_number",
+  "fare",
+  "discount",
+  "tax_template",
+  "tax_amount",
+  "total_amount",
+  "reference_fare",
+  "hold_reference",
+  "status",
+  "ticket"
+ ],
+ "fields": [
+  {
+   "fieldname": "passenger_number",
+   "label": "Passenger #",
+   "fieldtype": "Int",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "travel_class",
+   "label": "Travel Class",
+   "fieldtype": "Link",
+   "options": "Travel Class",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "schedule",
+   "label": "Return Schedule",
+   "fieldtype": "Link",
+   "options": "Transport Schedule",
+   "in_list_view": 1,
+   "description": "Empty while the return is open."
+  },
+  {
+   "fieldname": "seat_inventory",
+   "label": "Seat Inventory",
+   "fieldtype": "Link",
+   "options": "Schedule Seat Inventory"
+  },
+  {
+   "fieldname": "seat_number",
+   "label": "Seat Number",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fare",
+   "label": "Net Fare",
+   "fieldtype": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "discount",
+   "label": "Round-Trip Discount",
+   "fieldtype": "Currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "tax_template",
+   "label": "Tax Template",
+   "fieldtype": "Link",
+   "options": "Sales Taxes and Charges Template",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tax_amount",
+   "label": "Tax Amount",
+   "fieldtype": "Currency",
+   "default": "0"
+  },
+  {
+   "fieldname": "total_amount",
+   "label": "Total Amount",
+   "fieldtype": "Currency",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reference_fare",
+   "label": "Covers Seats Up To",
+   "fieldtype": "Currency",
+   "description": "Seat price (incl. tax) this prepaid return covers when the date is chosen later."
+  },
+  {
+   "fieldname": "hold_reference",
+   "label": "Hold Reference",
+   "fieldtype": "Link",
+   "options": "Seat Hold"
+  },
+  {
+   "fieldname": "status",
+   "label": "Status",
+   "fieldtype": "Select",
+   "options": "Held\nOpen\nConfirmed\nCancelled",
+   "default": "Held",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ticket",
+   "label": "Return Ticket",
+   "fieldtype": "Link",
+   "options": "Transport Ticket",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Booking Return Leg",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

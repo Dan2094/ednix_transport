@@ -59,3 +59,45 @@ def record_agency_payment(booking: str, payment_method: str = "Agency Cash", ref
 
 	result = confirm_booking_and_post_accounting(bk.name, payment_transaction_name=tx.name)
 	return {"transaction": tx.name, "amount": amount, "currency": bk.currency, "result": result}
+
+
+@frappe.whitelist(methods=["POST"])
+def book_return(booking: str, schedule: str, seat_numbers, tickets=None):
+	"""Counter staff put a round trip's return on a trip (book an open return or change it).
+
+	Seats must be free; the 12-hour rule applies as online.
+	"""
+	import json
+
+	from ednix_transport.booking import round_trip
+
+	if not set(COUNTER_ROLES) & set(frappe.get_roles()):
+		frappe.throw(_("You are not allowed to change bookings."), frappe.PermissionError)
+	frappe.has_permission("Transport Booking", "write", booking, throw=True)
+	if isinstance(seat_numbers, str):
+		seat_numbers = (
+			json.loads(seat_numbers)
+			if seat_numbers.strip().startswith("[")
+			else [s.strip() for s in seat_numbers.split(",") if s.strip()]
+		)
+	if isinstance(tickets, str):
+		tickets = json.loads(tickets) if tickets.strip() else None
+	return round_trip.book_return(booking, schedule, seat_numbers, ticket_names=tickets or None, by="Agent")
+
+
+@frappe.whitelist(methods=["GET"])
+def return_status(booking: str):
+	"""What the Book Return dialog needs: changeable return tickets and the allowed window."""
+	from ednix_transport.booking import round_trip
+
+	frappe.has_permission("Transport Booking", "read", booking, throw=True)
+	bk = frappe.get_doc("Transport Booking", booking)
+	outbound = frappe.get_doc("Transport Schedule", bk.schedule)
+	return {
+		"tickets": round_trip.changeable_return_tickets(bk.name),
+		"from_city": bk.return_from_city,
+		"to_city": bk.return_to_city,
+		"earliest_departure": str(round_trip.earliest_return_departure(outbound)),
+		"valid_until": str(bk.return_valid_until) if bk.return_valid_until else None,
+		"cutoff_hours": round_trip.get_settings().cutoff_hours,
+	}

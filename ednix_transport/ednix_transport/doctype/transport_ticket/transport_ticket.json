@@ -10,9 +10,16 @@
   "booking",
   "passenger_name",
   "customer",
+  "leg",
+  "passenger_number",
+  "travel_class",
   "schedule",
   "route",
   "seat_number",
+  "return_from_city",
+  "return_to_city",
+  "return_valid_until",
+  "reference_fare",
   "security_section",
   "ticket_token_hash",
   "qr_code",
@@ -81,11 +88,31 @@
    "reqd": 1
   },
   {
+   "fieldname": "leg",
+   "label": "Leg",
+   "fieldtype": "Select",
+   "options": "Outbound\nReturn",
+   "default": "Outbound",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "passenger_number",
+   "label": "Passenger #",
+   "fieldtype": "Int"
+  },
+  {
+   "fieldname": "travel_class",
+   "label": "Travel Class",
+   "fieldtype": "Link",
+   "options": "Travel Class"
+  },
+  {
    "fieldname": "schedule",
    "label": "Schedule",
    "fieldtype": "Link",
    "options": "Transport Schedule",
-   "reqd": 1,
+   "mandatory_depends_on": "eval:!['Open','Expired'].includes(doc.ticket_status)",
    "in_list_view": 1,
    "search_index": 1
   },
@@ -94,14 +121,43 @@
    "label": "Route",
    "fieldtype": "Link",
    "options": "Transport Route",
-   "reqd": 1
+   "mandatory_depends_on": "eval:!['Open','Expired'].includes(doc.ticket_status)"
   },
   {
    "fieldname": "seat_number",
    "label": "Seat Number",
    "fieldtype": "Data",
-   "reqd": 1,
+   "mandatory_depends_on": "eval:!['Open','Expired'].includes(doc.ticket_status)",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "return_from_city",
+   "label": "Return From",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "depends_on": "eval:doc.leg=='Return'"
+  },
+  {
+   "fieldname": "return_to_city",
+   "label": "Return To",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "depends_on": "eval:doc.leg=='Return'"
+  },
+  {
+   "fieldname": "return_valid_until",
+   "label": "Valid Until",
+   "fieldtype": "Date",
+   "read_only": 1,
+   "depends_on": "eval:doc.leg=='Return'"
+  },
+  {
+   "fieldname": "reference_fare",
+   "label": "Covers Seats Up To",
+   "fieldtype": "Currency",
+   "options": "currency",
+   "read_only": 1,
+   "depends_on": "eval:doc.leg=='Return'"
   },
   {
    "fieldname": "security_section",
@@ -259,7 +315,7 @@
    "fieldname": "ticket_status",
    "label": "Ticket Status",
    "fieldtype": "Select",
-   "options": "Issued\nValidated\nBoarded\nCancelled\nExpired",
+   "options": "Issued\nOpen\nValidated\nBoarded\nCancelled\nExpired",
    "default": "Issued",
    "reqd": 1,
    "in_list_view": 1

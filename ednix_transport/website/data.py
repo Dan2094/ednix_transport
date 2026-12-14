@@ -181,6 +181,90 @@ def get_public_schedule(name: str) -> dict | None:
 	return rows[0] if rows else None
 
 
+# --------------------------------------------------------------------------- round trips
+
+
+def round_trip_config() -> dict:
+	from ednix_transport.booking import round_trip
+
+	s = round_trip.get_settings()
+	return {
+		"enabled": s.enabled,
+		"allow_open": s.enabled and s.allow_open,
+		"discount_percent": _num(s.discount_percent),
+		"cutoff_hours": _num(s.cutoff_hours),
+		"validity_days": s.validity_days,
+	}
+
+
+def _discounted(price, percent: float, precision: int):
+	# Tax is charged on the discounted net fare, so the gross price falls by the same percentage.
+	return None if price is None else flt(flt(price) * (100 - flt(percent)) / 100, precision)
+
+
+def open_return_prices(schedule_name: str) -> dict:
+	"""{travel class: price of an open return}, from the outbound trip's class fares."""
+	from ednix_transport.booking import round_trip
+
+	sched = frappe.get_doc("Transport Schedule", schedule_name)
+	return {
+		row.travel_class: round_trip.open_return_quote(sched, row.travel_class)["total_amount"]
+		for row in sched.fares
+	}
+
+
+def search_return_trips(outbound_name: str, date: str | None = None, classes=None, valid_until=None) -> dict:
+	"""Trips that can carry the return of ``outbound_name`` on one day, at return-leg prices.
+
+	Only trips leaving after the outbound arrival and at least the cutoff (12 h by default)
+	from now are listed; with ``valid_until``, none after that day.
+	"""
+	from ednix_transport.booking import round_trip
+
+	outbound = frappe.get_doc("Transport Schedule", outbound_name)
+	from_city, to_city = round_trip.return_cities(outbound)
+	earliest = round_trip.earliest_return_departure(outbound)
+	day = getdate(date) if date else getdate(earliest)
+	if day < getdate(earliest):
+		day = getdate(earliest)
+	result = search_schedules(from_city, to_city, str(day))
+	percent = round_trip.get_settings().discount_percent
+	last_day = getdate(valid_until) if valid_until else None
+	classes = set(classes or [])
+
+	def keep(trip):
+		dep = get_datetime(trip["departure_datetime"])
+		if dep < earliest or (last_day and getdate(dep) > last_day):
+			return False
+		return not classes or bool(classes & {c["travel_class"] for c in trip["classes"]})
+
+	trips = []
+	day_precision = get_currency_precision(result["trips"][0]["currency"]) if result["trips"] else 0
+	for trip in result["trips"]:
+		if not keep(trip):
+			continue
+		precision = get_currency_precision(trip["currency"])
+		for c in trip["classes"]:
+			c["price"] = _discounted(c["price"], percent, precision)
+		trip["price_from"] = trip["classes"][0]["price"] if trip["classes"] else None
+		trips.append(trip)
+	for d in result["days"]:
+		if getdate(d["date"]) < getdate(earliest) or (last_day and getdate(d["date"]) > last_day):
+			d.update({"trips": 0, "price_from": None})
+		elif d["price_from"] is not None:
+			d["price_from"] = _discounted(d["price_from"], percent, day_precision)
+	result.update(
+		{
+			"trips": trips,
+			"from_city": from_city,
+			"to_city": to_city,
+			"earliest_departure": str(earliest),
+			"valid_until": str(last_day) if last_day else None,
+		}
+	)
+	return result
+
+
 # --------------------------------------------------------------------------- agencies, policy, FAQ
 
 
@@ -331,26 +415,35 @@ def get_booking_details(booking_name: str) -> dict:
 
 	bk = frappe.get_doc("Transport Booking", booking_name)
 	sched = frappe.get_doc("Transport Schedule", bk.schedule)
-	dep_term = frappe.get_cached_doc("Bus Terminal", sched.departure_terminal)
-	dest_term = frappe.get_cached_doc("Bus Terminal", sched.destination_terminal)
 	tickets = frappe.get_all(
 		"Transport Ticket",
 		filters={"booking": bk.name},
 		fields=[
 			"name",
+			"leg",
+			"passenger_number",
 			"passenger_name",
+			"schedule",
 			"seat_number",
 			"ticket_status",
 			"total_amount",
 			"qr_code",
 			"refund_percent",
+			"return_valid_until",
+			"travel_class",
 		],
-		order_by="seat_number asc",
+		order_by="leg asc, passenger_number asc, seat_number asc",
 	)
 	confirmed = bk.booking_status in ("Confirmed", "Partially Cancelled", "Completed")
+	trips = {sched.name: _trip_info(sched)}
 	for t in tickets:
 		qr = t.pop("qr_code")
+		t["leg"] = t.leg or "Outbound"
 		t["qr"] = _qr_data_uri(qr) if confirmed and t.ticket_status == "Issued" else None
+		if t.schedule and t.schedule not in trips:
+			trips[t.schedule] = _trip_info(frappe.get_doc("Transport Schedule", t.schedule))
+		t["trip"] = trips.get(t.schedule) if t.schedule else None
+		t["valid_until"] = str(t.pop("return_valid_until") or "") or None
 
 	open_tx = frappe.db.get_value(
 		"Transport Payment Transaction",
@@ -393,19 +486,49 @@ def get_booking_details(booking_name: str) -> dict:
 		and flt(bk.outstanding_amount) > 0
 		and (not deadline or deadline > now_datetime()),
 		"open_payment": open_tx,
-		"trip": {
-			"schedule": sched.name,
-			"from_city": dep_term.city,
-			"from_terminal": dep_term.terminal_name,
-			"from_address": dep_term.address,
-			"to_city": dest_term.city,
-			"to_terminal": dest_term.terminal_name,
-			"departure_datetime": str(sched.departure_datetime),
-			"estimated_arrival_datetime": str(sched.estimated_arrival_datetime),
-			"travel_class": sched.travel_class,
-			"status": sched.status,
-		},
+		"trip": trips[sched.name],
 		"tickets": tickets,
+		"round_trip": _round_trip_info(bk, tickets),
 		"refunds": refunds,
 		"cancellation": {"quote": quote, "not_allowed_reason": cancel_reason},
+	}
+
+
+def _trip_info(sched) -> dict:
+	dep_term = frappe.get_cached_doc("Bus Terminal", sched.departure_terminal)
+	dest_term = frappe.get_cached_doc("Bus Terminal", sched.destination_terminal)
+	return {
+		"schedule": sched.name,
+		"from_city": dep_term.city,
+		"from_terminal": dep_term.terminal_name,
+		"from_address": dep_term.address,
+		"to_city": dest_term.city,
+		"to_terminal": dest_term.terminal_name,
+		"departure_datetime": str(sched.departure_datetime),
+		"estimated_arrival_datetime": str(sched.estimated_arrival_datetime),
+		"travel_class": sched.travel_class,
+		"status": sched.status,
+	}
+
+
+def _round_trip_info(bk, tickets) -> dict | None:
+	"""The return part of a round trip and what the customer can still do with it."""
+	if bk.journey_type != "Round Trip":
+		return None
+	from ednix_transport.booking import round_trip
+
+	paid = bk.booking_status in ("Confirmed", "Partially Cancelled")
+	changeable = {t.name for t in round_trip.changeable_return_tickets(bk.name)} if paid else set()
+	returns = [t for t in tickets if t["leg"] == "Return"]
+	open_count = sum(1 for t in returns if t["ticket_status"] == "Open")
+	return {
+		"return_mode": bk.return_mode,
+		"from_city": bk.return_from_city,
+		"to_city": bk.return_to_city,
+		"valid_until": str(bk.return_valid_until) if bk.return_valid_until else None,
+		"cutoff_hours": _num(round_trip.get_settings().cutoff_hours),
+		"open_tickets": open_count,
+		"changeable_tickets": sorted(changeable),
+		"can_book": paid and bool(changeable) and open_count > 0,
+		"can_change": paid and bool(changeable) and open_count == 0,
 	}

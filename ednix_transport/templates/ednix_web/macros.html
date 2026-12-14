@@ -44,8 +44,16 @@
 </svg>
 {%- endmacro -%}
 
-{%- macro search_form(cities, values={}, compact=False) -%}
-<form class="search-form {{ 'compact' if compact else '' }}" action="{{ base }}/search" method="get" data-search-form>
+{%- macro search_form(cities, values={}, compact=False, rt=None) -%}
+{%- set round = rt and rt.enabled and values.trip == "round" -%}
+<form class="search-form {{ 'compact' if compact else '' }}{{ ' is-round' if round else '' }}" action="{{ base }}/search" method="get" data-search-form>
+	{%- if rt and rt.enabled %}
+	<div class="trip-type" role="radiogroup" aria-label="{{ _('Trip type') }}">
+		<label><input type="radio" name="trip" value="oneway" {{ '' if round else 'checked' }}> {{ _("One way") }}</label>
+		<label><input type="radio" name="trip" value="round" {{ 'checked' if round else '' }}> {{ _("Round trip") }}</label>
+		{%- if rt.discount_percent %}<span class="tag tag-ok">{{ _("Return {0}% off").format(rt.discount_percent) }}</span>{% endif %}
+	</div>
+	{%- endif %}
 	<div class="field field-city">
 		<label for="sf-from">{{ _("Leaving from") }}</label>
 		<div class="input-icon">
@@ -74,6 +82,20 @@
 			<button type="button" data-day="1">{{ _("Tomorrow") }}</button>
 		</div>
 	</div>
+	{%- if rt and rt.enabled %}
+	<div class="field field-return" data-return-field {{ '' if round else 'hidden' }}>
+		<label for="sf-ret">{{ _("Return") }}</label>
+		<div class="input-icon">
+			{{ icon("calendar") }}
+			<input id="sf-ret" type="date" data-ret-date value="{{ (values.ret if values.ret and values.ret != 'open' else '') | e }}"
+				{{ 'disabled' if values.ret == 'open' else '' }}>
+		</div>
+		{%- if rt.allow_open %}
+		<label class="checkbox small ret-open"><input type="checkbox" data-ret-open {{ 'checked' if values.ret == 'open' else '' }}> {{ _("Open return: date later") }}</label>
+		{%- endif %}
+		<input type="hidden" name="ret" value="{{ (values.ret or '') | e }}">
+	</div>
+	{%- endif %}
 	<div class="field field-pax">
 		<label for="sf-pax">{{ _("Passengers") }}</label>
 		<div class="input-icon">

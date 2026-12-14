@@ -20,27 +20,54 @@ def recognize_revenue_for_schedule(schedule_name: str) -> str | None:
 	if settings.revenue_recognition_method != "On Trip Completion":
 		return None
 
-	# Invoice lines that still sit in the deferred account for this schedule.
-	rows = frappe.db.sql(
-		"""
+	# Lines of the tickets that travelled on this trip and still sit in the deferred account. Matched
+	# on the ticket's own trip: a round trip's return line is on the outbound invoice.
+	rows = _deferred_lines(settings, "tt.schedule = %(schedule)s", {"schedule": schedule_name})
+	posting_date = getdate(sched.actual_arrival_datetime) if sched.actual_arrival_datetime else nowdate()
+	je_name = _post_recognition(
+		sched.company,
+		settings,
+		rows,
+		posting_date,
+		_("Revenue recognition for completed trip {0}").format(schedule_name),
+	)
+	if je_name:
+		sched.db_set("revenue_recognition_entry", je_name, update_modified=False)
+	return je_name
+
+
+def recognise_ticket_revenue(company: str, ticket_names: list[str], remark: str) -> str | None:
+	"""Releases the deferred revenue of specific tickets (e.g. open returns that expired unused)."""
+	settings = validate_company_accounting_settings(company)
+	if settings.revenue_recognition_method != "On Trip Completion" or not ticket_names:
+		return None
+	rows = _deferred_lines(settings, "tt.name IN %(tickets)s", {"tickets": tuple(ticket_names)})
+	return _post_recognition(company, settings, rows, nowdate(), remark)
+
+
+def _deferred_lines(settings, condition: str, values: dict) -> list:
+	return frappe.db.sql(
+		f"""
 		SELECT sii.name AS item_row, sii.parent AS sales_invoice, sii.base_net_amount AS amount,
 		       sii.cost_center, sii.custom_transport_ticket AS ticket
 		FROM `tabSales Invoice Item` sii
 		JOIN `tabSales Invoice` si ON si.name = sii.parent
 		JOIN `tabTransport Ticket` tt ON tt.name = sii.custom_transport_ticket
-		WHERE si.docstatus = 1
-		  AND si.custom_transport_schedule = %(schedule)s
+		WHERE si.docstatus = 1 AND si.is_return = 0
+		  AND {condition}
 		  AND sii.income_account = %(deferred)s
 		  AND (tt.revenue_journal_entry IS NULL OR tt.revenue_journal_entry = '')
 		  AND tt.ticket_status != 'Cancelled'
 		""",
-		{"schedule": schedule_name, "deferred": settings.customer_advance_account},
+		{**values, "deferred": settings.customer_advance_account},
 		as_dict=True,
 	)
+
+
+def _post_recognition(company: str, settings, rows: list, posting_date, remark: str) -> str | None:
 	if not rows:
 		return None
-
-	precision = get_currency_precision(frappe.get_cached_value("Company", sched.company, "default_currency"))
+	precision = get_currency_precision(frappe.get_cached_value("Company", company, "default_currency"))
 	by_cost_center = {}
 	for row in rows:
 		cc = row.cost_center or settings.default_cost_center
@@ -48,9 +75,9 @@ def recognize_revenue_for_schedule(schedule_name: str) -> str | None:
 
 	je = frappe.new_doc("Journal Entry")
 	je.voucher_type = "Journal Entry"
-	je.company = sched.company
-	je.posting_date = getdate(sched.actual_arrival_datetime) if sched.actual_arrival_datetime else nowdate()
-	je.user_remark = _("Revenue recognition for completed trip {0}").format(schedule_name)
+	je.company = company
+	je.posting_date = posting_date
+	je.user_remark = remark
 	for cc, amount in sorted(by_cost_center.items()):
 		if amount <= 0:
 			continue
@@ -83,7 +110,6 @@ def recognize_revenue_for_schedule(schedule_name: str) -> str | None:
 		""",
 		[je.name, *tickets],
 	)
-	sched.db_set("revenue_recognition_entry", je.name, update_modified=False)
 	return je.name
 
 

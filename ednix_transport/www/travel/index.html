@@ -1,5 +1,5 @@
 {% extends "templates/ednix_web/base.html" %}
-{%- import "templates/ednix_web/macros.html" as ui -%}
+{%- import "templates/ednix_web/macros.html" as ui with context -%}
 
 {% block content %}
 <section class="hero{{ ' has-image' if brand.hero_image else '' }}"
@@ -10,7 +10,7 @@
 		<h1>{{ _("Where are you travelling today?") }}</h1>
 		<p class="lead">{{ brand.tagline }}</p>
 		<div class="search-card">
-			{{ ui.search_form(cities, search_values) }}
+			{{ ui.search_form(cities, search_values, rt=round_trip) }}
 		</div>
 		<ul class="hero-points">
 			<li>{{ ui.icon("seat") }} {{ _("Pick your seat") }}</li>

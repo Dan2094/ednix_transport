@@ -1,5 +1,5 @@
 {% extends "templates/ednix_web/base.html" %}
-{%- import "templates/ednix_web/macros.html" as ui -%}
+{%- import "templates/ednix_web/macros.html" as ui with context -%}
 
 {% block content %}
 <section class="page-head">
@@ -18,7 +18,7 @@
 			</button>
 		</div>
 		<div id="modify-search" class="search-card collapsible" hidden>
-			{{ ui.search_form(cities, search_values, compact=True) }}
+			{{ ui.search_form(cities, search_values, compact=True, rt=round_trip) }}
 		</div>
 	</div>
 </section>

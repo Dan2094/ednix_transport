@@ -24,6 +24,7 @@ from frappe.utils import cint, flt, get_datetime, getdate, now_datetime, nowdate
 
 from ednix_transport.accounting.account_validation import validate_company_accounting_settings
 from ednix_transport.accounting.payment_entry import resolve_receiving_account, update_booking_payment_status
+from ednix_transport.booking import round_trip
 from ednix_transport.booking.fare_engine import get_currency_precision
 from ednix_transport.booking.seat_locking import (
 	lock_inventory_rows,
@@ -56,13 +57,26 @@ def get_policy_refund_percent(hours_before_departure: float) -> float:
 	return 0.0
 
 
+def best_policy_refund_percent() -> float:
+	"""An open return has no departure yet: it is refunded at the policy's most generous tier."""
+	settings = frappe.get_cached_doc("Transport Settings")
+	return max([flt(r.refund_percent) for r in settings.cancellation_policy or []], default=0.0)
+
+
 def _hours_before_departure(sched) -> float:
 	return time_diff_in_hours(get_datetime(sched.departure_datetime), now_datetime())
 
 
-def _check_allowed(sched, cancelled_by: str):
+def _check_canceller(cancelled_by: str):
 	if cancelled_by not in CANCELLED_BY:
 		frappe.throw(_("Invalid value for Cancelled By: {0}").format(cancelled_by))
+	if cancelled_by == "Customer" and not cint(
+		frappe.get_cached_doc("Transport Settings").allow_customer_cancellation
+	):
+		raise CancellationNotAllowed(_("Online cancellation is not available. Please contact the agency."))
+
+
+def _check_trip(sched, cancelled_by: str):
 	departed = (
 		sched.status in DEPARTED_SCHEDULE_STATUSES or get_datetime(sched.departure_datetime) <= now_datetime()
 	)
@@ -71,12 +85,7 @@ def _check_allowed(sched, cancelled_by: str):
 			_("Trip {0} has already departed and cannot be cancelled.").format(sched.name)
 		)
 	if cancelled_by == "Customer":
-		settings = frappe.get_cached_doc("Transport Settings")
-		if not cint(settings.allow_customer_cancellation):
-			raise CancellationNotAllowed(
-				_("Online cancellation is not available. Please contact the agency.")
-			)
-		cutoff = flt(settings.cancellation_cutoff_hours)
+		cutoff = flt(frappe.get_cached_doc("Transport Settings").cancellation_cutoff_hours)
 		if _hours_before_departure(sched) < cutoff:
 			raise CancellationNotAllowed(
 				_("Online cancellation closes {0} hours before departure. Please contact the agency.").format(
@@ -85,24 +94,67 @@ def _check_allowed(sched, cancelled_by: str):
 			)
 
 
-def _resolve_percent(sched, cancelled_by: str, override: float | None) -> float:
+def _check_allowed(sched, cancelled_by: str):
+	_check_canceller(cancelled_by)
+	_check_trip(sched, cancelled_by)
+
+
+def _ticket_schedule(tkt, scheds: dict):
+	if not tkt.schedule:
+		return None
+	if tkt.schedule not in scheds:
+		scheds[tkt.schedule] = frappe.get_doc("Transport Schedule", tkt.schedule)
+	return scheds[tkt.schedule]
+
+
+def _check_ticket(tkt, cancelled_by: str, scheds: dict):
+	"""A ticket can be cancelled until its own trip leaves; an open return while it is valid."""
+	if tkt.ticket_status not in ("Issued", "Open") or tkt.boarding_status != "Not Boarded":
+		raise CancellationNotAllowed(
+			_("Ticket {0} has already been used ({1}) and cannot be cancelled.").format(
+				tkt.name, tkt.ticket_status
+			)
+		)
+	if tkt.revenue_journal_entry:
+		raise CancellationNotAllowed(
+			_("Revenue for ticket {0} has already been recognised.").format(tkt.name)
+		)
+	if tkt.ticket_status == "Open":
+		if tkt.return_valid_until and getdate(tkt.return_valid_until) < getdate(nowdate()):
+			raise CancellationNotAllowed(
+				_("Open return ticket {0} expired on {1}.").format(tkt.name, tkt.return_valid_until)
+			)
+		return
+	_check_trip(_ticket_schedule(tkt, scheds), cancelled_by)
+
+
+def _ticket_percent(tkt, cancelled_by: str, override: float | None, scheds: dict) -> float:
 	if cancelled_by == "Operator":
 		return 100.0
 	if override is not None and cancelled_by == "Agent":
 		percent = flt(override)
+	elif tkt.ticket_status == "Open":
+		percent = best_policy_refund_percent()
 	else:
-		percent = get_policy_refund_percent(_hours_before_departure(sched))
+		percent = get_policy_refund_percent(_hours_before_departure(_ticket_schedule(tkt, scheds)))
 	if percent < 0 or percent > 100:
 		frappe.throw(_("Refund % must be between 0 and 100."))
 	return percent
 
 
-def _select_tickets(booking, ticket_names: list[str] | None, for_update: bool = False) -> list:
+def _uniform(values):
+	values = set(values)
+	return values.pop() if len(values) == 1 else None
+
+
+def _select_tickets(booking, ticket_names, cancelled_by: str, scheds: dict, for_update: bool = False) -> list:
+	"""The tickets to cancel. Without a selection: every ticket that can still be cancelled
+	(on a round trip whose outbound has left, that is the return)."""
 	active = frappe.get_all(
 		"Transport Ticket",
-		filters={"booking": booking.name, "ticket_status": ["!=", "Cancelled"]},
+		filters={"booking": booking.name, "ticket_status": ["not in", ("Cancelled", "Expired")]},
 		pluck="name",
-		order_by="seat_number asc",
+		order_by="name asc",
 	)
 	if ticket_names:
 		ticket_names = list(dict.fromkeys(ticket_names))
@@ -113,23 +165,24 @@ def _select_tickets(booking, ticket_names: list[str] | None, for_update: bool = 
 					", ".join(unknown), booking.name
 				)
 			)
-	else:
-		ticket_names = active
-	if not ticket_names:
-		raise CancellationNotAllowed(_("Booking {0} has no active tickets to cancel.").format(booking.name))
+		tickets = [frappe.get_doc("Transport Ticket", t, for_update=for_update) for t in sorted(ticket_names)]
+		for tkt in tickets:
+			_check_ticket(tkt, cancelled_by, scheds)
+		return tickets
 
-	tickets = [frappe.get_doc("Transport Ticket", t, for_update=for_update) for t in sorted(ticket_names)]
-	for tkt in tickets:
-		if tkt.ticket_status != "Issued" or tkt.boarding_status != "Not Boarded":
-			raise CancellationNotAllowed(
-				_("Ticket {0} has already been used ({1}) and cannot be cancelled.").format(
-					tkt.name, tkt.ticket_status
-				)
-			)
-		if tkt.revenue_journal_entry:
-			raise CancellationNotAllowed(
-				_("Revenue for ticket {0} has already been recognised.").format(tkt.name)
-			)
+	tickets, first_error = [], None
+	for name in active:
+		tkt = frappe.get_doc("Transport Ticket", name, for_update=for_update)
+		try:
+			_check_ticket(tkt, cancelled_by, scheds)
+		except CancellationNotAllowed as exc:
+			first_error = first_error or exc
+			continue
+		tickets.append(tkt)
+	if not tickets:
+		if first_error:
+			raise first_error
+		raise CancellationNotAllowed(_("Booking {0} has no active tickets to cancel.").format(booking.name))
 	return tickets
 
 
@@ -142,17 +195,22 @@ def get_cancellation_quote(
 	cancelled_by: str = "Customer",
 	refund_percent: float | None = None,
 ) -> dict:
-	"""What cancelling would refund, without changing anything. Raises if not allowed."""
+	"""What cancelling would refund, without changing anything. Raises if not allowed.
+
+	``refund_percent`` in the result is None when the tickets are refunded at different rates
+	(e.g. a round trip whose return is further away); each ticket row carries its own.
+	"""
 	booking = frappe.get_doc("Transport Booking", booking_name)
-	sched = frappe.get_doc("Transport Schedule", booking.schedule)
 	if booking.booking_status not in CANCELLABLE_BOOKING_STATUSES:
 		raise CancellationNotAllowed(
 			_("Booking {0} is {1} and cannot be cancelled.").format(booking.name, booking.booking_status)
 		)
-	_check_allowed(sched, cancelled_by)
+	_check_canceller(cancelled_by)
 	precision = get_currency_precision(booking.currency)
+	outbound = frappe.get_doc("Transport Schedule", booking.schedule)
 
 	if booking.booking_status == "Pending Payment":
+		_check_trip(outbound, cancelled_by)
 		return {
 			"booking": booking.name,
 			"booking_status": booking.booking_status,
@@ -165,27 +223,36 @@ def get_cancellation_quote(
 			"note": _("The booking is not paid yet; cancelling releases the seats."),
 		}
 
-	percent = _resolve_percent(sched, cancelled_by, refund_percent)
-	tickets = _select_tickets(booking, ticket_names)
+	scheds = {}
+	tickets = _select_tickets(booking, ticket_names, cancelled_by, scheds)
 	rows = []
 	for tkt in tickets:
-		refund = flt(flt(tkt.total_amount) * percent / 100, precision)
+		percent = _ticket_percent(tkt, cancelled_by, refund_percent, scheds)
+		sched = _ticket_schedule(tkt, scheds)
 		rows.append(
 			{
 				"ticket": tkt.name,
 				"passenger_name": tkt.passenger_name,
+				"leg": tkt.leg or "Outbound",
+				"ticket_status": tkt.ticket_status,
+				"schedule": tkt.schedule,
+				"departure": sched.departure_datetime if sched else None,
+				"valid_until": tkt.return_valid_until if tkt.ticket_status == "Open" else None,
 				"seat_number": tkt.seat_number,
 				"ticket_total": flt(tkt.total_amount, precision),
-				"refund_amount": refund,
+				"refund_percent": percent,
+				"refund_amount": flt(flt(tkt.total_amount) * percent / 100, precision),
 			}
 		)
 	total = flt(sum(r["ticket_total"] for r in rows), precision)
 	refund_total = flt(sum(r["refund_amount"] for r in rows), precision)
+	dated = [s for s in (_ticket_schedule(t, scheds) for t in tickets) if s]
+	first = min(dated, key=lambda s: get_datetime(s.departure_datetime)) if dated else None
 	return {
 		"booking": booking.name,
 		"booking_status": booking.booking_status,
-		"refund_percent": percent,
-		"hours_before_departure": flt(_hours_before_departure(sched), 2),
+		"refund_percent": _uniform(r["refund_percent"] for r in rows),
+		"hours_before_departure": flt(_hours_before_departure(first), 2) if first else None,
 		"tickets": rows,
 		"ticket_total": total,
 		"refund_amount": refund_total,
@@ -206,25 +273,26 @@ def cancel_booking(
 ) -> dict:
 	"""Cancels a pending booking, or some or all tickets of a confirmed one.
 
-	Runs in one database transaction under the schedule lock; on any error nothing is
-	changed. Returns a summary including the Transport Refund, if one was created.
+	Runs in one database transaction under the locks of every trip of the booking; on any
+	error nothing is changed. Returns a summary including the Transport Refund, if any.
 	"""
 	from ednix_transport.booking.reservation_engine import _lock_booking
 
 	booking = _lock_booking(booking_name)
-	sched = frappe.get_doc("Transport Schedule", booking.schedule)
 	if booking.booking_status not in CANCELLABLE_BOOKING_STATUSES:
 		raise CancellationNotAllowed(
 			_("Booking {0} is {1} and cannot be cancelled.").format(booking.name, booking.booking_status)
 		)
-	_check_allowed(sched, cancelled_by)
+	_check_canceller(cancelled_by)
 	reason = (reason or "").strip()[:500] or None
 	now = now_datetime()
 
 	if booking.booking_status == "Pending Payment":
+		sched = frappe.get_doc("Transport Schedule", booking.schedule)
+		_check_trip(sched, cancelled_by)
 		result = _cancel_pending(booking, sched, reason, cancelled_by, now)
 	else:
-		result = _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, refund_percent, now)
+		result = _cancel_confirmed(booking, ticket_names, reason, cancelled_by, refund_percent, now)
 	frappe.db.commit()
 	return result
 
@@ -239,6 +307,7 @@ def _cancel_pending(booking, sched, reason, cancelled_by, now) -> dict:
 	release_holds_for_booking(booking.name, "Released")
 	for seat in booking.seats:
 		seat.db_set("status", "Cancelled", update_modified=False)
+	round_trip.cancel_unsold_legs(booking)
 	booking.db_set(
 		{
 			"booking_status": "Cancelled",
@@ -251,17 +320,18 @@ def _cancel_pending(booking, sched, reason, cancelled_by, now) -> dict:
 	return {"booking": booking.name, "booking_status": "Cancelled", "refund": None, "refund_amount": 0}
 
 
-def _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, override, now) -> dict:
-	percent = _resolve_percent(sched, cancelled_by, override)
-	tickets = _select_tickets(booking, ticket_names, for_update=True)
+def _cancel_confirmed(booking, ticket_names, reason, cancelled_by, override, now) -> dict:
+	scheds = {}
+	tickets = _select_tickets(booking, ticket_names, cancelled_by, scheds, for_update=True)
+	percent_by_ticket = {t.name: _ticket_percent(t, cancelled_by, override, scheds) for t in tickets}
 	precision = get_currency_precision(booking.currency)
 	settings = validate_company_accounting_settings(booking.company)
 
 	_free_seats(booking, tickets)
 
-	credit_notes = _issue_credit_notes(booking, tickets, percent, precision)
+	credit_notes = _issue_credit_notes(booking, tickets, percent_by_ticket, precision)
 	credit_by_ticket = {t: cn for cn, ticket_list in credit_notes.items() for t in ticket_list}
-	retained_je = _recognise_retained_revenue(booking, sched, tickets, percent, settings, precision)
+	retained_je = _recognise_retained_revenue(booking, tickets, percent_by_ticket, settings)
 
 	credited = flt(
 		sum(abs(flt(frappe.db.get_value("Sales Invoice", cn, "grand_total"))) for cn in credit_notes),
@@ -311,15 +381,16 @@ def _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, overri
 			{
 				"ticket": tkt.name,
 				"passenger_name": tkt.passenger_name,
-				"seat_number": tkt.seat_number,
+				"seat_number": tkt.seat_number or _("Open return"),
 				"ticket_total": tkt.total_amount,
-				"refund_percent": percent,
+				"refund_percent": percent_by_ticket[tkt.name],
 				"credit_note": credit_by_ticket.get(tkt.name),
 			},
 		)
 	refund.insert(ignore_permissions=True)
 
 	for tkt in tickets:
+		percent = percent_by_ticket[tkt.name]
 		updates = {
 			"ticket_status": "Cancelled",
 			"cancelled_at": now,
@@ -333,13 +404,19 @@ def _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, overri
 			updates["revenue_journal_entry"] = retained_je
 		tkt.db_set(updates, update_modified=False)
 
-	cancelled_seats = {t.seat_number for t in tickets}
+	outbound = [t for t in tickets if t.leg != "Return"]
+	cancelled_passengers = {cint(t.passenger_number) for t in outbound if t.passenger_number}
+	cancelled_seats = {t.seat_number for t in outbound if not t.passenger_number}
 	for seat in booking.seats:
-		if seat.seat_number in cancelled_seats:
+		if cint(seat.passenger_number) in cancelled_passengers or seat.seat_number in cancelled_seats:
 			seat.db_set("status", "Cancelled", update_modified=False)
+	cancelled_returns = {t.name for t in tickets if t.leg == "Return"}
+	for leg in booking.get("return_legs") or []:
+		if leg.ticket in cancelled_returns:
+			leg.db_set("status", "Cancelled", update_modified=False)
 
 	remaining = frappe.db.count(
-		"Transport Ticket", {"booking": booking.name, "ticket_status": ["!=", "Cancelled"]}
+		"Transport Ticket", {"booking": booking.name, "ticket_status": ["not in", ("Cancelled", "Expired")]}
 	)
 	booking.db_set(
 		{
@@ -350,10 +427,15 @@ def _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, overri
 		}
 	)
 	update_booking_payment_status(booking.name)
+	uniform = _uniform(percent_by_ticket.values())
 	booking.add_comment(
 		"Info",
-		_("{0} ticket(s) cancelled by {1} with {2}% refund ({3}). {4}").format(
-			len(tickets), cancelled_by, percent, refund.name, reason or ""
+		_("{0} ticket(s) cancelled by {1} with {2} refund ({3}). {4}").format(
+			len(tickets),
+			cancelled_by,
+			f"{uniform:g}%" if uniform is not None else _describe_percents(percent_by_ticket),
+			refund.name,
+			reason or "",
 		),
 	)
 	return {
@@ -361,7 +443,8 @@ def _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, overri
 		"booking_status": "Partially Cancelled" if remaining else "Cancelled",
 		"refund": refund.name,
 		"refund_status": refund.status,
-		"refund_percent": percent,
+		"refund_percent": uniform,
+		"refund_percent_by_ticket": percent_by_ticket,
 		"credited_amount": credited,
 		"refund_amount": refund_due,
 		"retained_amount": refund.retained_amount,
@@ -370,25 +453,36 @@ def _cancel_confirmed(booking, sched, ticket_names, reason, cancelled_by, overri
 	}
 
 
+def _describe_percents(percent_by_ticket: dict) -> str:
+	return ", ".join(f"{t} {p:g}%" for t, p in sorted(percent_by_ticket.items()))
+
+
 def _free_seats(booking, tickets):
-	rows = lock_inventory_rows(booking.schedule, [t.seat_number for t in tickets])
-	for inv in rows:
-		if inv.status == "Sold" and inv.booking == booking.name:
-			frappe.db.set_value(
-				"Schedule Seat Inventory",
-				inv.name,
-				{"status": "Available", "booking": None, "active_hold": None},
-				update_modified=False,
-			)
-	frappe.get_doc("Transport Schedule", booking.schedule).sync_available_seats()
+	"""Sold seats of the cancelled tickets go back on sale, trip by trip (in name order, like the
+	locks). Open returns hold no seat."""
+	by_schedule: dict[str, list[str]] = {}
+	for t in tickets:
+		if t.schedule and t.seat_number and t.ticket_status != "Open":
+			by_schedule.setdefault(t.schedule, []).append(t.seat_number)
+	for schedule in sorted(by_schedule):
+		for inv in lock_inventory_rows(schedule, by_schedule[schedule]):
+			if inv.status == "Sold" and inv.booking == booking.name:
+				frappe.db.set_value(
+					"Schedule Seat Inventory",
+					inv.name,
+					{"status": "Available", "booking": None, "active_hold": None},
+					update_modified=False,
+				)
+		frappe.get_doc("Transport Schedule", schedule).sync_available_seats()
 
 
-def _issue_credit_notes(booking, tickets, percent: float, precision: int) -> dict[str, list[str]]:
+def _issue_credit_notes(booking, tickets, percent_by_ticket: dict, precision: int) -> dict[str, list[str]]:
 	"""One credit note per original invoice, for the refunded share of each ticket line.
 
-	Returns {credit_note: [tickets]}. Nothing is issued for a 0% refund.
+	Returns {credit_note: [tickets]}. Nothing is issued for tickets refunded at 0%.
 	"""
-	if percent <= 0:
+	tickets = [t for t in tickets if percent_by_ticket[t.name] > 0]
+	if not tickets:
 		return {}
 	from erpnext.controllers.sales_and_purchase_return import make_return_doc
 
@@ -426,6 +520,7 @@ def _issue_credit_notes(booking, tickets, percent: float, precision: int) -> dic
 				)
 			)
 		for idx, row in enumerate(cn.items, start=1):
+			percent = percent_by_ticket[row.custom_transport_ticket]
 			row.idx = idx
 			row.qty = -1
 			row.rate = flt(flt(row.rate) * percent / 100, row.precision("rate"))
@@ -443,8 +538,8 @@ def _issue_credit_notes(booking, tickets, percent: float, precision: int) -> dic
 		# note with its own negative balance, which the refund payment settles.
 		original_outstanding = flt(frappe.db.get_value("Sales Invoice", invoice, "outstanding_amount"))
 		cn.update_outstanding_for_self = 0 if original_outstanding >= abs(flt(cn.grand_total)) else 1
-		cn.remarks = _("Cancellation of tickets {0} of booking {1} ({2}% refund)").format(
-			", ".join(sorted(wanted)), booking.name, percent
+		cn.remarks = _("Cancellation of tickets of booking {0}: {1}").format(
+			booking.name, _describe_percents({t: percent_by_ticket[t] for t in wanted})
 		)
 		cn.insert(ignore_permissions=True)
 		cn.submit()
@@ -452,16 +547,19 @@ def _issue_credit_notes(booking, tickets, percent: float, precision: int) -> dic
 	return result
 
 
-def _recognise_retained_revenue(booking, sched, tickets, percent, settings, precision) -> str | None:
+def _recognise_retained_revenue(booking, tickets, percent_by_ticket: dict, settings) -> str | None:
 	"""With revenue On Trip Completion, the retained share would otherwise stay in the
 	deferred liability forever (cancelled tickets are never recognised)."""
-	if settings.revenue_recognition_method != "On Trip Completion" or percent >= 100:
+	if settings.revenue_recognition_method != "On Trip Completion":
+		return None
+	kept = [t for t in tickets if percent_by_ticket[t.name] < 100]
+	if not kept:
 		return None
 	lines = frappe.get_all(
 		"Sales Invoice Item",
 		filters={
-			"custom_transport_ticket": ["in", [t.name for t in tickets]],
-			"parent": ["in", list({t.sales_invoice for t in tickets if t.sales_invoice})],
+			"custom_transport_ticket": ["in", [t.name for t in kept]],
+			"parent": ["in", list({t.sales_invoice for t in kept if t.sales_invoice})],
 			"income_account": settings.customer_advance_account,
 		},
 		fields=["base_net_amount", "cost_center", "custom_transport_ticket"],
@@ -471,6 +569,7 @@ def _recognise_retained_revenue(booking, sched, tickets, percent, settings, prec
 	)
 	by_cost_center: dict[str, float] = {}
 	for line in lines:
+		percent = percent_by_ticket[line.custom_transport_ticket]
 		retained = flt(flt(line.base_net_amount) * (100 - percent) / 100, company_precision)
 		cc = line.cost_center or settings.default_cost_center
 		by_cost_center[cc] = flt(by_cost_center.get(cc, 0) + retained, company_precision)
@@ -479,7 +578,9 @@ def _recognise_retained_revenue(booking, sched, tickets, percent, settings, prec
 	je.voucher_type = "Journal Entry"
 	je.company = booking.company
 	je.posting_date = nowdate()
-	je.user_remark = _("Cancellation fee retained on booking {0} (trip {1})").format(booking.name, sched.name)
+	je.user_remark = _("Cancellation fee retained on booking {0} (tickets {1})").format(
+		booking.name, ", ".join(sorted(t.name for t in kept))
+	)
 	for cc, amount in sorted(by_cost_center.items()):
 		if amount <= 0:
 			continue
@@ -530,6 +631,17 @@ def cancel_schedule(schedule_name: str, reason: str | None = None) -> dict:
 		pluck="name",
 		order_by="creation asc",
 	)
+	# Unpaid round trips whose return seats are held on this trip go too: they cannot be sold now.
+	bookings += [
+		b
+		for b in frappe.get_all(
+			"Transport Booking",
+			filters={"return_schedule": sched.name, "booking_status": "Pending Payment"},
+			pluck="name",
+			order_by="creation asc",
+		)
+		if b not in bookings
+	]
 	for name in bookings:
 		try:
 			outcome = _cancel_for_trip(name, reason)
@@ -538,6 +650,18 @@ def cancel_schedule(schedule_name: str, reason: str | None = None) -> dict:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Trip cancellation failed for {name}")
 			results["failed"].append({"booking": name, "error": str(exc)})
+
+	# Paid return tickets on this trip are not refunded: they go back to Open so the passenger
+	# can pick another trip (or cancel the open ticket for a refund).
+	try:
+		lock_schedule(sched.name)
+		results["reopened_returns"] = round_trip.reopen_return_tickets_for_schedule(sched.name, reason)
+		frappe.db.commit()
+	except Exception as exc:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Reopening return tickets failed for {sched.name}")
+		results["reopened_returns"] = []
+		results["failed"].append({"booking": None, "error": str(exc)})
 	return results
 
 

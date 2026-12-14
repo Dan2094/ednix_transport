@@ -47,10 +47,19 @@ def _apply_tax_template(si, tax_template_name: str | None):
 
 
 def _ticket_item_row(settings, sched, tkt, seat_row, income_account, cost_center) -> dict:
+	if tkt.get("leg") == "Return":
+		trip = tkt.schedule or _("open, valid until {0}").format(tkt.return_valid_until)
+		item_name = (
+			f"Bus Ticket Return {tkt.return_from_city} - {tkt.return_to_city} ({tkt.seat_number or 'open'})"
+		)
+		description = f"Return ticket {tkt.name} | Passenger: {tkt.passenger_name} | Seat: {tkt.seat_number or '-'} | Trip: {trip}"
+	else:
+		item_name = f"Bus Ticket {sched.route} ({tkt.seat_number})"
+		description = f"Ticket {tkt.name} | Passenger: {tkt.passenger_name} | Seat: {tkt.seat_number} | Schedule: {sched.name}"
 	return {
 		"item_code": settings.default_ticket_item,
-		"item_name": f"Bus Ticket {sched.route} ({tkt.seat_number})"[:140],
-		"description": f"Ticket {tkt.name} | Passenger: {tkt.passenger_name} | Seat: {tkt.seat_number} | Schedule: {sched.name}",
+		"item_name": item_name[:140],
+		"description": description,
 		"qty": 1,
 		"uom": frappe.db.get_value("Item", settings.default_ticket_item, "stock_uom"),
 		"rate": flt(seat_row.fare) - flt(seat_row.discount),
@@ -105,6 +114,21 @@ def _finalise_and_submit(si, tax_template_name, expected_total, currency):
 	return si
 
 
+def _price_rows_by_ticket(booking_doc, tickets) -> dict:
+	"""{ticket: the booking row that priced it}: a seat row for outbound tickets, a return leg for
+	return tickets. Matched by passenger, since both legs can use the same seat number."""
+	seat_by_pax = {s.passenger_number: s for s in booking_doc.seats}
+	seat_by_number = {s.seat_number: s for s in booking_doc.seats}
+	leg_by_ticket = {leg.ticket: leg for leg in booking_doc.get("return_legs") or [] if leg.ticket}
+	rows = {}
+	for tkt in tickets:
+		if tkt.get("leg") == "Return":
+			rows[tkt.name] = leg_by_ticket[tkt.name]
+		else:
+			rows[tkt.name] = seat_by_pax.get(tkt.get("passenger_number")) or seat_by_number[tkt.seat_number]
+	return rows
+
+
 def create_and_submit_booking_invoices(booking_doc, tickets: list) -> list[str]:
 	"""Idempotently creates and submits the Sales Invoice(s) of a confirmed booking.
 
@@ -127,13 +151,13 @@ def create_and_submit_booking_invoices(booking_doc, tickets: list) -> list[str]:
 	income_account = get_income_account(settings)
 	cost_center = get_booking_cost_center(booking_doc, settings)
 	tax_template_name = booking_doc.taxes_and_charges
-	seat_by_number = {s.seat_number: s for s in booking_doc.seats}
+	price_rows = _price_rows_by_ticket(booking_doc, tickets)
 
 	created_invoices = []
 
 	if settings.invoice_mode == "Per Ticket":
 		for tkt in tickets:
-			seat_row = seat_by_number[tkt.seat_number]
+			seat_row = price_rows[tkt.name]
 			si = _build_base_sales_invoice(booking_doc, sched, settings, cost_center)
 			si.append("items", _ticket_item_row(settings, sched, tkt, seat_row, income_account, cost_center))
 			si = _finalise_and_submit(si, tax_template_name, seat_row.total_amount, booking_doc.currency)
@@ -147,11 +171,9 @@ def create_and_submit_booking_invoices(booking_doc, tickets: list) -> list[str]:
 		for tkt in tickets:
 			si.append(
 				"items",
-				_ticket_item_row(
-					settings, sched, tkt, seat_by_number[tkt.seat_number], income_account, cost_center
-				),
+				_ticket_item_row(settings, sched, tkt, price_rows[tkt.name], income_account, cost_center),
 			)
-		expected = sum(flt(seat_by_number[t.seat_number].total_amount) for t in tickets)
+		expected = sum(flt(price_rows[t.name].total_amount) for t in tickets)
 		si = _finalise_and_submit(si, tax_template_name, expected, booking_doc.currency)
 
 		item_by_ticket = {row.custom_transport_ticket: row.name for row in si.items}

@@ -1,5 +1,5 @@
 {% extends "templates/ednix_web/base.html" %}
-{%- import "templates/ednix_web/macros.html" as ui -%}
+{%- import "templates/ednix_web/macros.html" as ui with context -%}
 
 {% block content %}
 {%- if not trip %}
@@ -17,6 +17,9 @@
 		<a class="back-link" href="javascript:history.back()">← {{ _("Back to results") }}</a>
 		<ol class="stepper" data-stepper>
 			<li data-step="seats" class="active"><span>1</span>{{ _("Seats") }}</li>
+			{%- if round_trip_selected %}
+			<li data-step="return"><span>2</span>{{ _("Return") }}</li>
+			{%- endif %}
 			<li data-step="passengers"><span>2</span>{{ _("Passengers") }}</li>
 			<li data-step="payment"><span>3</span>{{ _("Payment") }}</li>
 			<li data-step="tickets"><span>4</span>{{ _("Tickets") }}</li>
@@ -45,6 +48,23 @@
 			</div>
 			<p class="small muted center">{{ ui.icon("refresh") }} {{ _("Availability refreshes automatically.") }}</p>
 		</div>
+
+		{%- if round_trip_selected %}
+		<!-- Step 1b: return trip -->
+		<div class="panel" data-panel="return" hidden>
+			<div class="panel-head">
+				<h2>{{ _("Your return") }}</h2>
+				<p class="muted">{{ _("{0} → {1}").format(trip.to_city | e, trip.from_city | e) }}
+					· {{ _("Returns can be booked or changed up to {0} h before departure.").format(round_trip.cutoff_hours) }}</p>
+			</div>
+			<div class="return-modes" role="radiogroup" aria-label="{{ _('Return') }}" data-return-modes></div>
+			<div data-return-body aria-live="polite"></div>
+			<div class="panel-actions">
+				<button type="button" class="btn btn-ghost" data-return-back>{{ _("Change seats") }}</button>
+				<button type="button" class="btn btn-primary" data-return-continue disabled>{{ _("Continue") }} {{ ui.icon("arrow-right") }}</button>
+			</div>
+		</div>
+		{%- endif %}
 
 		<!-- Step 2: passengers -->
 		<form class="panel" data-panel="passengers" hidden novalidate>

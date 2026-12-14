@@ -19,7 +19,12 @@
 		payStatus: "ednix_transport.api.payments.get_payment_status",
 		quote: "ednix_transport.api.cancellations.get_cancellation_quote",
 		cancel: "ednix_transport.api.cancellations.cancel_my_booking",
+		returnTrips: "ednix_transport.api.website.return_trips",
+		myReturnTrips: "ednix_transport.api.website.my_return_trips",
+		myReturnSeats: "ednix_transport.api.website.my_return_seat_map",
+		bookMyReturn: "ednix_transport.api.website.book_my_return",
 	};
+	const RT = C.round_trip || {};
 
 	// ------------------------------------------------------------------ helpers
 
@@ -233,10 +238,45 @@
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 	}
 
+	function addDaysIso(iso, days) {
+		const d = fmt.parse(`${iso} 12:00:00`);
+		d.setDate(d.getDate() + days);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+	}
+
+	/** "Valid until" of an open return bought for an outbound trip on `iso`. */
+	const openValidUntil = (iso) => addDaysIso(String(iso).slice(0, 10), Number(RT.validity_days) || 90);
+
+	/** Seat grid of a bus. `selected` is a Map/Set of seat numbers; `mine` seats stay selectable. */
+	function seatGridHTML(data, selected, mine, currency, { showPrice = true } = {}) {
+		const byPos = new Map(data.seats.map((s) => [`${s.row_number}-${s.column_number}`, s]));
+		let html = "";
+		for (let r = 1; r <= data.rows; r++) {
+			for (let c = 1; c <= data.columns; c++) {
+				const s = byPos.get(`${r}-${c}`);
+				if (!s) {
+					html += '<span class="seat-gap" aria-hidden="true"></span>';
+					continue;
+				}
+				const free = s.status === "Available" || mine.has(s.seat_number);
+				const sel = selected.has(s.seat_number);
+				const premium = s.seat_type && s.seat_type !== "Standard";
+				const label = `${t("Seat {0}", s.seat_number)}${s.is_window ? `, ${t("window")}` : ""}${s.is_aisle ? `, ${t("aisle")}` : ""}${showPrice ? `, ${fmt.money(s.price, currency)}` : ""}${free ? "" : `, ${t("taken")}`}`;
+				html += `<button type="button" class="seat ${sel ? "selected" : ""} ${premium ? "premium" : ""}" data-seat="${esc(s.seat_number)}" data-price="${s.price}"
+					aria-pressed="${sel}" aria-label="${esc(label)}" title="${esc(label)}" ${free ? "" : "disabled"}>${esc(s.seat_number)}</button>`;
+			}
+		}
+		return html;
+	}
+
 	function initSearchForm(form) {
 		const from = $("[name=from]", form);
 		const to = $("[name=to]", form);
 		const date = $("[name=date]", form);
+		const retField = $("[data-return-field]", form);
+		const retDate = $("[data-ret-date]", form);
+		const retOpen = $("[data-ret-open]", form);
+		const retHidden = $('[name="ret"]', form);
 		date.min = isoDay(0);
 		if (!date.value || date.value < date.min) date.value = date.min;
 		$("[data-swap]", form).addEventListener("click", () => {
@@ -245,13 +285,50 @@
 		$$("[data-day]", form).forEach((b) =>
 			b.addEventListener("click", () => {
 				date.value = isoDay(Number(b.dataset.day));
+				syncReturn();
 			})
 		);
+		const isRound = () => {
+			const r = $('[name="trip"]:checked', form);
+			return !!r && r.value === "round";
+		};
+		function syncReturn() {
+			if (!retField) return;
+			const round = isRound();
+			retField.hidden = !round;
+			form.classList.toggle("is-round", round);
+			retDate.min = date.value || isoDay(0);
+			if (retDate.value && retDate.value < retDate.min) retDate.value = retDate.min;
+			retDate.disabled = !!(retOpen && retOpen.checked);
+		}
+		$$('[name="trip"]', form).forEach((r) => r.addEventListener("change", () => {
+			syncReturn();
+			if (isRound() && !retDate.value && !(retOpen && retOpen.checked)) retDate.focus();
+		}));
+		if (retOpen) retOpen.addEventListener("change", syncReturn);
+		date.addEventListener("change", syncReturn);
+		syncReturn();
 		form.addEventListener("submit", (e) => {
 			if (from.value.trim() && from.value.trim().toLowerCase() === to.value.trim().toLowerCase()) {
 				e.preventDefault();
 				toast(t("Departure and destination must be different."), "error");
 				to.focus();
+				return;
+			}
+			if (!retField) return;
+			if (!isRound()) {
+				retHidden.disabled = true;
+				return;
+			}
+			retHidden.disabled = false;
+			if (retOpen && retOpen.checked) {
+				retHidden.value = "open";
+			} else if (retDate.value) {
+				retHidden.value = retDate.value;
+			} else {
+				e.preventDefault();
+				toast(t("Choose a return date, or an open return."), "error");
+				retDate.focus();
 			}
 		});
 	}
@@ -307,7 +384,8 @@
 					? `<span class="tag tag-warn">${ICONS.seat} ${esc(t("Only {0} seats left", tr.seats_left))}</span>`
 					: `<span class="tag tag-ok">${ICONS.seat} ${esc(t("{0} seats", tr.seats_left))}</span>`;
 			const classTags = tr.classes.map((c) => `<span class="tag">${esc(c.travel_class)}</span>`).join("");
-			const href = `${BASE}/book/${encodeURIComponent(tr.name)}?pax=${state.pax || 1}`;
+			const roundQuery = state.trip === "round" ? `&trip=round&ret=${encodeURIComponent(state.ret || "")}` : "";
+			const href = `${BASE}/book/${encodeURIComponent(tr.name)}?pax=${state.pax || 1}${roundQuery}`;
 			return `<article class="trip-card ${full ? "full" : ""}">
 				<div class="trip-times">
 					<div><strong>${esc(tr.departure_time)}</strong><small>${esc(tr.from_terminal)}</small></div>
@@ -333,7 +411,8 @@
 			const line = $("[data-summary-line]");
 			if (line) {
 				const count = (state.trips || []).length;
-				line.textContent = `${fmt.date(`${state.date} 12:00:00`)} · ${count === 1 ? t("1 departure") : t("{0} departures", count)} · ${state.pax > 1 ? t("{0} passengers", state.pax) : t("1 passenger")}`;
+				const ret = state.trip !== "round" ? "" : ` · ${state.ret === "open" ? t("Open return") : state.ret ? t("Return {0}", fmt.date(`${state.ret} 12:00:00`, { day: "numeric", month: "short" })) : t("Round trip")}`;
+				line.textContent = `${fmt.date(`${state.date} 12:00:00`)} · ${count === 1 ? t("1 departure") : t("{0} departures", count)} · ${state.pax > 1 ? t("{0} passengers", state.pax) : t("1 passenger")}${ret}`;
 			}
 			if (!trips.length) {
 				const next = (state.days || []).find((d) => d.trips && d.date > state.date);
@@ -541,32 +620,43 @@
 
 	// ------------------------------------------------------------------ tickets
 
+	const TICKET_STATUS = { Cancelled: "Cancelled", Expired: "Expired", Boarded: "Boarded", Validated: "Validated" };
+
 	function ticketsHTML(d, { headline = true } = {}) {
 		const trip = d.trip;
+		const round = !!d.round_trip;
 		const tickets = (d.tickets || [])
 			.map((tk) => {
-				const cancelled = tk.ticket_status === "Cancelled";
-				return `<article class="ticket ${cancelled ? "cancelled" : ""}">
-					<div class="ticket-top">
-						<div class="route">${esc(trip.from_city)} ${ICONS.arrow} ${esc(trip.to_city)}</div>
-						<small>${esc(fmt.dateTime(trip.departure_datetime))} · ${esc(trip.from_terminal)}</small>
-					</div>
+				const cancelled = tk.ticket_status === "Cancelled" || tk.ticket_status === "Expired";
+				const open = tk.ticket_status === "Open";
+				const tr = tk.trip || (tk.leg === "Return" ? null : trip);
+				const legTag = round ? `<span class="leg-tag ${tk.leg === "Return" ? "leg-return" : ""}">${esc(tk.leg === "Return" ? t("Return") : t("Outbound"))}</span>` : "";
+				const top = tr
+					? `<div class="route">${legTag}${esc(tr.from_city)} ${ICONS.arrow} ${esc(tr.to_city)}</div>
+						<small>${esc(fmt.dateTime(tr.departure_datetime))} · ${esc(tr.from_terminal)}</small>`
+					: `<div class="route">${legTag}${esc(d.round_trip ? d.round_trip.from_city : "")} ${ICONS.arrow} ${esc(d.round_trip ? d.round_trip.to_city : "")}</div>
+						<small>${esc(open ? t("Open return · date not chosen yet") : t("Return"))}</small>`;
+				const status = TICKET_STATUS[tk.ticket_status];
+				return `<article class="ticket ${cancelled ? "cancelled" : ""} ${open ? "ticket-open" : ""}">
+					<div class="ticket-top">${top}</div>
 					<div class="ticket-body">
 						<dl>
 							<dt>${esc(t("Passenger"))}</dt><dd>${esc(tk.passenger_name)}</dd>
-							<dt>${esc(t("Seat"))}</dt><dd>${esc(tk.seat_number)}</dd>
+							${tk.seat_number ? `<dt>${esc(t("Seat"))}</dt><dd>${esc(tk.seat_number)}</dd>` : ""}
+							${open && tk.valid_until ? `<dt>${esc(t("Valid until"))}</dt><dd>${esc(fmt.date(`${tk.valid_until} 12:00:00`, { day: "numeric", month: "long", year: "numeric" }))}</dd>` : ""}
 							<dt>${esc(t("Ticket"))}</dt><dd>${esc(tk.name)}</dd>
-							${cancelled ? `<dt>${esc(t("Status"))}</dt><dd>${esc(t("Cancelled"))}</dd>` : ""}
+							${status ? `<dt>${esc(t("Status"))}</dt><dd>${esc(t(status))}</dd>` : ""}
 						</dl>
 						${tk.qr ? `<img class="ticket-qr" src="${tk.qr}" alt="${esc(t("QR code for ticket {0}", tk.name))}">` : ""}
 					</div>
+					${open ? `<p class="ticket-note">${esc(t("Choose your return trip online or at an agency, at least {0} h before departure. Your QR code appears once it is booked.", RT.cutoff_hours ?? 12))}</p>` : ""}
 				</article>`;
 			})
 			.join("");
 		return `
 			${headline ? `<div class="success-head"><div class="success-check">${ICONS.check}</div><h2>${esc(t("You're booked!"))}</h2><p class="muted">${esc(t("Show the QR code when boarding. Arrive 30 minutes before departure."))}</p></div>` : ""}
 			<div class="ticket-grid">${tickets}</div>
-			${(d.tickets || []).every((tk) => tk.ticket_status === "Cancelled") ? "" : `<div class="ticket-actions">
+			${(d.tickets || []).every((tk) => ["Cancelled", "Expired"].includes(tk.ticket_status)) ? "" : `<div class="ticket-actions">
 				<button type="button" class="btn btn-ghost" data-print>${esc(t("Print or save as PDF"))}</button>
 				<button type="button" class="btn btn-ghost" data-ics>${esc(t("Add to calendar"))}</button>
 				<a class="btn btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t("My bus booking {0}: {1} → {2}, {3}. {4}", d.booking_reference, trip.from_city, trip.to_city, fmt.dateTime(trip.departure_datetime), `${location.origin}${BASE}/my-booking?ref=${d.booking_reference}`))}">${esc(t("Share on WhatsApp"))}</a>
@@ -586,18 +676,26 @@
 			const p = (n) => String(n).padStart(2, "0");
 			return `${x.getFullYear()}${p(x.getMonth() + 1)}${p(x.getDate())}T${p(x.getHours())}${p(x.getMinutes())}00`;
 		};
-		const trip = d.trip;
-		const lines = [
-			"BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ednix Transport//Booking//EN", "BEGIN:VEVENT",
-			`UID:${d.booking_reference}@${location.hostname}`,
-			`DTSTART:${stamp(trip.departure_datetime)}`,
-			`DTEND:${stamp(trip.estimated_arrival_datetime)}`,
-			`SUMMARY:${trip.from_city} → ${trip.to_city} (${d.booking_reference})`,
-			`LOCATION:${trip.from_terminal}${trip.from_address ? ", " + trip.from_address.replace(/\n/g, " ") : ""}`,
-			`DESCRIPTION:${location.origin}${BASE}/my-booking?ref=${d.booking_reference}`,
-			"BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Bus departure", "END:VALARM",
-			"END:VEVENT", "END:VCALENDAR",
-		];
+		// One event per trip of the booking (outbound, and the return once it has a date).
+		const trips = new Map([[d.trip.schedule, d.trip]]);
+		for (const tk of d.tickets || []) {
+			if (tk.trip && !["Cancelled", "Expired"].includes(tk.ticket_status)) trips.set(tk.trip.schedule, tk.trip);
+		}
+		const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ednix Transport//Booking//EN"];
+		for (const trip of trips.values()) {
+			lines.push(
+				"BEGIN:VEVENT",
+				`UID:${d.booking_reference}-${trip.schedule}@${location.hostname}`,
+				`DTSTART:${stamp(trip.departure_datetime)}`,
+				`DTEND:${stamp(trip.estimated_arrival_datetime)}`,
+				`SUMMARY:${trip.from_city} → ${trip.to_city} (${d.booking_reference})`,
+				`LOCATION:${trip.from_terminal}${trip.from_address ? ", " + trip.from_address.replace(/\n/g, " ") : ""}`,
+				`DESCRIPTION:${location.origin}${BASE}/my-booking?ref=${d.booking_reference}`,
+				"BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", "DESCRIPTION:Bus departure", "END:VALARM",
+				"END:VEVENT"
+			);
+		}
+		lines.push("END:VCALENDAR");
 		const blob = new Blob([lines.join("\r\n")], { type: "text/calendar" });
 		const a = document.createElement("a");
 		a.href = URL.createObjectURL(blob);
@@ -624,6 +722,15 @@
 			booking: saved.booking || null,
 			contact: saved.contact || {},
 			step: "seats",
+			// Round trip: "Dated" (pick the return now), "Open" (date later) or "" (one way after all).
+			round: B.trip_type === "round",
+			retMode: saved.retMode !== undefined ? saved.retMode : B.trip_type !== "round" ? "" : B.ret === "open" ? "Open" : "Dated",
+			retDate: saved.retDate || (B.ret && B.ret !== "open" ? B.ret : trip.date),
+			retSearch: null,
+			retTrip: saved.retTrip || null,
+			retSeats: new Map(saved.retSeats || []),
+			retHold: saved.retHold || null,
+			retHoldUntil: saved.retHoldUntil || 0,
 		};
 		let refreshTimer = null;
 		let holdTimer = null;
@@ -633,16 +740,22 @@
 		const summary = $("[data-summary]");
 		const continueBtn = $("[data-seats-continue]");
 		const save = () =>
-			store.set("sessionStorage", key, { hold: state.hold, holdUntil: state.holdUntil, booking: state.booking, contact: state.contact });
+			store.set("sessionStorage", key, {
+				hold: state.hold, holdUntil: state.holdUntil, booking: state.booking, contact: state.contact,
+				retMode: state.retMode, retDate: state.retDate, retTrip: state.retTrip, retSeats: [...state.retSeats.entries()],
+				retHold: state.retHold, retHoldUntil: state.retHoldUntil,
+			});
+		const retHeld = () => !!(state.retHold && state.retHoldUntil > Date.now());
 
 		function go(step) {
 			state.step = step;
-			const order = ["seats", "passengers", "payment", "tickets"];
+			const order = ["seats", "return", "passengers", "payment", "tickets"];
 			panels.forEach((p) => (p.hidden = p.dataset.panel !== step));
-			stepper.forEach((li) => {
+			stepper.forEach((li, n) => {
 				const i = order.indexOf(li.dataset.step);
 				li.classList.toggle("active", li.dataset.step === step);
 				li.classList.toggle("done", i < order.indexOf(step));
+				$("span", li).textContent = n + 1;
 			});
 			summary.classList.toggle("no-action", step !== "seats");
 			continueBtn.hidden = step !== "seats";
@@ -651,13 +764,31 @@
 			window.scrollTo({ top: 0, behavior: "smooth" });
 		}
 
+		/** [label, price] rows of the return leg, as currently chosen. */
+		function returnRows() {
+			if (!state.round || !state.retMode) return [];
+			if (state.retMode === "Open") {
+				const classOf = new Map(state.seats.map((x) => [x.seat_number, x.seat_class]));
+				const prices = B.open_return_prices || {};
+				return [...state.selected.keys()].map((s) => [t("Open return · {0}", classOf.get(s) || trip.travel_class || ""), Number(prices[classOf.get(s)] ?? prices[trip.travel_class] ?? 0)]);
+			}
+			return [...state.retSeats.entries()].map(([s, price]) => [t("Return seat {0}", s), Number(price || 0)]);
+		}
+
 		function renderSummary() {
 			const rows = $("[data-summary-rows]");
 			const seats = [...state.selected.entries()];
-			rows.innerHTML = seats.length
+			const ret = returnRows();
+			const retTitle = state.round && state.retMode
+				? `<div class="summary-sub"><dt>${esc(state.retMode === "Open" ? t("Open return") : state.retTrip ? t("Return · {0}", fmt.dateTime(state.retTrip.departure_datetime)) : t("Return"))}</dt><dd></dd></div>`
+				: "";
+			rows.innerHTML = (seats.length
 				? seats.map(([s, price]) => `<div><dt>${esc(t("Seat {0}", s))}</dt><dd>${esc(fmt.money(price, trip.currency))}</dd></div>`).join("")
-				: `<div><dt>${esc(t("No seat selected yet"))}</dt><dd></dd></div>`;
-			const total = state.booking ? state.booking.amount : seats.reduce((a, [, p]) => a + Number(p || 0), 0);
+				: `<div><dt>${esc(t("No seat selected yet"))}</dt><dd></dd></div>`) +
+				(ret.length || retTitle ? retTitle + ret.map(([label, price]) => `<div><dt>${esc(label)}</dt><dd>${esc(fmt.money(price, trip.currency))}</dd></div>`).join("") : "");
+			const total = state.booking
+				? state.booking.amount
+				: seats.reduce((a, [, p]) => a + Number(p || 0), 0) + ret.reduce((a, [, p]) => a + p, 0);
 			$("[data-summary-total]").textContent = total ? fmt.money(total, trip.currency) : "—";
 			continueBtn.disabled = !seats.length;
 			continueBtn.textContent = seats.length ? t("Continue with {0} seat(s)", seats.length) : t("Select your seats");
@@ -689,24 +820,7 @@
 			}
 			$(".bus-frame").classList.toggle("driver-right", data.driver_position === "Front-Right");
 			mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
-			const byPos = new Map(data.seats.map((s) => [`${s.row_number}-${s.column_number}`, s]));
-			let html = "";
-			for (let r = 1; r <= data.rows; r++) {
-				for (let c = 1; c <= data.columns; c++) {
-					const s = byPos.get(`${r}-${c}`);
-					if (!s) {
-						html += '<span class="seat-gap" aria-hidden="true"></span>';
-						continue;
-					}
-					const free = s.status === "Available" || mine.has(s.seat_number);
-					const sel = state.selected.has(s.seat_number);
-					const premium = s.seat_type && s.seat_type !== "Standard";
-					const label = `${t("Seat {0}", s.seat_number)}${s.is_window ? `, ${t("window")}` : ""}${s.is_aisle ? `, ${t("aisle")}` : ""}, ${fmt.money(s.price, trip.currency)}${free ? "" : `, ${t("taken")}`}`;
-					html += `<button type="button" class="seat ${sel ? "selected" : ""} ${premium ? "premium" : ""}" data-seat="${esc(s.seat_number)}" data-price="${s.price}"
-						aria-pressed="${sel}" aria-label="${esc(label)}" title="${esc(label)}" ${free ? "" : "disabled"}>${esc(s.seat_number)}</button>`;
-				}
-			}
-			mapEl.innerHTML = html;
+			mapEl.innerHTML = seatGridHTML(data, state.selected, mine, trip.currency);
 			renderSummary();
 		}
 
@@ -765,19 +879,226 @@
 				}
 				setLoading(continueBtn, false);
 			}
+			if (state.round) {
+				showReturn();
+				return;
+			}
 			renderPassengers();
 			go("passengers");
 		});
+
+		// ---- return (round trips)
+		const retPanel = $('[data-panel="return"]');
+
+		async function releaseReturnHold() {
+			if (!state.retHold) return;
+			const hold = state.retHold;
+			state.retHold = null;
+			state.retHoldUntil = 0;
+			save();
+			try {
+				await api(API.release, { schedule: hold.schedule, hold_token: hold.hold_token }, { post: true });
+			} catch (e) {
+				/* it expires on its own */
+			}
+		}
+
+		function showReturn() {
+			renderReturnModes();
+			renderReturnBody();
+			if (state.retMode === "Dated" && !state.retSearch) loadReturnTrips(state.retDate);
+			go("return");
+		}
+
+		function renderReturnModes() {
+			const modes = [["Dated", t("Choose the return date"), t("Pick the trip and seats now.")]];
+			if (RT.allow_open) modes.push(["Open", t("Open return"), t("Pay now, choose the date later (valid until {0}).", fmt.date(`${openValidUntil(trip.date)} 12:00:00`, { day: "numeric", month: "long", year: "numeric" }))]);
+			modes.push(["", t("One way only"), t("No return ticket.")]);
+			$("[data-return-modes]", retPanel).innerHTML = modes
+				.map(([v, title, sub]) => `<label class="mode-card ${state.retMode === v ? "active" : ""}"><input type="radio" name="ret_mode" value="${v}" ${state.retMode === v ? "checked" : ""}><span><strong>${esc(title)}</strong><small>${esc(sub)}</small></span></label>`)
+				.join("");
+		}
+
+		function returnReady() {
+			if (state.retMode !== "Dated") return true;
+			return !!state.retTrip && state.retSeats.size === state.selected.size;
+		}
+
+		function renderReturnBody() {
+			const body = $("[data-return-body]", retPanel);
+			const next = $("[data-return-continue]", retPanel);
+			if (state.retMode === "Open") {
+				const total = returnRows().reduce((a, [, p]) => a + p, 0);
+				body.innerHTML = `<div class="notice notice-info"><div>${esc(t("Your return ticket is paid with this booking. Book the return trip from My booking or at an agency, at least {0} h before it leaves.", RT.cutoff_hours ?? 12))}<br><strong>${esc(fmt.money(total, trip.currency))}</strong>${RT.discount_percent ? ` · ${esc(t("{0}% round-trip discount included", RT.discount_percent))}` : ""}</div></div>`;
+			} else if (!state.retMode) {
+				body.innerHTML = `<p class="muted">${esc(t("You are booking a one-way trip."))}</p>`;
+			} else {
+				const s = state.retSearch;
+				const strip = s ? s.days.map((d) => `<button type="button" role="tab" class="date-pill ${d.trips ? "" : "none"}" data-ret-date="${d.date}" aria-selected="${d.date === s.date}">
+						<span class="dow">${esc(fmt.parse(`${d.date} 12:00:00`).toLocaleDateString(LOCALE, { weekday: "short" }))}</span>
+						<span class="day">${esc(fmt.parse(`${d.date} 12:00:00`).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }))}</span>
+						<span class="price">${d.price_from != null ? esc(fmt.money(d.price_from, trip.currency)) : esc(t("No trips"))}</span>
+					</button>`).join("") : "";
+				const list = !s
+					? '<div class="skeleton skeleton-card"></div>'
+					: s.trips.length
+						? s.trips.map((tr) => `<button type="button" class="return-trip ${state.retTrip && state.retTrip.name === tr.name ? "active" : ""}" data-ret-trip="${esc(tr.name)}" ${tr.seats_left < state.selected.size ? "disabled" : ""}>
+							<span class="rt-time"><strong>${esc(tr.departure_time)}</strong> → ${esc(tr.arrival_time)}${tr.arrives_next_day ? "<sup>+1</sup>" : ""}</span>
+							<span class="rt-where">${esc(tr.from_terminal)} · ${esc(fmt.duration(tr.duration_minutes))}</span>
+							<span class="rt-seats">${esc(tr.seats_left < state.selected.size ? t("Full") : t("{0} seats", tr.seats_left))}</span>
+							<span class="rt-price">${esc(fmt.money(tr.price_from, tr.currency))}</span>
+						</button>`).join("")
+						: `<p class="muted">${esc(t("No return trips on this day. Returns must leave at least {0} h from now and after you arrive.", RT.cutoff_hours ?? 12))}</p>`;
+				body.innerHTML = `<div class="date-strip" role="tablist">${strip}</div>
+					<div class="return-list">${list}</div>
+					${state.retTrip ? `<div class="return-seats">
+						<h3>${esc(t("Return seats"))} <small class="muted">${esc(t("Select {0} seat(s).", state.selected.size))}</small></h3>
+						<div class="bus-frame"><div class="bus-front"><span class="steering" aria-hidden="true">◎</span>${esc(t("Front"))}</div>
+						<div class="seat-map" data-ret-seat-map role="group" aria-label="${esc(t("Return seat map"))}"><div class="skeleton skeleton-map"></div></div></div>
+					</div>` : ""}`;
+				const active = $('.date-strip [aria-selected="true"]', body);
+				if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
+				if (state.retTrip) loadReturnSeats();
+			}
+			next.disabled = !returnReady();
+			renderSummary();
+		}
+
+		async function loadReturnTrips(date) {
+			state.retSearch = null;
+			renderReturnBody();
+			try {
+				state.retSearch = await api(API.returnTrips, { outbound: trip.name, date });
+				state.retDate = state.retSearch.date;
+				if (state.retTrip && !state.retSearch.trips.some((x) => x.name === state.retTrip.name) && state.retTrip.date === state.retDate) {
+					state.retTrip = null;
+					state.retSeats.clear();
+				}
+				save();
+			} catch (e) {
+				state.retSearch = { days: [], trips: [], date };
+				toast(e.message, "error");
+			}
+			renderReturnBody();
+		}
+
+		async function loadReturnSeats() {
+			const mapEl = $("[data-ret-seat-map]", retPanel);
+			if (!mapEl || !state.retTrip) return;
+			let data;
+			try {
+				data = await api(API.seatMap, { schedule: state.retTrip.name, return_of: trip.name });
+			} catch (e) {
+				mapEl.innerHTML = `<div class="notice notice-error">${esc(e.message)}</div>`;
+				return;
+			}
+			const mine = new Set(retHeld() && state.retHold.schedule === state.retTrip.name ? state.retHold.seats.map((x) => x.seat_number) : []);
+			for (const seat of data.seats) {
+				if (state.retSeats.has(seat.seat_number)) {
+					if (seat.status !== "Available" && !mine.has(seat.seat_number)) state.retSeats.delete(seat.seat_number);
+					else state.retSeats.set(seat.seat_number, seat.price);
+				}
+			}
+			mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
+			mapEl.innerHTML = seatGridHTML(data, state.retSeats, mine, trip.currency);
+			$("[data-return-continue]", retPanel).disabled = !returnReady();
+			renderSummary();
+		}
+
+		if (retPanel) {
+			retPanel.addEventListener("change", async (e) => {
+				if (e.target.name !== "ret_mode") return;
+				state.retMode = e.target.value;
+				if (state.retMode !== "Dated") await releaseReturnHold();
+				save();
+				renderReturnModes();
+				renderReturnBody();
+				if (state.retMode === "Dated" && !state.retSearch) loadReturnTrips(state.retDate);
+			});
+			retPanel.addEventListener("click", (e) => {
+				const pill = e.target.closest("[data-ret-date]");
+				if (pill && (!state.retSearch || pill.dataset.retDate !== state.retSearch.date)) return loadReturnTrips(pill.dataset.retDate);
+				const tripBtn = e.target.closest("[data-ret-trip]");
+				if (tripBtn && !tripBtn.disabled) {
+					const chosen = state.retSearch.trips.find((x) => x.name === tripBtn.dataset.retTrip);
+					if (!state.retTrip || state.retTrip.name !== chosen.name) {
+						state.retTrip = chosen;
+						state.retSeats.clear();
+						save();
+					}
+					renderReturnBody();
+					const seatsBox = $(".return-seats", retPanel);
+					if (seatsBox) seatsBox.scrollIntoView({ behavior: "smooth", block: "start" });
+					return;
+				}
+				const seat = e.target.closest("[data-ret-seat-map] .seat");
+				if (seat && !seat.disabled) {
+					const s = seat.dataset.seat;
+					if (state.retSeats.has(s)) state.retSeats.delete(s);
+					else {
+						if (state.retSeats.size >= state.selected.size) {
+							if (state.selected.size === 1) state.retSeats.clear();
+							else return toast(t("Select {0} seat(s).", state.selected.size), "error");
+						}
+						state.retSeats.set(s, Number(seat.dataset.price));
+					}
+					$$(".seat", $("[data-ret-seat-map]", retPanel)).forEach((b) => {
+						const on = state.retSeats.has(b.dataset.seat);
+						b.classList.toggle("selected", on);
+						b.setAttribute("aria-pressed", String(on));
+					});
+					$("[data-return-continue]", retPanel).disabled = !returnReady();
+					renderSummary();
+				}
+			});
+			$("[data-return-back]", retPanel).addEventListener("click", async () => {
+				clearInterval(holdTimer);
+				await releaseHold();
+				await loadSeats(false);
+				go("seats");
+			});
+			$("[data-return-continue]", retPanel).addEventListener("click", async (e) => {
+				if (!returnReady()) return;
+				if (state.retMode === "Dated") {
+					const seats = [...state.retSeats.keys()];
+					const same = retHeld() && state.retHold.schedule === state.retTrip.name &&
+						state.retHold.seats.map((x) => x.seat_number).sort().join() === seats.slice().sort().join();
+					if (!same) {
+						const btn = e.currentTarget;
+						setLoading(btn, true);
+						await releaseReturnHold();
+						try {
+							const hold = await api(API.hold, { schedule: state.retTrip.name, seat_numbers: seats }, { post: true });
+							state.retHold = Object.assign(hold, { schedule: state.retTrip.name, order: seats });
+							state.retHoldUntil = Date.now() + (policy.hold_minutes || 10) * 60000;
+							save();
+						} catch (err) {
+							setLoading(btn, false);
+							toast(err.status === 409 ? t("Sorry, one of these seats was just taken. Please choose again.") : err.message, "error", 6000);
+							loadReturnSeats();
+							return;
+						}
+						setLoading(btn, false);
+					}
+				} else {
+					await releaseReturnHold();
+				}
+				renderPassengers();
+				go("passengers");
+			});
+		}
 
 		// ---- passengers
 		function startHoldTimer() {
 			clearInterval(holdTimer);
 			const el = $("[data-hold-timer]");
 			const tick = () => {
-				const left = state.holdUntil - Date.now();
+				const until = state.retMode === "Dated" && state.retHold ? Math.min(state.holdUntil, state.retHoldUntil) : state.holdUntil;
+				const left = until - Date.now();
 				if (left <= 0) {
 					clearInterval(holdTimer);
 					state.hold = null;
+					state.retHold = null;
 					save();
 					toast(t("Your seats were released because the time ran out. Please choose again."), "error", 7000);
 					state.selected.clear();
@@ -795,11 +1116,12 @@
 		function renderPassengers() {
 			const form = $('[data-panel="passengers"]');
 			const seats = state.hold.seats.map((s) => s.seat_number);
+			const retSeats = returnSeatOrder();
 			const prev = state.contact.passengers || {};
 			$("[data-passenger-forms]", form).innerHTML = seats
 				.map(
-					(s, i) => `<fieldset class="pax-box" data-pax="${esc(s)}">
-						<legend>${esc(t("Passenger {0}", i + 1))}<span class="seat-tag">${esc(s)}</span></legend>
+					(s, i) => `<fieldset class="pax-box" data-pax="${esc(s)}" data-ret-seat="${esc(retSeats[i] || "")}">
+						<legend>${esc(t("Passenger {0}", i + 1))}<span class="seat-tag">${esc(s)}</span>${retSeats[i] ? `<span class="seat-tag seat-tag-return" title="${esc(t("Return seat {0}", retSeats[i]))}">↩ ${esc(retSeats[i])}</span>` : state.retMode === "Open" ? `<span class="seat-tag seat-tag-return">↩ ${esc(t("Open"))}</span>` : ""}</legend>
 						<div class="form-grid">
 							<label class="form-field"><span>${esc(t("Full name"))} *</span>
 								<input name="full_name" required maxlength="140" autocomplete="${i === 0 ? "name" : "off"}" value="${esc((prev[s] || {}).full_name || "")}"></label>
@@ -840,6 +1162,14 @@
 			startHoldTimer();
 		}
 
+		/** Return seats in the order they are given to passengers (the order they were picked). */
+		function returnSeatOrder() {
+			if (state.retMode !== "Dated" || !state.retHold) return [];
+			const held = new Set(state.retHold.seats.map((x) => x.seat_number));
+			const order = (state.retHold.order || []).filter((x) => held.has(x));
+			return order.length === held.size ? order : [...held];
+		}
+
 		function invalid(input, message) {
 			input.setAttribute("aria-invalid", "true");
 			input.focus();
@@ -867,6 +1197,7 @@
 				if (tel.value && !normalizePhone(tel.value)) return invalid(tel, t("Enter a valid Cameroon mobile number."));
 				const pax = {
 					seat_number: box.dataset.pax,
+					return_seat_number: box.dataset.retSeat || undefined,
 					full_name: full.value.trim(),
 					telephone: tel.value ? normalizePhone(tel.value) : normalized,
 					identification_type: $('[name="identification_type"]', box).value,
@@ -889,10 +1220,19 @@
 						customer_name: state.contact.customer_name,
 						customer_phone: normalized,
 						customer_email: state.contact.customer_email,
+						...(state.round && state.retMode
+							? {
+									journey_type: "Round Trip",
+									return_mode: state.retMode,
+									return_schedule: state.retMode === "Dated" ? state.retHold.schedule : undefined,
+									return_hold_token: state.retMode === "Dated" ? state.retHold.hold_token : undefined,
+								}
+							: {}),
 					},
 					{ post: true }
 				);
 				clearInterval(holdTimer);
+				state.retHold = null;
 				state.booking = { ref: bk.booking_reference, phone: normalized, amount: bk.grand_total, currency: bk.currency, payment_deadline: bk.payment_deadline };
 				state.hold = null;
 				save();
@@ -902,6 +1242,8 @@
 				toast(err.message, "error", 7000);
 				if (err.status === 409) {
 					state.hold = null;
+					state.retHold = null;
+					state.retSearch = null;
 					save();
 					loadSeats(false);
 					go("seats");
@@ -968,6 +1310,7 @@
 				await loadSeats(false);
 				for (const s of state.seats) if (state.selected.has(s.seat_number)) state.selected.set(s.seat_number, s.price);
 				renderSummary();
+				if (state.round && state.retMode === "Dated" && !retHeld()) return showReturn();
 				renderPassengers();
 				return go("passengers");
 			}
@@ -1053,11 +1396,12 @@
 					</dl>
 					${refunds ? `<div class="notice notice-info"><div>${esc(t("Refunds"))}<ul>${refunds}</ul></div></div>` : ""}
 				</div>
+				${returnPanelHTML(d)}
 				${d.can_pay ? `<div class="panel"><h2>${esc(t("Complete your payment"))}</h2><div data-pay></div></div>` : ""}
 				${d.tickets && d.tickets.length && d.booking_status !== "Pending Payment" ? `<div class="panel" data-tickets>${ticketsHTML(d, { headline: false })}</div>` : ""}
 				${d.booking_status === "Cancelled" ? "" : `<div class="panel" data-no-print>
 					<h2>${esc(t("Cancel"))}</h2>
-					${d.cancellation.quote ? `<p class="muted">${esc(d.booking_status === "Pending Payment" ? t("Release your reserved seats. Nothing has been paid.") : t("Cancel now and get {0}% back on cancelled tickets.", d.cancellation.quote.refund_percent))}</p><button type="button" class="btn btn-ghost" data-cancel>${esc(t("Cancel tickets"))}</button>` : `<p class="muted">${esc(d.cancellation.not_allowed_reason || t("This booking can no longer be cancelled online."))}</p>`}
+					${d.cancellation.quote ? `<p class="muted">${esc(d.booking_status === "Pending Payment" ? t("Release your reserved seats. Nothing has been paid.") : d.cancellation.quote.refund_percent == null ? t("Each ticket is refunded according to how far away its own departure is.") : t("Cancel now and get {0}% back on cancelled tickets.", d.cancellation.quote.refund_percent))}</p><button type="button" class="btn btn-ghost" data-cancel>${esc(t("Cancel tickets"))}</button>` : `<p class="muted">${esc(d.cancellation.not_allowed_reason || t("This booking can no longer be cancelled online."))}</p>`}
 				</div>`}`;
 			if (d.can_pay) {
 				widget = paymentWidget($("[data-pay]", view), {
@@ -1069,17 +1413,194 @@
 			if (tk) bindTicketActions(tk, d);
 			const cancel = $("[data-cancel]", view);
 			if (cancel) cancel.addEventListener("click", openCancel);
+			const ret = $("[data-book-return]", view);
+			if (ret) ret.addEventListener("click", openReturn);
+		}
+
+		function returnPanelHTML(d) {
+			const rt = d.round_trip;
+			if (!rt || d.booking_status === "Cancelled") return "";
+			const returns = (d.tickets || []).filter((x) => x.leg === "Return" && !["Cancelled", "Expired"].includes(x.ticket_status));
+			if (!returns.length) return "";
+			const booked = returns.find((x) => x.trip);
+			const until = rt.valid_until ? fmt.date(`${rt.valid_until} 12:00:00`, { day: "numeric", month: "long", year: "numeric" }) : "";
+			let text;
+			if (d.booking_status === "Pending Payment") text = rt.return_mode === "Open" ? t("Open return: choose the date once the booking is paid.") : t("Your return is reserved with this booking.");
+			else if (rt.open_tickets) text = t("Your return ({0} → {1}) is paid. Choose the trip before {2}, at least {3} h before it leaves.", rt.from_city, rt.to_city, until, rt.cutoff_hours);
+			else if (booked) text = t("Return booked: {0}, seat(s) {1}.", fmt.dateTime(booked.trip.departure_datetime), returns.map((x) => x.seat_number).join(", "));
+			else text = "";
+			const action = rt.can_book ? t("Book my return") : rt.can_change ? t("Change my return") : "";
+			const locked = !action && d.booking_status !== "Pending Payment" && returns.some((x) => x.ticket_status === "Issued" || x.ticket_status === "Open");
+			return `<div class="panel return-panel" data-no-print>
+				<h2>${esc(t("Return trip"))}</h2>
+				<p>${esc(text)}</p>
+				${action ? `<button type="button" class="btn btn-primary" data-book-return>${esc(action)}</button>` : ""}
+				${locked ? `<p class="small muted">${esc(t("Returns can no longer be changed less than {0} h before departure.", rt.cutoff_hours))}</p>` : ""}
+			</div>`;
+		}
+
+		function openReturn() {
+			const { d } = current;
+			const rt = d.round_trip;
+			const count = rt.changeable_tickets.length;
+			const st = { search: null, trip: null, seats: new Set(), hold: null };
+			const back = document.createElement("div");
+			back.className = "modal-backdrop";
+			back.innerHTML = `<div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="ret-title">
+				<h2 id="ret-title">${esc(rt.can_book ? t("Book my return") : t("Change my return"))}</h2>
+				<p class="muted small">${esc(t("{0} → {1}", rt.from_city, rt.to_city))} · ${esc(t("Returns can be booked or changed up to {0} h before departure.", rt.cutoff_hours))}</p>
+				<div data-ret-body><div class="skeleton skeleton-card"></div></div>
+				<div class="modal-actions">
+					<button type="button" class="btn btn-ghost" data-close>${esc(t("Close"))}</button>
+					<button type="button" class="btn btn-primary" data-confirm disabled>${esc(t("Confirm return"))}</button>
+				</div>
+			</div>`;
+			document.body.appendChild(back);
+			const body = $("[data-ret-body]", back);
+			const confirmBtn = $("[data-confirm]", back);
+			const close = async () => {
+				back.remove();
+				if (st.hold) {
+					try {
+						await api(API.release, { schedule: st.hold.schedule, hold_token: st.hold.hold_token }, { post: true });
+					} catch (e) {
+						/* expires on its own */
+					}
+				}
+			};
+			$("[data-close]", back).addEventListener("click", close);
+			back.addEventListener("click", (e) => e.target === back && close());
+
+			function render() {
+				const s = st.search;
+				if (!s) {
+					body.innerHTML = '<div class="skeleton skeleton-card"></div>';
+					return;
+				}
+				const strip = s.days.map((x) => `<button type="button" role="tab" class="date-pill ${x.trips ? "" : "none"}" data-ret-date="${x.date}" aria-selected="${x.date === s.date}">
+					<span class="dow">${esc(fmt.parse(`${x.date} 12:00:00`).toLocaleDateString(LOCALE, { weekday: "short" }))}</span>
+					<span class="day">${esc(fmt.parse(`${x.date} 12:00:00`).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }))}</span>
+					<span class="price">${esc(x.trips ? t("{0} trips", x.trips) : t("No trips"))}</span></button>`).join("");
+				const list = s.trips.length
+					? s.trips.map((tr) => `<button type="button" class="return-trip ${st.trip && st.trip.name === tr.name ? "active" : ""}" data-ret-trip="${esc(tr.name)}">
+						<span class="rt-time"><strong>${esc(tr.departure_time)}</strong> → ${esc(tr.arrival_time)}</span>
+						<span class="rt-where">${esc(tr.from_terminal)} · ${esc(fmt.duration(tr.duration_minutes))}</span>
+						<span class="rt-seats">${esc(t("{0} seats", tr.seats_left))}</span>
+						<span class="rt-price">${esc(t("Included"))}</span></button>`).join("")
+					: `<p class="muted">${esc(t("No return trips on this day. Returns must leave at least {0} h from now and after you arrive.", rt.cutoff_hours))}</p>`;
+				body.innerHTML = `<div class="date-strip" role="tablist">${strip}</div><div class="return-list">${list}</div>
+					${st.trip ? `<div class="return-seats"><h3>${esc(t("Return seats"))} <small class="muted">${esc(t("Select {0} seat(s).", count))}</small></h3>
+					<div class="bus-frame"><div class="bus-front"><span class="steering" aria-hidden="true">◎</span>${esc(t("Front"))}</div>
+					<div class="seat-map" data-ret-seat-map><div class="skeleton skeleton-map"></div></div></div></div>` : ""}`;
+				const active = $('.date-strip [aria-selected="true"]', body);
+				if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
+				confirmBtn.disabled = !(st.trip && st.seats.size === count);
+				if (st.trip) loadSeats();
+			}
+
+			async function load(date) {
+				st.search = null;
+				render();
+				try {
+					st.search = await api(API.myReturnTrips, { booking_reference: current.ref, customer_phone: current.phone, date }, { post: true });
+				} catch (e) {
+					body.innerHTML = `<div class="notice notice-error">${esc(e.message)}</div>`;
+					return;
+				}
+				render();
+			}
+
+			async function loadSeats() {
+				const mapEl = $("[data-ret-seat-map]", body);
+				let data;
+				try {
+					data = await api(API.myReturnSeats, { booking_reference: current.ref, customer_phone: current.phone, schedule: st.trip.name }, { post: true });
+				} catch (e) {
+					mapEl.innerHTML = `<div class="notice notice-error">${esc(e.message)}</div>`;
+					return;
+				}
+				mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
+				mapEl.innerHTML = seatGridHTML(data, st.seats, new Set(), d.currency, { showPrice: false });
+			}
+
+			body.addEventListener("click", (e) => {
+				const pill = e.target.closest("[data-ret-date]");
+				if (pill) return load(pill.dataset.retDate);
+				const tripBtn = e.target.closest("[data-ret-trip]");
+				if (tripBtn) {
+					st.trip = st.search.trips.find((x) => x.name === tripBtn.dataset.retTrip);
+					st.seats.clear();
+					return render();
+				}
+				const seat = e.target.closest(".seat");
+				if (seat && !seat.disabled) {
+					const s = seat.dataset.seat;
+					if (st.seats.has(s)) st.seats.delete(s);
+					else if (st.seats.size < count) st.seats.add(s);
+					else if (count === 1) {
+						st.seats.clear();
+						st.seats.add(s);
+					}
+					$$(".seat", body).forEach((b) => {
+						b.classList.toggle("selected", st.seats.has(b.dataset.seat));
+						b.setAttribute("aria-pressed", String(st.seats.has(b.dataset.seat)));
+					});
+					confirmBtn.disabled = st.seats.size !== count;
+				}
+			});
+
+			confirmBtn.addEventListener("click", async () => {
+				const seats = [...st.seats];
+				setLoading(confirmBtn, true);
+				try {
+					const hold = await api(API.hold, { schedule: st.trip.name, seat_numbers: seats }, { post: true });
+					st.hold = Object.assign(hold, { schedule: st.trip.name });
+					await api(
+						API.bookMyReturn,
+						{
+							booking_reference: current.ref,
+							customer_phone: current.phone,
+							schedule: st.trip.name,
+							seat_numbers: seats,
+							hold_token: hold.hold_token,
+							tickets: rt.changeable_tickets,
+						},
+						{ post: true }
+					);
+					st.hold = null;
+					back.remove();
+					toast(t("Your return is booked: {0}.", fmt.dateTime(st.trip.departure_datetime)), "success", 7000);
+					lookup(current.ref, current.phone);
+				} catch (err) {
+					setLoading(confirmBtn, false);
+					toast(err.message, "error", 7000);
+					if (st.hold) {
+						try {
+							await api(API.release, { schedule: st.hold.schedule, hold_token: st.hold.hold_token }, { post: true });
+						} catch (e) {
+							/* expires on its own */
+						}
+						st.hold = null;
+					}
+					st.seats.clear();
+					render();
+				}
+			});
+			load(null);
 		}
 
 		function openCancel() {
 			const { d } = current;
-			const active = (d.tickets || []).filter((x) => x.ticket_status !== "Cancelled");
+			const active = (d.tickets || []).filter((x) => !["Cancelled", "Expired", "Boarded", "Validated"].includes(x.ticket_status));
+			const cancellable = new Set(((d.cancellation.quote || {}).tickets || []).map((x) => x.ticket));
+			const ticketLabel = (x) =>
+				`${x.passenger_name} · ${d.round_trip ? `${x.leg === "Return" ? t("Return") : t("Outbound")} · ` : ""}${x.seat_number ? t("Seat {0}", x.seat_number) : t("Open return")}${x.trip ? ` · ${fmt.dateTime(x.trip.departure_datetime)}` : ""}`;
 			const pending = d.booking_status === "Pending Payment";
 			const back = document.createElement("div");
 			back.className = "modal-backdrop";
 			back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
 				<h2 id="cancel-title">${esc(t("Cancel your trip"))}</h2>
-				${!pending && active.length > 1 ? `<p>${esc(t("Choose the tickets to cancel:"))}</p><div class="check-list">${active.map((x) => `<label><input type="checkbox" value="${esc(x.name)}" checked> ${esc(x.passenger_name)} · ${esc(t("Seat {0}", x.seat_number))}</label>`).join("")}</div>` : ""}
+				${!pending && active.length > 1 ? `<p>${esc(t("Choose the tickets to cancel:"))}</p><div class="check-list">${active.map((x) => `<label><input type="checkbox" value="${esc(x.name)}" ${cancellable.size && !cancellable.has(x.name) ? "disabled" : "checked"}> ${esc(ticketLabel(x))}</label>`).join("")}</div>` : ""}
 				<div data-quote class="notice notice-info">${esc(pending ? t("Your reserved seats will be released.") : t("Calculating your refund…"))}</div>
 				<label class="form-field"><span>${esc(t("Reason (optional)"))}</span><textarea rows="2" maxlength="300" data-reason></textarea></label>
 				<div class="modal-actions">
@@ -1108,7 +1629,14 @@
 				}
 				try {
 					const q = await api(API.quote, { booking_reference: current.ref, customer_phone: current.phone, tickets: tickets || undefined });
-					box.textContent = t("Refund: {0} ({1}%). Kept as cancellation fee: {2}.", fmt.money(q.refund_amount, q.currency), q.refund_percent, fmt.money(q.retained_amount, q.currency));
+					box.className = "notice notice-info";
+					if (q.refund_percent != null) {
+						box.textContent = t("Refund: {0} ({1}%). Kept as cancellation fee: {2}.", fmt.money(q.refund_amount, q.currency), q.refund_percent, fmt.money(q.retained_amount, q.currency));
+					} else {
+						box.innerHTML = `<div>${esc(t("Refund: {0}. Kept as cancellation fee: {1}.", fmt.money(q.refund_amount, q.currency), fmt.money(q.retained_amount, q.currency)))}<ul class="quote-lines">${q.tickets
+							.map((r) => `<li>${esc(`${r.passenger_name} · ${r.leg === "Return" ? t("Return") : t("Outbound")}: ${r.refund_percent}% = ${fmt.money(r.refund_amount, q.currency)}`)}</li>`)
+							.join("")}</ul></div>`;
+					}
 				} catch (e) {
 					box.className = "notice notice-error";
 					box.textContent = e.message;

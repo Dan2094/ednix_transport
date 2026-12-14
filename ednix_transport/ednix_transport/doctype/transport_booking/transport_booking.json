@@ -18,11 +18,17 @@
   "booking_channel",
   "booking_datetime",
   "schedule",
+  "journey_type",
+  "return_mode",
   "return_schedule",
+  "return_valid_until",
+  "return_from_city",
+  "return_to_city",
   "passengers_section",
   "passenger_count",
   "passengers",
   "seats",
+  "return_legs",
   "totals_section",
   "currency",
   "taxes_and_charges",
@@ -140,10 +146,49 @@
    "search_index": 1
   },
   {
+   "fieldname": "journey_type",
+   "label": "Journey",
+   "fieldtype": "Select",
+   "options": "One Way\nRound Trip",
+   "default": "One Way",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "return_mode",
+   "label": "Return Date",
+   "fieldtype": "Select",
+   "options": "\nDated\nOpen",
+   "depends_on": "eval:doc.journey_type=='Round Trip'",
+   "description": "Dated: the return trip is chosen at booking. Open: the customer chooses it later."
+  },
+  {
    "fieldname": "return_schedule",
    "label": "Return Schedule",
    "fieldtype": "Link",
-   "options": "Transport Schedule"
+   "options": "Transport Schedule",
+   "depends_on": "eval:doc.journey_type=='Round Trip'"
+  },
+  {
+   "fieldname": "return_valid_until",
+   "label": "Open Return Valid Until",
+   "fieldtype": "Date",
+   "depends_on": "eval:doc.return_mode=='Open'",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_from_city",
+   "label": "Return From",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "depends_on": "eval:doc.journey_type=='Round Trip'"
+  },
+  {
+   "fieldname": "return_to_city",
+   "label": "Return To",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "depends_on": "eval:doc.journey_type=='Round Trip'"
   },
   {
    "fieldname": "passengers_section",
@@ -169,6 +214,13 @@
    "fieldtype": "Table",
    "options": "Booking Seat",
    "reqd": 1
+  },
+  {
+   "fieldname": "return_legs",
+   "label": "Return Legs",
+   "fieldtype": "Table",
+   "options": "Booking Return Leg",
+   "depends_on": "eval:doc.journey_type=='Round Trip'"
   },
   {
    "fieldname": "totals_section",

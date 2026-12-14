@@ -30,17 +30,39 @@ class TransportBooking(Document):
 			if seat.schedule != self.schedule:
 				frappe.throw(_("Seat {0} is not on the booking's schedule.").format(seat.seat_number))
 
+		self.validate_return_legs()
+
 		if flt(self.service_charge):
 			frappe.throw(_("Service charges are not supported in this release and must be 0."))
 
 		self.passenger_count = len(self.passengers)
 		self.recalculate_totals()
 
+	def validate_return_legs(self):
+		legs = self.get("return_legs") or []
+		if self.journey_type != "Round Trip":
+			if legs:
+				frappe.throw(_("Return legs are only allowed on a round trip."))
+			self.return_mode = None
+			return
+		if self.return_mode not in ("Dated", "Open"):
+			frappe.throw(_("A round trip needs a dated or an open return."))
+		pax_numbers = {p.passenger_number for p in self.passengers}
+		leg_numbers = [leg.passenger_number for leg in legs]
+		if len(leg_numbers) != len(set(leg_numbers)) or set(leg_numbers) != pax_numbers:
+			frappe.throw(_("Each passenger of a round trip must have exactly one return."))
+		seats = [
+			(leg.schedule, leg.seat_number) for leg in legs if leg.schedule and leg.status != "Cancelled"
+		]
+		if len(seats) != len(set(seats)):
+			frappe.throw(_("A return seat cannot be allocated twice in the same booking."))
+
 	def recalculate_totals(self):
 		precision = get_currency_precision(self.currency)
-		subtotal = sum(flt(s.fare) for s in self.seats)
-		discount = sum(flt(s.discount) for s in self.seats)
-		tax = sum(flt(s.tax_amount) for s in self.seats)
+		rows = list(self.seats) + list(self.get("return_legs") or [])
+		subtotal = sum(flt(s.fare) for s in rows)
+		discount = sum(flt(s.discount) for s in rows)
+		tax = sum(flt(s.tax_amount) for s in rows)
 
 		self.subtotal = flt(subtotal, precision)
 		self.discount_amount = flt(discount, precision)

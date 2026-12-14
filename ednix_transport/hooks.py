@@ -38,6 +38,9 @@ scheduler_events = {
 			"ednix_transport.booking.reservation_engine.expire_unpaid_bookings",
 		],
 	},
+	"daily": [
+		"ednix_transport.booking.round_trip.expire_open_returns",
+	],
 }
 
 doc_events = {

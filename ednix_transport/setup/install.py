@@ -140,6 +140,7 @@ def after_install():
 	setup_default_settings()
 	setup_cancellation_defaults()
 	setup_website_defaults()
+	setup_round_trip_defaults()
 	frappe.db.commit()
 
 
@@ -150,6 +151,7 @@ def after_migrate():
 	setup_default_items()
 	setup_cancellation_defaults()
 	setup_website_defaults()
+	setup_round_trip_defaults()
 	sync_workspace()
 
 
@@ -200,6 +202,23 @@ def setup_website_defaults():
 	if frappe.db.get_single_value("Transport Settings", "website_primary_color"):
 		return
 	for field, value in WEBSITE_DEFAULTS.items():
+		frappe.db.set_single_value("Transport Settings", field, value)
+
+
+ROUND_TRIP_DEFAULTS = {
+	"enable_round_trips": 1,
+	"allow_open_returns": 1,
+	"round_trip_discount_percent": 0,
+	"return_booking_cutoff_hours": 12,
+	"open_return_validity_days": 90,
+}
+
+
+def setup_round_trip_defaults():
+	"""Seeds the round-trip settings once; an unset cutoff marks the section as never configured."""
+	if frappe.db.get_single_value("Transport Settings", "return_booking_cutoff_hours"):
+		return
+	for field, value in ROUND_TRIP_DEFAULTS.items():
 		frappe.db.set_single_value("Transport Settings", field, value)
 
 

@@ -12,6 +12,7 @@ from frappe.query_builder.functions import Coalesce
 from frappe.rate_limiter import rate_limit
 from frappe.utils import get_datetime, getdate, now_datetime
 
+from ednix_transport.booking import round_trip
 from ednix_transport.booking.fare_engine import calculate_seat_pricing
 from ednix_transport.booking.reservation_engine import create_booking_from_holds
 from ednix_transport.booking.seat_locking import create_seat_holds, release_seat_holds_by_token
@@ -111,22 +112,23 @@ def search_trips(
 	return _ok(results)
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
-@rate_limit(limit=240, seconds=60)
-def get_seat_map(schedule: str):
-	sched = _get_public_schedule(schedule)
+def seat_map_data(sched, price=None, selectable=None) -> dict:
+	"""Seat layout of a trip. ``price(inv)`` gives what the customer pays for a seat (default: the
+	seat price, tax included); ``selectable(inv)`` can rule out seats beyond availability."""
 	bus = frappe.get_cached_doc("Transport Bus", sched.bus)
 	config = frappe.get_cached_doc("Bus Seat Configuration", bus.seat_configuration)
 	inventory = frappe.get_all(
 		"Schedule Seat Inventory",
 		filters={"schedule": sched.name},
-		fields=["seat_number", "seat_class", "fare", "status"],
+		fields=["name", "seat_number", "seat_class", "fare", "status"],
 	)
 	inv_map = {i.seat_number: i for i in inventory}
+	price = price or (lambda inv: calculate_seat_pricing(sched, inv)["total_amount"])
 
 	seats = []
 	for seat in config.seats:
 		inv = inv_map.get(seat.seat_number)
+		free = bool(inv and inv.status == "Available" and (selectable is None or selectable(inv)))
 		seats.append(
 			{
 				"seat_number": seat.seat_number,
@@ -137,24 +139,37 @@ def get_seat_map(schedule: str):
 				"is_window": seat.is_window,
 				"is_aisle": seat.is_aisle,
 				# Customers only need to know whether a seat can be picked.
-				"status": "Available" if inv and inv.status == "Available" else "Unavailable",
+				"status": "Available" if free else "Unavailable",
 				"fare": inv.fare if inv else 0,
 				# What the customer pays for this seat, tax included.
-				"price": calculate_seat_pricing(sched, inv)["total_amount"] if inv else 0,
+				"price": price(inv) if inv else 0,
 			}
 		)
 
-	return _ok(
-		{
-			"schedule": sched.name,
-			"rows": config.grid_rows,
-			"columns": config.grid_columns,
-			"driver_position": config.driver_position,
-			"available_seats": sched.available_seats,
-			"booking_open": bool(sched.booking_open and sched.status in PUBLIC_SCHEDULE_STATUSES),
-			"seats": seats,
-		}
-	)
+	return {
+		"schedule": sched.name,
+		"rows": config.grid_rows,
+		"columns": config.grid_columns,
+		"driver_position": config.driver_position,
+		"available_seats": sched.available_seats,
+		"booking_open": bool(sched.booking_open and sched.status in PUBLIC_SCHEDULE_STATUSES),
+		"seats": seats,
+	}
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET"])
+@rate_limit(limit=240, seconds=60)
+def get_seat_map(schedule: str, return_of: str | None = None):
+	"""Seat map of a trip. With ``return_of`` (the outbound trip), prices are those of the return
+	leg of a round trip (round-trip discount applied) and the 12-hour rule is checked."""
+	sched = _get_public_schedule(schedule)
+	price = None
+	if return_of:
+		outbound = _get_public_schedule(return_of)
+		round_trip.check_return_schedule(outbound, sched)
+		discount = round_trip.get_settings().discount_percent
+		price = lambda inv: round_trip.leg_pricing(sched, inv, discount)["total_amount"]  # noqa: E731
+	return _ok(seat_map_data(sched, price))
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -184,7 +199,14 @@ def create_booking(
 	customer_name: str,
 	customer_phone: str,
 	customer_email: str | None = None,
+	journey_type: str | None = None,
+	return_mode: str | None = None,
+	return_schedule: str | None = None,
+	return_hold_token: str | None = None,
 ):
+	"""Books a one-way trip, or a round trip (``journey_type`` "Round Trip") with a dated return
+	(``return_mode`` "Dated": ``return_schedule``, ``return_hold_token`` and a
+	``return_seat_number`` per passenger) or an open return (``return_mode`` "Open")."""
 	_assert_guest_checkout_allowed()
 	_get_public_schedule(schedule)
 	passengers = _parse_json_list(passengers, "passengers")
@@ -196,11 +218,18 @@ def create_booking(
 		customer_phone=customer_phone,
 		customer_email=customer_email,
 		booking_channel="Website",
+		journey_type=journey_type or None,
+		return_mode=return_mode or None,
+		return_schedule=return_schedule or None,
+		return_hold_token=return_hold_token or None,
 	)
 	return _ok(
 		{
 			"booking_reference": booking.name,
 			"booking_status": booking.booking_status,
+			"journey_type": booking.journey_type or "One Way",
+			"return_mode": booking.return_mode,
+			"return_valid_until": str(booking.return_valid_until) if booking.return_valid_until else None,
 			"payment_status": booking.payment_status,
 			"payment_deadline": str(booking.payment_deadline),
 			"currency": booking.currency,
@@ -239,7 +268,17 @@ def track_booking(booking_reference: str, customer_phone: str):
 	bk["tickets"] = frappe.get_all(
 		"Transport Ticket",
 		filters={"booking": bk.name},
-		fields=["name", "passenger_name", "seat_number", "ticket_status", "boarding_status", "total_amount"],
-		order_by="seat_number asc",
+		fields=[
+			"name",
+			"leg",
+			"passenger_name",
+			"schedule",
+			"seat_number",
+			"ticket_status",
+			"boarding_status",
+			"return_valid_until",
+			"total_amount",
+		],
+		order_by="leg asc, passenger_number asc, seat_number asc",
 	)
 	return _ok(bk)

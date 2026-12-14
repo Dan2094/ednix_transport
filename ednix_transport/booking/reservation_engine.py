@@ -4,6 +4,7 @@ from frappe.utils import add_to_date, flt, get_datetime, now_datetime
 
 from ednix_transport.accounting.payment_entry import create_and_submit_payment_entry
 from ednix_transport.accounting.sales_invoice import create_and_submit_booking_invoices
+from ednix_transport.booking import round_trip
 from ednix_transport.booking.fare_engine import calculate_seat_pricing, get_currency_precision
 from ednix_transport.booking.seat_locking import (
 	SeatUnavailableError,
@@ -92,8 +93,16 @@ def create_booking_from_holds(
 	customer_email: str | None = None,
 	booking_channel: str = "Website",
 	branch: str | None = None,
+	journey_type: str | None = None,
+	return_mode: str | None = None,
+	return_schedule: str | None = None,
+	return_hold_token: str | None = None,
 ):
 	"""Turns an active hold batch into a Transport Booking in Pending Payment.
+
+	For a round trip, ``return_mode`` is "Dated" (return seats held under ``return_hold_token``
+	on ``return_schedule``, one ``return_seat_number`` per passenger) or "Open" (return paid
+	now, trip chosen later). See booking.round_trip.
 
 	The holds are locked (FOR UPDATE) so a double-submitted checkout cannot create
 	two bookings, and are extended to the booking's payment deadline so the seats
@@ -108,9 +117,15 @@ def create_booking_from_holds(
 	if not hold_token:
 		raise SeatUnavailableError(_("Seat reservation hold is invalid or has expired."))
 
+	rt_request = round_trip.parse_request(
+		journey_type, return_mode, return_schedule, return_hold_token, passengers or []
+	)
 	passengers = _clean_passengers(passengers, customer_phone)
 
-	lock_schedule(schedule)
+	if rt_request and rt_request["mode"] == "Dated":
+		round_trip.lock_schedules([schedule, rt_request["schedule"]])
+	else:
+		lock_schedule(schedule)
 	sched = frappe.get_doc("Transport Schedule", schedule)
 	assert_schedule_bookable(sched)
 	now = now_datetime()
@@ -150,6 +165,10 @@ def create_booking_from_holds(
 		inv = inventory.get(seat_num)
 		if not inv or inv.status != "Held" or inv.active_hold != hold_name:
 			raise SeatUnavailableError(_("Seat {0} is no longer held for you.").format(seat_num))
+
+	dated = None
+	if rt_request and rt_request["mode"] == "Dated":
+		dated = round_trip.lock_dated_return(rt_request, sched, now)
 
 	customer = get_or_create_erpnext_customer(customer_name, customer_phone, customer_email)
 	expiry_minutes = int(
@@ -197,6 +216,9 @@ def create_booking_from_holds(
 			},
 		)
 
+	if rt_request:
+		tax_templates |= round_trip.add_return_legs(booking, sched, rt_request, passengers, inventory, dated)
+
 	if len(tax_templates) > 1:
 		frappe.throw(
 			_("Seats with different tax treatments cannot be combined in one booking. Book them separately.")
@@ -205,7 +227,11 @@ def create_booking_from_holds(
 	booking.insert(ignore_permissions=True)
 
 	hold_expiry = max(payment_deadline, max(get_datetime(h.expires_at) for h in active_holds))
-	for hold_name in hold_by_seat.values():
+	hold_names = list(hold_by_seat.values())
+	if dated:
+		hold_expiry = max(hold_expiry, max(get_datetime(e) for e in dated[3]))
+		hold_names += list(dated[1].values())
+	for hold_name in hold_names:
 		frappe.db.set_value(
 			"Seat Hold",
 			hold_name,
@@ -222,7 +248,8 @@ def _lock_booking(booking_name: str):
 	schedule = frappe.db.get_value("Transport Booking", booking_name, "schedule")
 	if not schedule:
 		frappe.throw(_("Booking {0} not found.").format(booking_name), frappe.DoesNotExistError)
-	lock_schedule(schedule)
+	# Round trips also lock their return trips (always in name order, see round_trip.lock_schedules).
+	round_trip.lock_schedules(round_trip.booking_schedules(booking_name))
 	return frappe.get_doc("Transport Booking", booking_name, for_update=True)
 
 
@@ -295,6 +322,7 @@ def confirm_booking_and_post_accounting(
 
 	if booking.booking_status not in ("Confirmed", "Partially Cancelled"):
 		_convert_holds_to_sales(booking)
+		round_trip.convert_return_holds(booking)
 
 	tickets = issue_tickets_for_booking(booking)
 	invoices = create_and_submit_booking_invoices(booking, tickets)
@@ -392,6 +420,7 @@ def expire_unpaid_bookings() -> int:
 		release_holds_for_booking(bk_name, "Expired")
 		for seat in booking.seats:
 			seat.db_set("status", "Cancelled", update_modified=False)
+		round_trip.cancel_unsold_legs(booking)
 		booking.db_set("booking_status", "Expired")
 		frappe.db.commit()
 	return len(expired_bookings)

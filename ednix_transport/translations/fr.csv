@@ -239,3 +239,88 @@ Call,Appeler
 Confirmed,Confirmé
 Expired,Expiré
 Completed,Terminé
+Book my return,Réserver mon retour
+Change my return,Modifier mon retour
+"Choose a return date, or an open return.","Choisissez une date de retour, ou un retour ouvert."
+Choose the return date,Choisir la date du retour
+"Choose your return trip online or at an agency, at least {0} h before departure. Your QR code appears once it is booked.","Choisissez votre voyage retour en ligne ou en agence, au moins {0} h avant le départ. Votre code QR apparaît une fois le retour réservé."
+Close,Fermer
+Confirm return,Confirmer le retour
+Each ticket is refunded according to how far away its own departure is.,Chaque billet est remboursé selon le délai avant son propre départ.
+Included,Inclus
+No return ticket.,Pas de billet retour.
+No return trips on this day. Returns must leave at least {0} h from now and after you arrive.,Aucun retour ce jour-là. Le retour doit partir dans au moins {0} h et après votre arrivée.
+One way,Aller simple
+One way only,Aller simple uniquement
+Open,Ouvert
+Open return,Retour ouvert
+Open return · date not chosen yet,Retour ouvert · date pas encore choisie
+Open return · {0},Retour ouvert · {0}
+Open return: choose the date once the booking is paid.,Retour ouvert : choisissez la date une fois la réservation payée.
+Open return: date later,Retour ouvert : date plus tard
+Outbound,Aller
+"Pay now, choose the date later (valid until {0}).","Payez maintenant, choisissez la date plus tard (valable jusqu'au {0})."
+Pick the trip and seats now.,Choisissez le voyage et les places maintenant.
+Refund: {0}. Kept as cancellation fee: {1}.,Remboursement : {0}. Retenu comme frais d'annulation : {1}.
+Return,Retour
+"Return booked: {0}, seat(s) {1}.","Retour réservé : {0}, place(s) {1}."
+Return seat map,Plan des places du retour
+Return seat {0},Place retour {0}
+Return seats,Places du retour
+Return trip,Voyage retour
+Return {0},Retour {0}
+Return {0}% off,Retour -{0} %
+Return · {0},Retour · {0}
+Returns can be booked or changed up to {0} h before departure.,Le retour peut être réservé ou modifié jusqu'à {0} h avant le départ.
+Returns can no longer be changed less than {0} h before departure.,Le retour ne peut plus être modifié à moins de {0} h du départ.
+Round trip,Aller-retour
+Select {0} seat(s).,Choisissez {0} place(s).
+Trip type,Type de voyage
+Valid until,Valable jusqu'au
+You are booking a one-way trip.,Vous réservez un aller simple.
+Your return,Votre retour
+"Your return ({0} → {1}) is paid. Choose the trip before {2}, at least {3} h before it leaves.","Votre retour ({0} → {1}) est payé. Choisissez le voyage avant le {2}, au moins {3} h avant son départ."
+Your return is booked: {0}.,Votre retour est réservé : {0}.
+Your return is reserved with this booking.,Votre retour est réservé avec cette réservation.
+"Your return ticket is paid with this booking. Book the return trip from My booking or at an agency, at least {0} h before it leaves.","Votre billet retour est payé avec cette réservation. Réservez le voyage retour depuis Ma réservation ou en agence, au moins {0} h avant son départ."
+{0} trips,{0} départs
+{0}% round-trip discount included,Réduction aller-retour de {0} % incluse
+A return seat cannot be given to two passengers.,Une place retour ne peut pas être attribuée à deux passagers.
+Booking {0} is not a round trip.,La réservation {0} n'est pas un aller-retour.
+Choose a dated or an open return.,Choisissez un retour daté ou un retour ouvert.
+Choose a return seat for every passenger.,Choisissez une place retour pour chaque passager.
+Choose one different seat for each passenger.,Choisissez une place différente pour chaque passager.
+Choose your return trip and seats.,Choisissez votre voyage retour et vos places.
+"Choose {0} seat(s), one per passenger.","Choisissez {0} place(s), une par passager."
+Open returns are not available. Choose a return date.,Les retours ouverts ne sont pas disponibles. Choisissez une date de retour.
+Return seat hold for seat {0} has expired.,La réservation temporaire de la place retour {0} a expiré.
+Return seat {0} has been blocked.,La place retour {0} a été bloquée.
+Return seat {0} is held under a different reservation.,La place retour {0} est bloquée pour une autre réservation.
+Return seat {0} is no longer held for you.,La place retour {0} n'est plus bloquée pour vous.
+Return seat {0} was already sold to another booking.,La place retour {0} a déjà été vendue.
+Return seats must be booked at least {0} hours before the return departure.,Les places retour doivent être réservées au moins {0} heures avant le départ du retour.
+Return seats must match the held seats ({0}).,Les places retour doivent correspondre aux places bloquées ({0}).
+Round trips are not sold online at the moment.,Les allers-retours ne sont pas vendus en ligne pour le moment.
+Schedule not found.,Voyage introuvable.
+Seat {0} does not exist on this trip.,La place {0} n'existe pas sur ce voyage.
+Seat {0} is no longer held for you.,La place {0} n'est plus bloquée pour vous.
+Seat {0} is not available.,La place {0} n'est pas disponible.
+"Seat {0} is not included in this return ({1} class, no extra seat charge).","La place {0} n'est pas incluse dans ce retour (classe {1}, sans supplément de place)."
+The return can be booked once the booking is paid.,Le retour peut être réservé une fois la réservation payée.
+The return must go from {0} to {1}.,Le retour doit aller de {0} à {1}.
+The return must leave after the outbound trip arrives.,Le retour doit partir après l'arrivée de l'aller.
+There is no return left to book or change on this booking.,Il n'y a plus de retour à réserver ou à modifier sur cette réservation.
+This open return is valid until {0}.,Ce retour ouvert est valable jusqu'au {0}.
+This return seat hold has already been used for a booking.,Ces places retour ont déjà servi pour une réservation.
+Ticket {0} cannot be changed: returns must be booked or changed at least {1} hours before departure.,Le billet {0} ne peut pas être modifié : le retour doit être réservé ou modifié au moins {1} heures avant le départ.
+Your return seat reservation has expired. Choose the return seats again.,La réservation de vos places retour a expiré. Choisissez à nouveau les places retour.
+Your seat reservation has expired. Choose the seats again.,La réservation de vos places a expiré. Choisissez à nouveau vos places.
+Your return is booked.,Votre retour est réservé.
+Booking {0} has no active tickets to cancel.,La réservation {0} n'a aucun billet actif à annuler.
+Online cancellation closes {0} hours before departure. Please contact the agency.,L'annulation en ligne ferme {0} heures avant le départ. Veuillez contacter l'agence.
+Online cancellation is not available. Please contact the agency.,L'annulation en ligne n'est pas disponible. Veuillez contacter l'agence.
+Open return ticket {0} expired on {1}.,Le billet retour ouvert {0} a expiré le {1}.
+Ticket {0} has already been used ({1}) and cannot be cancelled.,Le billet {0} a déjà été utilisé ({1}) et ne peut pas être annulé.
+Trip {0} has already departed and cannot be cancelled.,Le voyage {0} est déjà parti et ne peut pas être annulé.
+The booking is not paid yet; cancelling releases the seats.,La réservation n'est pas encore payée ; l'annulation libère les places.
+A mobile money payment for this booking is still in progress. Try again in a few minutes.,Un paiement mobile money est en cours pour cette réservation. Réessayez dans quelques minutes.

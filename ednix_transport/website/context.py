@@ -14,6 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, now_datetime
 
+from ednix_transport.website.data import round_trip_config
 from ednix_transport.website.i18n import js_strings
 
 WEBSITE_ROUTE = "travel"
@@ -118,6 +119,7 @@ def build_context(context, page: str, title: str | None = None):
 	context.title = f"{title} · {brand.name}" if title else brand.name
 	context.whatsapp_url = whatsapp_link(brand.whatsapp)
 	context.payment_options = get_payment_options()
+	context.round_trip = round_trip_config()
 	context.csrf_token = frappe.sessions.get_csrf_token() if frappe.session.user != "Guest" else ""
 	context.asset_version = asset_version()
 	context.year = frappe.utils.nowdate()[:4]
@@ -135,7 +137,27 @@ def build_context(context, page: str, title: str | None = None):
 			"currency": brand.currency,
 			"csrf": context.csrf_token,
 			"payment_options": context.payment_options,
+			"round_trip": round_trip_config(),
 			"i18n": js_strings(),
 		}
 	)
 	return context
+
+
+def return_params(args, outbound_date: str | None = None) -> tuple[str, str]:
+	"""("round" | "oneway", "open" | "YYYY-MM-DD" | "") from the ``trip`` and ``ret`` query args."""
+	from frappe.utils import getdate
+
+	config = round_trip_config()
+	if (args.get("trip") or "") != "round" or not config["enabled"]:
+		return "oneway", ""
+	ret = (args.get("ret") or "").strip().lower()
+	if ret == "open":
+		return ("round", "open") if config["allow_open"] else ("round", "")
+	try:
+		day = getdate(ret) if ret else None
+	except Exception:
+		day = None
+	if day and outbound_date and day < getdate(outbound_date):
+		day = getdate(outbound_date)
+	return "round", str(day) if day else ""

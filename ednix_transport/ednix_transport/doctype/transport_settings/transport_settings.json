@@ -18,6 +18,13 @@
   "allow_customer_cancellation",
   "cancellation_cutoff_hours",
   "cancellation_policy",
+  "round_trip_section",
+  "enable_round_trips",
+  "allow_open_returns",
+  "round_trip_discount_percent",
+  "column_break_round_trip",
+  "return_booking_cutoff_hours",
+  "open_return_validity_days",
   "website_section",
   "website_enabled",
   "use_website_as_home_page",
@@ -120,6 +127,50 @@
    "fieldtype": "Table",
    "options": "Cancellation Policy Rule",
    "description": "The refund % of the first rule whose hours are met applies. If no rule matches, nothing is refunded. Trips cancelled by the operator are always refunded 100%."
+  },
+  {
+   "fieldname": "round_trip_section",
+   "label": "Round Trips",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_round_trips",
+   "label": "Sell Round Trips",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "allow_open_returns",
+   "label": "Allow Open Returns",
+   "fieldtype": "Check",
+   "default": "1",
+   "description": "The customer pays the return now and chooses its date later."
+  },
+  {
+   "fieldname": "round_trip_discount_percent",
+   "label": "Return Discount %",
+   "fieldtype": "Percent",
+   "default": "0",
+   "description": "Discount on the return leg of a round trip."
+  },
+  {
+   "fieldname": "column_break_round_trip",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "return_booking_cutoff_hours",
+   "label": "Return Booking Cutoff (Hours Before Departure)",
+   "fieldtype": "Float",
+   "default": "12",
+   "description": "A return seat can only be booked or changed on a trip leaving at least this many hours later."
+  },
+  {
+   "fieldname": "open_return_validity_days",
+   "label": "Open Return Validity (Days)",
+   "fieldtype": "Int",
+   "default": "90",
+   "description": "Counted from the outbound departure. Unused open returns expire after this."
   },
   {
    "fieldname": "website_section",

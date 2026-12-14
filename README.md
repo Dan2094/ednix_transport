@@ -59,13 +59,54 @@ and rate-limited per IP.
 | Endpoint | Method | Purpose |
 |---|---|---|
 | `search_trips` | GET | `origin_city`, `destination_city`, `departure_date` |
-| `get_seat_map` | GET | `schedule` |
+| `get_seat_map` | GET | `schedule`; with `return_of` (the outbound trip) the prices are return-leg prices and the 12-hour rule is checked |
 | `hold_seats` | POST | `schedule`, `seat_numbers` (JSON list) |
 | `release_seats` | POST | `schedule`, `hold_token` |
-| `create_booking` | POST | `schedule`, `hold_token`, `passengers` (JSON list), `customer_name`, `customer_phone`, `customer_email` |
+| `create_booking` | POST | `schedule`, `hold_token`, `passengers` (JSON list), `customer_name`, `customer_phone`, `customer_email`; for a round trip also `journey_type` = `Round Trip`, `return_mode` = `Dated` or `Open`, and for a dated return `return_schedule`, `return_hold_token` and a `return_seat_number` per passenger |
 | `track_booking` | GET/POST | `booking_reference`, `customer_phone` |
 
-A seat conflict returns HTTP 409 (`SeatUnavailableError`).
+A seat conflict returns HTTP 409 (`SeatUnavailableError`). A return that breaks the round-trip
+rules (see below) also returns HTTP 409 (`ReturnNotAllowed`).
+
+## Round trips
+
+A round trip is one booking, paid once, with one ticket per passenger for each leg. Customers
+choose **Round trip** in the search form and then either:
+
+* **a return date**: after the outbound seats they pick the return trip and seats. Both sets of
+  seats are held together and sold when the booking is paid; or
+* **an open return**: the return ticket is paid now and stays *Open* (no trip, no seat, no QR
+  code) until the customer chooses the trip from **My booking** or at an agency. It is valid for
+  **Open Return Validity** days after the outbound departure (default 90).
+
+Rules, checked on the server for every channel:
+
+* a return can only be booked, or moved to another trip, if that trip leaves at least
+  **Return Booking Cutoff** hours later (default **12 hours**);
+* once a booked return is less than 12 hours away it can no longer be changed;
+* the return must go from the outbound destination city back to the origin city, and leave after
+  the outbound trip arrives;
+* an open return covers a seat of the same class with no seat surcharge beyond what was paid.
+
+Settings in **Transport Settings → Round Trips**: Sell Round Trips, Allow Open Returns,
+Return Discount % (taken off the return leg's net fare, before tax), Return Booking Cutoff
+(Hours Before Departure) and Open Return Validity (Days).
+
+Accounting: the return ticket is a line on the booking's invoice like any ticket. With revenue
+*On Trip Completion*, each ticket's revenue is released when its own trip is completed; a daily
+job marks open returns that were never used as **Expired** and releases their revenue.
+
+Cancellations work per ticket: each ticket is refunded by the policy for its own departure (an open
+return gets the policy's best rate while it is valid). After the outbound has left, *Cancel* offers
+only the return. If the operator cancels the **outbound** trip, the whole round trip is refunded
+100%; if it cancels the **return** trip, the return tickets go back to *Open* (valid for at least
+7 more days) so the passengers can choose another trip or cancel for a refund.
+
+Desk: **Book Return** on a confirmed round-trip booking assigns free seats on a return trip (the
+same rules apply). Website endpoints under `/api/method/ednix_transport.api.website.<name>`:
+`return_trips` (`outbound`, `date`), and, authorised by booking reference and phone,
+`my_return_trips`, `my_return_seat_map` and `book_my_return` (`schedule`, `seat_numbers`,
+`hold_token` from `hold_seats`).
 
 ## Accounting
 
@@ -185,7 +226,9 @@ upgrading) the policy is filled with defaults you should adjust:
 The first rule whose hours are met applies. **Online Cancellation Cutoff** (default 2 hours)
 stops customers cancelling themselves close to departure; agents can still cancel until
 departure. Nothing can be cancelled once the trip has departed or a ticket has been
-validated or boarded. A trip cancelled by the operator is always refunded 100%.
+validated or boarded. A trip cancelled by the operator is always refunded 100%. On a round
+trip each ticket is refunded by its own departure, so the quote's `refund_percent` is empty
+when the tickets get different rates and every ticket row carries its own.
 
 ### What a cancellation does
 
@@ -287,8 +330,8 @@ The customer sees the tickets on My booking straight away.
 
 ### Test guide
 
-`docs/Ednix_Transport_Test_Guide.pdf` sets up a realistic test company and runs 12 test scripts with
-expected results. It covers every settings screen with values: accounts, the TVA template, terminals,
+`docs/Ednix_Transport_Test_Guide.pdf` sets up a realistic test company and runs 13 test scripts with
+expected results, including round trips with dated and open returns. It covers every settings screen with values: accounts, the TVA template, terminals,
 agencies, seat maps, schedules, Mobile Money sandbox, website and WhatsApp.
 
 ### Deploying
@@ -333,7 +376,8 @@ tests replace the operators' HTTP APIs with a fake, so no network access or cred
 ## Not in this release
 
 Automatic refund payouts through the mobile money APIs, discounts and service charges (the fields exist; service charge
-must be 0), return trips, boarding/validation UI, ticket PDFs.
+must be 0), boarding/validation UI, ticket PDFs. Changing the class of a return, or paying a
+difference for a dearer return seat, is done by cancelling and rebooking.
 
 ## License
 

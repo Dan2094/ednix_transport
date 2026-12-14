@@ -4,6 +4,12 @@ frappe.ui.form.on("Transport Booking", {
 		if (["Pending Payment", "Confirmed", "Partially Cancelled"].includes(frm.doc.booking_status)) {
 			frm.add_custom_button(__("Cancel Booking"), () => ednix_cancel_booking(frm));
 		}
+		if (
+			frm.doc.journey_type === "Round Trip" &&
+			["Confirmed", "Partially Cancelled"].includes(frm.doc.booking_status)
+		) {
+			frm.add_custom_button(__("Book Return"), () => ednix_book_return(frm));
+		}
 		const awaiting = frm.doc.booking_status === "Pending Payment" && frm.doc.payment_status !== "Paid";
 		if (!awaiting) return;
 
@@ -110,11 +116,24 @@ function ednix_cancel_booking(frm) {
 	const pending = frm.doc.booking_status === "Pending Payment";
 	frappe.db
 		.get_list("Transport Ticket", {
-			filters: { booking: frm.doc.name, ticket_status: ["!=", "Cancelled"] },
-			fields: ["name", "passenger_name", "seat_number", "total_amount"],
-			order_by: "seat_number asc",
+			filters: { booking: frm.doc.name, ticket_status: ["in", ["Issued", "Open"]] },
+			fields: ["name", "leg", "passenger_name", "seat_number", "schedule", "ticket_status", "total_amount"],
+			order_by: "leg asc, seat_number asc",
 		})
-		.then((tickets) => {
+		.then(async (tickets) => {
+			// Pre-select what can still be cancelled (e.g. only the return once the outbound has left).
+			let cancellable = null;
+			if (!pending) {
+				try {
+					const q = await frappe.call({
+						method: "ednix_transport.api.cancellations.quote_cancellation",
+						args: { booking: frm.doc.name },
+					});
+					cancellable = new Set(q.message.tickets.map((t) => t.ticket));
+				} catch (e) {
+					cancellable = new Set();
+				}
+			}
 			const fields = [];
 			if (!pending) {
 				fields.push({
@@ -123,9 +142,17 @@ function ednix_cancel_booking(frm) {
 					fieldtype: "MultiCheck",
 					reqd: 1,
 					options: tickets.map((t) => ({
-						label: `${t.seat_number} · ${t.passenger_name} · ${format_currency(t.total_amount, frm.doc.currency)}`,
+						label: [
+							t.leg === "Return" ? __("Return") : null,
+							t.ticket_status === "Open" ? __("Open return") : t.seat_number,
+							t.schedule,
+							t.passenger_name,
+							format_currency(t.total_amount, frm.doc.currency),
+						]
+							.filter(Boolean)
+							.join(" · "),
 						value: t.name,
-						checked: 1,
+						checked: cancellable && cancellable.has(t.name) ? 1 : 0,
 					})),
 				});
 				fields.push({
@@ -190,12 +217,26 @@ function ednix_cancel_booking(frm) {
 					.call({ method: "ednix_transport.api.cancellations.quote_cancellation", args })
 					.then((r) => {
 						const q = r.message;
+						const per_ticket =
+							q.refund_percent === null || q.refund_percent === undefined
+								? `<ul>${q.tickets
+										.map(
+											(t) =>
+												`<li>${frappe.utils.escape_html(t.ticket)} (${__(t.leg)}): ${t.refund_percent}% = ${format_currency(
+													t.refund_amount,
+													q.currency
+												)}</li>`
+										)
+										.join("")}</ul>`
+								: "";
 						dialog.fields_dict.quote.$wrapper.html(
-							`<p>${__("Refund {0}%: {1} credited, {2} retained.", [
-								q.refund_percent,
+							`<p>${__("Refund {0}: {1} credited, {2} retained.", [
+								q.refund_percent === null || q.refund_percent === undefined
+									? __("per ticket")
+									: `${q.refund_percent}%`,
 								format_currency(q.refund_amount, q.currency),
 								format_currency(q.retained_amount, q.currency),
-							])}</p>`
+							])}</p>${per_ticket}`
 						);
 					});
 			};
@@ -205,5 +246,92 @@ function ednix_cancel_booking(frm) {
 				dialog.fields_dict.refund_percent.$input.on("change", show_quote);
 				dialog.fields_dict.tickets.$wrapper.on("change", "input", show_quote);
 			}
+		});
+}
+
+function ednix_book_return(frm) {
+	frappe
+		.call({ method: "ednix_transport.api.agency.return_status", args: { booking: frm.doc.name } })
+		.then((r) => {
+			const info = r.message;
+			if (!info.tickets.length) {
+				frappe.msgprint(
+					__(
+						"No return ticket can be booked or changed: returns must be booked at least {0} hours before departure.",
+						[info.cutoff_hours]
+					)
+				);
+				return;
+			}
+			const dialog = new frappe.ui.Dialog({
+				title: __("Book Return {0} → {1}", [info.from_city, info.to_city]),
+				fields: [
+					{
+						fieldname: "info",
+						fieldtype: "HTML",
+						options: `<p class="text-muted">${__(
+							"Trips leaving from {0} and at least {1} hours from now. Valid until {2}.",
+							[
+								frappe.datetime.str_to_user(info.earliest_departure),
+								info.cutoff_hours,
+								info.valid_until ? frappe.datetime.str_to_user(info.valid_until) : "—",
+							]
+						)}</p>`,
+					},
+					{
+						fieldname: "tickets",
+						label: __("Return tickets"),
+						fieldtype: "MultiCheck",
+						reqd: 1,
+						options: info.tickets.map((t) => ({
+							label: `${t.passenger_name} · ${
+								t.ticket_status === "Open" ? __("Open") : `${t.schedule} / ${t.seat_number}`
+							}`,
+							value: t.name,
+							checked: 1,
+						})),
+					},
+					{
+						fieldname: "schedule",
+						label: __("Return Trip"),
+						fieldtype: "Link",
+						options: "Transport Schedule",
+						reqd: 1,
+						get_query: () => ({
+							filters: {
+								departure_datetime: [">=", info.earliest_departure],
+								status: ["in", ["Scheduled", "Open for Booking"]],
+							},
+						}),
+					},
+					{
+						fieldname: "seat_numbers",
+						label: __("Seats"),
+						fieldtype: "Data",
+						reqd: 1,
+						description: __("One free seat per ticket, in the same order, separated by commas (e.g. 3A, 3B)."),
+					},
+				],
+				primary_action_label: __("Book Return"),
+				primary_action(values) {
+					frappe
+						.call({
+							method: "ednix_transport.api.agency.book_return",
+							args: {
+								booking: frm.doc.name,
+								schedule: values.schedule,
+								seat_numbers: values.seat_numbers,
+								tickets: JSON.stringify(values.tickets),
+							},
+							freeze: true,
+						})
+						.then(() => {
+							dialog.hide();
+							frappe.show_alert({ message: __("Return booked."), indicator: "green" });
+							frm.reload_doc();
+						});
+				},
+			});
+			dialog.show();
 		});
 }
