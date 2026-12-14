@@ -287,7 +287,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Settings",
-   "link_count": 2,
+   "link_count": 3,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -308,6 +308,17 @@
    "label": "Transport Accounting Settings",
    "link_count": 0,
    "link_to": "Transport Accounting Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Mobile Money Settings",
+   "link_count": 0,
+   "link_to": "Mobile Money Settings",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link",

@@ -22,6 +22,16 @@
   "provider_status",
   "payment_status",
   "verification_response",
+  "provider_section",
+  "provider_reference",
+  "provider_message",
+  "callback_token_hash",
+  "expires_at",
+  "column_break_provider",
+  "status_checked_at",
+  "status_check_count",
+  "needs_review",
+  "accounting_section",
   "sales_invoice",
   "payment_entry",
   "failure_reason"
@@ -141,6 +151,77 @@
    "fieldname": "verification_response",
    "label": "Verification Response",
    "fieldtype": "Long Text"
+  },
+  {
+   "fieldname": "provider_section",
+   "label": "Provider",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "provider_reference",
+   "label": "Provider Request Reference",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1,
+   "description": "MTN X-Reference-Id or Orange payToken used to look the request up at the provider."
+  },
+  {
+   "fieldname": "provider_message",
+   "label": "Provider Message",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "callback_token_hash",
+   "label": "Callback Token Hash",
+   "fieldtype": "Data",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "expires_at",
+   "label": "Payment Request Expires At",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_provider",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status_checked_at",
+   "label": "Last Status Check",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "status_check_count",
+   "label": "Status Checks",
+   "fieldtype": "Int",
+   "read_only": 1,
+   "no_copy": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "needs_review",
+   "label": "Needs Review",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1,
+   "description": "Money was received but the booking could not be confirmed automatically (e.g. seat taken, amount mismatch). Refund or confirm manually."
+  },
+  {
+   "fieldname": "accounting_section",
+   "label": "Accounting",
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "sales_invoice",

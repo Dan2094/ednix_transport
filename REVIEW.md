@@ -79,5 +79,22 @@ non-party Liability account is accepted.
 
 ## Not covered by Release 1 (unchanged scope)
 
-Payment-provider initiation and webhooks, cancellations and refunds, discounts, service
+Cancellations and refunds, discounts, service
 charges, return trips, boarding/validation UI, ticket PDFs.
+
+## Release 1.1: mobile money
+
+MTN MoMo (Collection API) and Orange Money Cameroon (merchant payment API) were added, along
+with `Mobile Money Settings`, provider fields on `Transport Payment Transaction`, a callback
+and polling gateway, a public payment API, desk actions and 13 tests against faked operator
+APIs. Design points:
+
+* Callbacks only trigger a status lookup; the operator's API is the source of truth.
+* The provider reference is saved before the payment request is sent, so a timeout leaves a
+  transaction that can still be polled rather than an orphan.
+* Amount and currency are checked before confirming; mismatches and paid-but-unconfirmable
+  bookings go to *Under Review* instead of failing silently.
+* One open request per booking; repeat requests with the same payer return it; idempotency
+  keys are honoured.
+* Open requests stop the booking from expiring, and its seat holds are extended to match.
+* The Orange channel PIN is removed from stored provider responses.

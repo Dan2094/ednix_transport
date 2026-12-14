@@ -26,6 +26,7 @@ scheduler_events = {
 	"cron": {
 		"*/2 * * * *": [
 			"ednix_transport.booking.seat_locking.release_expired_holds",
+			"ednix_transport.payments.gateway.poll_open_transactions",
 		],
 		"*/5 * * * *": [
 			"ednix_transport.booking.reservation_engine.expire_unpaid_bookings",

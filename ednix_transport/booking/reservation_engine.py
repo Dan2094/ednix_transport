@@ -378,9 +378,14 @@ def expire_unpaid_bookings() -> int:
 		pluck="name",
 		limit=200,
 	)
+	from ednix_transport.payments.gateway import booking_has_open_payment
+
 	for bk_name in expired_bookings:
 		booking = _lock_booking(bk_name)
 		if booking.booking_status != "Pending Payment" or booking.payment_status != "Unpaid":
+			continue
+		if booking_has_open_payment(bk_name):
+			# A mobile money prompt is still open; the poller will settle it first.
 			continue
 		release_holds_for_booking(bk_name, "Expired")
 		for seat in booking.seats:

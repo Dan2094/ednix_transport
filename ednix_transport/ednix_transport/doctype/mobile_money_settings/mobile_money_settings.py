@@ -1,0 +1,31 @@
+import frappe
+from frappe import _
+from frappe.model.document import Document
+
+from ednix_transport.payments.phone import local_msisdn
+
+
+class MobileMoneySettings(Document):
+	def validate(self):
+		if self.callback_base_url:
+			self.callback_base_url = self.callback_base_url.strip().rstrip("/")
+			if not self.callback_base_url.startswith("https://"):
+				frappe.throw(
+					_("Public Site URL must start with https:// (providers will not call plain HTTP).")
+				)
+		if (self.payment_timeout_minutes or 0) <= 0:
+			self.payment_timeout_minutes = 10
+		if self.enable_mtn:
+			if not self.mtn_api_user or not self.mtn_base_url or not self.mtn_target_environment:
+				frappe.throw(_("MTN: API User, API Base URL and X-Target-Environment are required."))
+			if self.mtn_environment == "Production" and self.mtn_target_environment == "sandbox":
+				frappe.throw(_("MTN: set the production X-Target-Environment given by MTN."))
+		if self.enable_orange:
+			if not self.orange_username or not self.orange_channel_msisdn:
+				frappe.throw(_("Orange Money: Username and Merchant MSISDN are required."))
+			self.orange_channel_msisdn = local_msisdn(self.orange_channel_msisdn)
+
+	def on_update(self):
+		# Credentials may have changed: drop cached OAuth tokens.
+		frappe.cache.delete_keys("ednix_transport:mtn_token:")
+		frappe.cache.delete_keys("ednix_transport:orange_token:")

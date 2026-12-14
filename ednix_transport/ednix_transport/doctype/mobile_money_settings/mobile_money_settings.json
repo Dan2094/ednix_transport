@@ -1,0 +1,231 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "general_section",
+  "callback_base_url",
+  "payment_timeout_minutes",
+  "request_timeout_seconds",
+  "mtn_section",
+  "enable_mtn",
+  "mtn_environment",
+  "mtn_base_url",
+  "mtn_target_environment",
+  "mtn_subscription_key",
+  "column_break_mtn",
+  "mtn_api_user",
+  "mtn_api_key",
+  "mtn_sandbox_currency",
+  "mtn_send_callback_url",
+  "orange_section",
+  "enable_orange",
+  "orange_base_url",
+  "orange_currency",
+  "orange_username",
+  "orange_password",
+  "column_break_orange",
+  "orange_x_auth_token",
+  "orange_channel_msisdn",
+  "orange_channel_pin"
+ ],
+ "fields": [
+  {
+   "fieldname": "general_section",
+   "label": "General",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "callback_base_url",
+   "label": "Public Site URL",
+   "fieldtype": "Data",
+   "options": "URL",
+   "description": "Base URL the providers call back, e.g. https://dancorp.io. Must be reachable from the internet over HTTPS."
+  },
+  {
+   "fieldname": "payment_timeout_minutes",
+   "label": "Payment Request Timeout (Minutes)",
+   "fieldtype": "Int",
+   "default": "10",
+   "description": "A request still pending after this is marked Expired locally (a late success is still accepted)."
+  },
+  {
+   "fieldname": "request_timeout_seconds",
+   "label": "HTTP Timeout (Seconds)",
+   "fieldtype": "Int",
+   "default": "30"
+  },
+  {
+   "fieldname": "mtn_section",
+   "label": "MTN Mobile Money (MoMo Collection API)",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_mtn",
+   "label": "Enable MTN Mobile Money",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "mtn_environment",
+   "label": "Environment",
+   "fieldtype": "Select",
+   "options": "Sandbox\nProduction",
+   "default": "Sandbox",
+   "depends_on": "enable_mtn"
+  },
+  {
+   "fieldname": "mtn_base_url",
+   "label": "API Base URL",
+   "fieldtype": "Data",
+   "default": "https://sandbox.momodeveloper.mtn.com",
+   "depends_on": "enable_mtn",
+   "description": "Sandbox: https://sandbox.momodeveloper.mtn.com. Production: the URL MTN gives you on go-live (usually https://proxy.momoapi.mtn.com)."
+  },
+  {
+   "fieldname": "mtn_target_environment",
+   "label": "X-Target-Environment",
+   "fieldtype": "Data",
+   "default": "sandbox",
+   "depends_on": "enable_mtn",
+   "description": "'sandbox' for testing; the production value MTN assigns to your Cameroon account on go-live."
+  },
+  {
+   "fieldname": "mtn_subscription_key",
+   "label": "Collection Subscription Key (Ocp-Apim-Subscription-Key)",
+   "fieldtype": "Password",
+   "depends_on": "enable_mtn"
+  },
+  {
+   "fieldname": "column_break_mtn",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mtn_api_user",
+   "label": "API User (UUID)",
+   "fieldtype": "Data",
+   "depends_on": "enable_mtn"
+  },
+  {
+   "fieldname": "mtn_api_key",
+   "label": "API Key",
+   "fieldtype": "Password",
+   "depends_on": "enable_mtn"
+  },
+  {
+   "fieldname": "mtn_sandbox_currency",
+   "label": "Sandbox Currency",
+   "fieldtype": "Data",
+   "default": "EUR",
+   "depends_on": "eval:doc.enable_mtn && doc.mtn_environment=='Sandbox'",
+   "description": "The MTN sandbox only accepts EUR; amounts are sent unchanged."
+  },
+  {
+   "fieldname": "mtn_send_callback_url",
+   "label": "Send Callback URL",
+   "fieldtype": "Check",
+   "default": "1",
+   "depends_on": "enable_mtn",
+   "description": "The callback host must match the host registered for your API user. Payments are also polled, so callbacks are optional."
+  },
+  {
+   "fieldname": "orange_section",
+   "label": "Orange Money (Cameroon Merchant Payment API)",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_orange",
+   "label": "Enable Orange Money",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "orange_base_url",
+   "label": "API Base URL",
+   "fieldtype": "Data",
+   "default": "https://api-s1.orange.cm",
+   "depends_on": "enable_orange"
+  },
+  {
+   "fieldname": "orange_currency",
+   "label": "Charge Currency",
+   "fieldtype": "Link",
+   "options": "Currency",
+   "default": "XAF",
+   "depends_on": "enable_orange",
+   "description": "Orange Money Cameroon charges in XAF only. Bookings in another currency are refused for Orange."
+  },
+  {
+   "fieldname": "orange_username",
+   "label": "Consumer Key / Username",
+   "fieldtype": "Data",
+   "depends_on": "enable_orange"
+  },
+  {
+   "fieldname": "orange_password",
+   "label": "Consumer Secret / Password",
+   "fieldtype": "Password",
+   "depends_on": "enable_orange"
+  },
+  {
+   "fieldname": "column_break_orange",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "orange_x_auth_token",
+   "label": "X-AUTH-TOKEN",
+   "fieldtype": "Password",
+   "depends_on": "enable_orange"
+  },
+  {
+   "fieldname": "orange_channel_msisdn",
+   "label": "Merchant (Channel User) MSISDN",
+   "fieldtype": "Data",
+   "depends_on": "enable_orange",
+   "description": "9-digit merchant number, without 237."
+  },
+  {
+   "fieldname": "orange_channel_pin",
+   "label": "Merchant PIN",
+   "fieldtype": "Password",
+   "depends_on": "enable_orange"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-14 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Mobile Money Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Administrator"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "role": "Transport Finance Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

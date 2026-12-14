@@ -91,6 +91,75 @@ A seat conflict returns HTTP 409 (`SeatUnavailableError`).
 * Payment status on the booking is recomputed from submitted Payment Entries, so cancelling a
   Payment Entry reverts it.
 
+## Mobile money (MTN MoMo and Orange Money)
+
+Customers pay a Pending Payment booking from their phone. The app sends a payment request to
+the operator, the customer approves it on the handset with their PIN, and the booking is
+confirmed (invoice, payment entry, tickets) once the operator reports success.
+
+### Configuration
+
+Open **Mobile Money Settings** (Ednix Transport workspace, Settings card).
+
+| Field | Notes |
+|---|---|
+| Callback Base URL | Public `https://` address of this site, e.g. `https://dancorp.io`. |
+| Payment Timeout (minutes) | How long a request stays open. The booking's seats are held until then plus 5 minutes. |
+| MTN: Environment, Base URL, Target Environment | Sandbox: `https://sandbox.momodeveloper.mtn.com`, target `sandbox`. **Production values come from MTN** when your account goes live. |
+| MTN: Subscription Key, API User, API Key | From the MTN MoMo partner portal (Collection product). |
+| MTN: Sandbox Currency | The sandbox only accepts EUR; requests are sent in this currency in Sandbox mode. |
+| MTN: Send Callback URL | Production only. The callback host must match the one registered with MTN. |
+| Orange: Base URL, Charge Currency | Default `https://api-s1.orange.cm`, `XAF`. Bookings in another currency are refused. |
+| Orange: Username / Password, X-AUTH-TOKEN, Channel MSISDN, Channel PIN | Merchant credentials from Orange Cameroon. |
+
+Secrets are stored as Password fields. Phone numbers are accepted in any common format
+(`6XXXXXXXX`, `237…`, `+237 …`) and must be Cameroonian mobile numbers.
+
+### Callbacks and polling
+
+Each request gets its own callback URL:
+
+```
+https://<site>/api/method/ednix_transport.api.payments.mtn_callback?ref=<transaction>&token=<secret>
+https://<site>/api/method/ednix_transport.api.payments.orange_callback?ref=<transaction>&token=<secret>
+```
+
+A callback is never trusted on its own: it only triggers a status lookup against the
+operator's API, and the token must match the hash stored on the transaction. A scheduler job
+(every 2 minutes) also polls every open request, so payments are confirmed even when a
+callback never arrives. The scheduler must be enabled (`bench --site <site> enable-scheduler`).
+
+### Statuses and review
+
+`Initiated` → `Pending` → `Successful` / `Failed` / `Expired`. A transaction is set to
+**Under Review** with *Needs Review* ticked when the operator reports success but the amount or
+currency is short, or when the money arrived but the booking could not be confirmed (e.g. seats
+already gone). These need a person: refund the customer or confirm manually. List them with the
+filter *Needs Review = 1* on Transport Payment Transaction.
+
+Bookings with an open mobile-money request are not expired. From the desk, use **Request Mobile
+Money** on a booking and **Check Status with Provider** on a transaction.
+
+### Mobile money API
+
+Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and rate-limited:
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `initiate_mobile_money_payment` | POST | `booking_reference`, `customer_phone`, `payment_method` (`mtn`/`orange` or the full name), `payer_phone`, optional `idempotency_key` |
+| `get_payment_status` | GET/POST | `booking_reference`, `customer_phone`, `transaction_reference`; returns tickets once confirmed |
+
+### Before going live: confirm with the operators
+
+* **MTN**: the production base URL and `X-Target-Environment` value for Cameroon (e.g.
+  `mtncameroon`), and the callback host you register. Test the full flow in the sandbox first.
+* **Orange**: Orange Cameroon publishes no public documentation for the merchant payment API.
+  The endpoints used (`/token`, `/omcoreapis/1.0.2/mp/init`, `mp/pay`,
+  `mp/paymentstatus/{payToken}`) and the field names follow the open-source
+  [orangemoney-go](https://github.com/NdoleStudio/orangemoney-go) client. Check them against
+  the documentation Orange gives you with your merchant account, and do a small real payment
+  before opening sales.
+
 ## Tests
 
 ```bash
@@ -105,12 +174,12 @@ with ERPNext's own test setup first:
 bench --site <site> execute erpnext.setup.utils.before_tests
 ```
 
-The tests create their own accounts, tax template and master data, prefixed `EDX`.
+The tests create their own accounts, tax template and master data, prefixed `EDX`. Mobile money
+tests replace the operators' HTTP APIs with a fake, so no network access or credentials are needed.
 
 ## Not in this release
 
-Payment-provider integrations (MTN MoMo / Orange Money initiation and webhooks), booking
-cancellation and refunds, discounts and service charges (the fields exist; service charge
+Booking cancellation and refunds, discounts and service charges (the fields exist; service charge
 must be 0), return trips, boarding/validation UI, ticket PDFs.
 
 ## License
