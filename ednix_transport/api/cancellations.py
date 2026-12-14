@@ -62,9 +62,16 @@ def get_cancellation_quote(booking_reference: str, customer_phone: str, tickets=
 @rate_limit(limit=5, seconds=60)
 def cancel_my_booking(booking_reference: str, customer_phone: str, tickets=None, reason: str | None = None):
 	booking = _get_booking_for_customer(booking_reference, customer_phone)
-	result = cancellation.cancel_booking(
-		booking, _ticket_list(tickets), reason=reason, cancelled_by="Customer"
-	)
+	# Reference + phone already authorised the customer. The engine creates credit notes and
+	# refunds through ERPNext mappers that always check permissions, so run it as a system user.
+	session_user = frappe.session.user
+	frappe.set_user("Administrator")
+	try:
+		result = cancellation.cancel_booking(
+			booking, _ticket_list(tickets), reason=reason, cancelled_by="Customer"
+		)
+	finally:
+		frappe.set_user(session_user)
 	return _ok(result, _("Booking cancelled."))
 
 

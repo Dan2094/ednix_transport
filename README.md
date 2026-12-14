@@ -229,6 +229,77 @@ booking reference and phone like `track_booking`:
 | `get_cancellation_quote` | GET/POST | `booking_reference`, `customer_phone`, optional `tickets` (JSON list); returns the refund that would apply |
 | `cancel_my_booking` | POST | same, plus `reason`; applies the policy |
 
+## Customer website
+
+A public booking site, built on the Frappe website module (`www/travel`). It reads and writes the
+same DocTypes as the desk, so schedules, fares, seat holds, bookings, payments and cancellations
+stay in sync without any import or export: a trip published in the desk is bookable at once, and a
+seat sold at an agency disappears from the online seat map within seconds.
+
+| Page | Route | What it does |
+|---|---|---|
+| Home | `/travel` | Search form, popular routes with live prices, payment options, refund policy, FAQ |
+| Results | `/travel/search?from=…&to=…&date=…` | Departures for the day, a 14-day price strip, time/class filters, sorting |
+| Booking | `/travel/book/<schedule>` | Seat map (refreshes every 15 s), passenger details, Mobile Money or cash, e-tickets |
+| My booking | `/travel/my-booking` | Lookup by reference + phone: tickets with QR codes, pay a reservation, cancel |
+| Agencies | `/travel/agencies` | Agencies with address, hours, open-now badge, call and map links |
+| Help | `/travel/help` | Full FAQ, refund table, contact details |
+
+The site works in French and English. It opens in the **Default Language** of Transport Settings,
+and visitors switch language with the FR/EN buttons. The translations are in
+`translations/fr.csv`.
+
+### Settings
+
+**Transport Settings → Customer Website**:
+
+- **Website Enabled**: when unticked, all the pages return 404.
+- **Use as Website Home Page**: points Website Settings → Home Page at `/travel`, or back again.
+- **Title**, **Tagline** and **Announcement**: the announcement is a bar shown on every page.
+- **Hero Image**.
+- **Primary Colour** and **Accent Colour**.
+- **Phone**, **WhatsApp** and **Email**: when empty, the Transport Company's values are used.
+- **FAQ**: the questions you list replace the built-in answers. Rows can be limited to one language.
+
+Online payment options follow Mobile Money Settings (MTN / Orange enabled). The seat hold time,
+payment deadline, maximum seats per booking and refund table come from the existing settings.
+
+### How it connects to the app
+
+- **Pages** run server-side through `get_context`. The browser then calls these guest endpoints:
+  - `ednix_transport.api.website.search`
+  - `ednix_transport.api.website.booking_details`
+  - the existing seat, hold, booking, payment and cancellation endpoints in `api.public`,
+    `api.payments` and `api.cancellations`
+- **Customers** prove who they are with booking reference + phone. Any common Cameroon format is
+  accepted (`677 12 34 56`, `+237…`, `00237…`). All guest endpoints are rate-limited.
+- **Tickets** appear on the page as soon as the payment callback or poller confirms the booking.
+  The page polls the payment status.
+- **Cancellations** made on the site go through the same policy engine as desk cancellations:
+  credit notes, a Transport Refund to pay out, and seats released for sale.
+
+### Deploying
+
+```bash
+cd ~/frappe-bench/apps/ednix_transport && git pull
+```
+
+```bash
+bench --site <site> migrate
+```
+
+```bash
+bench build --app ednix_transport
+```
+
+```bash
+bench restart
+```
+
+The pages use their own stylesheet and script (`public/css/ednix_web.css` and
+`public/js/ednix_web.js`), so nothing from the desk bundles is needed. The asset URLs change
+whenever the files change, so browsers never keep a stale copy.
+
 ## Tests
 
 ```bash

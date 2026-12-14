@@ -1,0 +1,141 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui -%}
+
+{% block content %}
+<section class="hero{{ ' has-image' if brand.hero_image else '' }}"
+	{%- if brand.hero_image %} style="--hero-image: url('{{ brand.hero_image }}')"{% endif %}>
+	<div class="hero-backdrop" aria-hidden="true"></div>
+	<div class="container hero-inner">
+		<p class="eyebrow">{{ ui.icon("bus") }} {{ _("Intercity bus travel") }}</p>
+		<h1>{{ _("Where are you travelling today?") }}</h1>
+		<p class="lead">{{ brand.tagline }}</p>
+		<div class="search-card">
+			{{ ui.search_form(cities, search_values) }}
+		</div>
+		<ul class="hero-points">
+			<li>{{ ui.icon("seat") }} {{ _("Pick your seat") }}</li>
+			<li>{{ ui.icon("phone-pay") }} {{ _("Pay by Mobile Money") }}</li>
+			<li>{{ ui.icon("qr") }} {{ _("E-ticket with QR code") }}</li>
+		</ul>
+	</div>
+</section>
+
+{%- if routes %}
+<section class="section">
+	<div class="container">
+		<div class="section-head">
+			<div>
+				<h2>{{ _("Popular routes") }}</h2>
+				<p class="muted">{{ _("Departures in the next two weeks, updated live.") }}</p>
+			</div>
+		</div>
+		<div class="route-grid">
+			{%- for r in routes %}
+			<a class="route-card" href="{{ base }}/search?from={{ r.from_city | urlencode }}&to={{ r.to_city | urlencode }}&date={{ search_values.date }}&pax=1">
+				<div class="route-cities">
+					<span>{{ r.from_city | e }}</span>
+					{{ ui.icon("arrow-right", "route-arrow") }}
+					<span>{{ r.to_city | e }}</span>
+				</div>
+				<div class="route-meta">
+					<span>{{ ui.icon("clock") }} <span data-duration="{{ r.duration_minutes }}"></span></span>
+					<span>{{ ui.icon("bus") }} {{ _("{0} departures").format(r.departures) }}</span>
+				</div>
+				{%- if r.price_from is not none %}
+				<div class="route-price"><small>{{ _("from") }}</small> {{ ui.money(r.price_from, r.currency) }}</div>
+				{%- endif %}
+			</a>
+			{%- endfor %}
+		</div>
+	</div>
+</section>
+{%- endif %}
+
+<section class="section section-alt">
+	<div class="container">
+		<h2 class="center">{{ _("Book in three steps") }}</h2>
+		<ol class="steps">
+			<li>
+				<span class="step-icon">{{ ui.icon("search") }}</span>
+				<h3>{{ _("Find your trip") }}</h3>
+				<p>{{ _("Compare departure times and prices for every day of the next two weeks.") }}</p>
+			</li>
+			<li>
+				<span class="step-icon">{{ ui.icon("seat") }}</span>
+				<h3>{{ _("Choose your seats") }}</h3>
+				<p>{{ _("See the bus layout and pick window or aisle. Your seats are held while you book.") }}</p>
+			</li>
+			<li>
+				<span class="step-icon">{{ ui.icon("phone-pay") }}</span>
+				<h3>{{ _("Pay and board") }}</h3>
+				<p>{{ _("Approve the payment on your phone and receive your QR e-ticket instantly.") }}</p>
+			</li>
+		</ol>
+	</div>
+</section>
+
+<section class="section">
+	<div class="container two-col">
+		<div>
+			<h2>{{ _("Pay the way you prefer") }}</h2>
+			<p class="muted">{{ _("Secure payment confirmed directly with the operator. No card needed.") }}</p>
+			<div class="pay-options-showcase">
+				{%- for opt in payment_options %}
+				<div class="pay-tile pay-{{ opt.brand }}">{{ ui.icon("phone-pay") }} {{ opt.label }}</div>
+				{%- endfor %}
+				<div class="pay-tile pay-cash">{{ ui.icon("pin") }} {{ _("Cash at agency") }}</div>
+			</div>
+			<p class="small muted">{{ _("Reserve online and pay at the agency within {0} minutes.").format(policy.payment_minutes) }}</p>
+		</div>
+		<div>
+			<h2>{{ _("Plans change? Cancel online") }}</h2>
+			{%- if policy.rules %}
+			<table class="policy-table">
+				<thead><tr><th>{{ _("Cancelled") }}</th><th>{{ _("Refund") }}</th></tr></thead>
+				<tbody>
+					{%- for rule in policy.rules %}
+					<tr><td>{{ _("{0} h or more before departure").format(rule.hours) }}</td><td><strong>{{ rule.percent }}%</strong></td></tr>
+					{%- endfor %}
+				</tbody>
+			</table>
+			{%- endif %}
+			<p class="small muted">
+				{%- if policy.online %}{{ _("Cancel from My booking up to {0} h before departure.").format(policy.cutoff_hours) }}
+				{%- else %}{{ _("Contact an agency to cancel.") }}{% endif %}
+			</p>
+		</div>
+	</div>
+</section>
+
+{%- if faq %}
+<section class="section section-alt">
+	<div class="container narrow">
+		<h2 class="center">{{ _("Questions travellers ask") }}</h2>
+		<div class="faq">
+			{%- for item in faq %}
+			<details>
+				<summary>{{ item.question | e }}</summary>
+				<div class="faq-answer">{{ item.answer }}</div>
+			</details>
+			{%- endfor %}
+		</div>
+		<p class="center"><a class="btn btn-ghost" href="{{ base }}/help">{{ ui.icon("help") }} {{ _("All help topics") }}</a></p>
+	</div>
+</section>
+{%- endif %}
+
+<section class="section cta-band">
+	<div class="container cta-inner">
+		<div>
+			<h2>{{ _("Already booked?") }}</h2>
+			<p>{{ _("Find your tickets, pay a reservation or cancel a trip with your booking reference.") }}</p>
+		</div>
+		<div class="cta-actions">
+			<a class="btn btn-accent" href="{{ base }}/my-booking">{{ ui.icon("ticket") }} {{ _("My booking") }}</a>
+			{%- if agency_count %}
+			<a class="btn btn-light" href="{{ base }}/agencies">{{ ui.icon("pin") }} {{ _("{0} agencies").format(agency_count) }}</a>
+			{%- endif %}
+		</div>
+	</div>
+</section>
+{% endblock %}

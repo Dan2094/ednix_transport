@@ -17,7 +17,22 @@
   "cancellation_section",
   "allow_customer_cancellation",
   "cancellation_cutoff_hours",
-  "cancellation_policy"
+  "cancellation_policy",
+  "website_section",
+  "website_enabled",
+  "use_website_as_home_page",
+  "website_title",
+  "website_tagline",
+  "website_announcement",
+  "column_break_website",
+  "website_hero_image",
+  "website_primary_color",
+  "website_accent_color",
+  "website_phone",
+  "website_whatsapp",
+  "website_email",
+  "website_faq_section",
+  "website_faq"
  ],
  "fields": [
   {
@@ -105,6 +120,97 @@
    "fieldtype": "Table",
    "options": "Cancellation Policy Rule",
    "description": "The refund % of the first rule whose hours are met applies. If no rule matches, nothing is refunded. Trips cancelled by the operator are always refunded 100%."
+  },
+  {
+   "fieldname": "website_section",
+   "label": "Customer Website",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "description": "The public booking site at /travel. Brand details come from the Default Transport Company unless set here."
+  },
+  {
+   "fieldname": "website_enabled",
+   "label": "Enable Booking Website",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "use_website_as_home_page",
+   "label": "Use as Site Home Page",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Sets Website Settings > Home Page to the booking site."
+  },
+  {
+   "fieldname": "website_title",
+   "label": "Site Name",
+   "fieldtype": "Data",
+   "description": "Defaults to the transport company's brand name."
+  },
+  {
+   "fieldname": "website_tagline",
+   "label": "Tagline",
+   "fieldtype": "Data"
+  },
+  {
+   "fieldname": "website_announcement",
+   "label": "Announcement Banner",
+   "fieldtype": "Small Text",
+   "description": "Short notice shown at the top of every page (e.g. holiday timetable). Leave empty to hide."
+  },
+  {
+   "fieldname": "column_break_website",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "website_hero_image",
+   "label": "Hero Image",
+   "fieldtype": "Attach Image",
+   "description": "Wide photo for the home page, about 1600x900."
+  },
+  {
+   "fieldname": "website_primary_color",
+   "label": "Primary Colour",
+   "fieldtype": "Color",
+   "default": "#0B6E4F"
+  },
+  {
+   "fieldname": "website_accent_color",
+   "label": "Accent Colour",
+   "fieldtype": "Color",
+   "default": "#F2A900"
+  },
+  {
+   "fieldname": "website_phone",
+   "label": "Customer Service Phone",
+   "fieldtype": "Data",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "website_whatsapp",
+   "label": "WhatsApp Number",
+   "fieldtype": "Data",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "website_email",
+   "label": "Customer Service Email",
+   "fieldtype": "Data",
+   "options": "Email"
+  },
+  {
+   "fieldname": "website_faq_section",
+   "label": "Website FAQ",
+   "fieldtype": "Section Break",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "website_faq",
+   "label": "Questions & Answers",
+   "fieldtype": "Table",
+   "options": "Transport Website FAQ",
+   "description": "Shown on the help page and home page. Leave empty to show the built-in answers."
   }
  ],
  "issingle": 1,

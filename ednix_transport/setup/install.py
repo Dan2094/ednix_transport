@@ -139,6 +139,7 @@ def after_install():
 	setup_default_items()
 	setup_default_settings()
 	setup_cancellation_defaults()
+	setup_website_defaults()
 	frappe.db.commit()
 
 
@@ -148,6 +149,7 @@ def after_migrate():
 	setup_modes_of_payment()
 	setup_default_items()
 	setup_cancellation_defaults()
+	setup_website_defaults()
 	sync_workspace()
 
 
@@ -179,6 +181,26 @@ def setup_cancellation_defaults():
 		for rule in DEFAULT_CANCELLATION_POLICY:
 			settings.append("cancellation_policy", rule)
 	settings.save(ignore_permissions=True)
+
+
+WEBSITE_DEFAULTS = {
+	"website_enabled": 1,
+	"website_primary_color": "#0B6E4F",
+	"website_accent_color": "#F2A900",
+}
+
+
+def setup_website_defaults():
+	"""Seeds the customer website settings once.
+
+	Sites that existed before the website section was added get its fields stored as empty/0 the next
+	time the settings are saved, so an unset primary colour (always filled by the form) marks the
+	section as never configured.
+	"""
+	if frappe.db.get_single_value("Transport Settings", "website_primary_color"):
+		return
+	for field, value in WEBSITE_DEFAULTS.items():
+		frappe.db.set_single_value("Transport Settings", field, value)
 
 
 def setup_custom_fields():

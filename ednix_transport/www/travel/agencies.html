@@ -1,0 +1,30 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui -%}
+
+{% block content %}
+<section class="page-head">
+	<div class="container">
+		<h1>{{ _("Our agencies") }}</h1>
+		<p class="muted">{{ _("Buy tickets, pay reservations and board at any of these agencies.") }}</p>
+		<div class="agency-tools">
+			<div class="input-icon grow">
+				{{ ui.icon("search") }}
+				<input type="search" data-agency-search placeholder="{{ _('Search a city or agency') }}" aria-label="{{ _('Search a city or agency') }}">
+			</div>
+			<div class="chip-group scroll-x" data-agency-cities>
+				<button type="button" class="chip active" data-value="">{{ _("All cities") }}</button>
+				{%- for city in agency_cities %}
+				<button type="button" class="chip" data-value="{{ city | e }}">{{ city | e }}</button>
+				{%- endfor %}
+			</div>
+		</div>
+	</div>
+</section>
+<section class="container">
+	<div class="agency-grid" data-agencies aria-live="polite"></div>
+</section>
+{% endblock %}
+
+{% block page_data %}
+<script>window.EDX_AGENCIES = {{ agencies_json }};</script>
+{% endblock %}

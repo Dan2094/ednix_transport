@@ -1,0 +1,126 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui -%}
+
+{% block content %}
+{%- if not trip %}
+<section class="section">
+	<div class="container narrow empty-state">
+		{{ ui.icon("bus", "empty-icon") }}
+		<h1>{{ _("This trip is no longer available") }}</h1>
+		<p class="muted">{{ _("It may have departed, be fully booked or closed for booking.") }}</p>
+		<a class="btn btn-primary" href="{{ base }}">{{ _("Search another trip") }}</a>
+	</div>
+</section>
+{%- else %}
+<section class="page-head page-head-tight">
+	<div class="container">
+		<a class="back-link" href="javascript:history.back()">← {{ _("Back to results") }}</a>
+		<ol class="stepper" data-stepper>
+			<li data-step="seats" class="active"><span>1</span>{{ _("Seats") }}</li>
+			<li data-step="passengers"><span>2</span>{{ _("Passengers") }}</li>
+			<li data-step="payment"><span>3</span>{{ _("Payment") }}</li>
+			<li data-step="tickets"><span>4</span>{{ _("Tickets") }}</li>
+		</ol>
+	</div>
+</section>
+
+<section class="container booking-layout">
+	<div class="booking-main">
+		<!-- Step 1: seats -->
+		<div class="panel" data-panel="seats">
+			<div class="panel-head">
+				<h2>{{ _("Choose your seats") }}</h2>
+				<p class="muted" data-seat-hint></p>
+			</div>
+			<div class="seat-legend">
+				<span><i class="seat-swatch available"></i>{{ _("Available") }}</span>
+				<span><i class="seat-swatch selected"></i>{{ _("Your choice") }}</span>
+				<span><i class="seat-swatch taken"></i>{{ _("Taken") }}</span>
+			</div>
+			<div class="bus-frame">
+				<div class="bus-front"><span class="steering" aria-hidden="true">◎</span>{{ _("Front") }}</div>
+				<div class="seat-map" data-seat-map role="group" aria-label="{{ _('Seat map') }}">
+					<div class="skeleton skeleton-map"></div>
+				</div>
+			</div>
+			<p class="small muted center">{{ ui.icon("refresh") }} {{ _("Availability refreshes automatically.") }}</p>
+		</div>
+
+		<!-- Step 2: passengers -->
+		<form class="panel" data-panel="passengers" hidden novalidate>
+			<div class="panel-head">
+				<h2>{{ _("Who is travelling?") }}</h2>
+				<p class="hold-timer" data-hold-timer></p>
+			</div>
+			<fieldset class="contact-box">
+				<legend>{{ _("Contact details") }}</legend>
+				<p class="small muted">{{ _("We send the booking reference to this phone. You need it to find your booking.") }}</p>
+				<div class="form-grid">
+					<label class="form-field">
+						<span>{{ _("Full name") }} *</span>
+						<input name="customer_name" required autocomplete="name" maxlength="140">
+					</label>
+					<label class="form-field">
+						<span>{{ _("Mobile phone") }} *</span>
+						<input name="customer_phone" required type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX">
+					</label>
+					<label class="form-field">
+						<span>{{ _("Email (optional)") }}</span>
+						<input name="customer_email" type="email" autocomplete="email">
+					</label>
+				</div>
+			</fieldset>
+			<div data-passenger-forms></div>
+			<div class="panel-actions">
+				<button type="button" class="btn btn-ghost" data-change-seats>{{ _("Change seats") }}</button>
+				<button type="submit" class="btn btn-primary">{{ _("Continue to payment") }} {{ ui.icon("arrow-right") }}</button>
+			</div>
+		</form>
+
+		<!-- Step 3: payment -->
+		<div class="panel" data-panel="payment" hidden>
+			<div class="panel-head">
+				<h2>{{ _("Payment") }}</h2>
+				<p class="muted" data-payment-intro></p>
+			</div>
+			<div data-payment-widget></div>
+		</div>
+
+		<!-- Step 4: tickets -->
+		<div class="panel" data-panel="tickets" hidden>
+			<div data-ticket-view></div>
+		</div>
+	</div>
+
+	<aside class="booking-summary" data-summary>
+		<div class="summary-card">
+			<div class="summary-route">
+				<div>
+					<strong>{{ trip.departure_time }}</strong>
+					<span>{{ trip.from_city | e }}</span>
+					<small>{{ trip.from_terminal | e }}</small>
+				</div>
+				<div class="summary-line" aria-hidden="true"><span data-duration="{{ trip.duration_minutes }}"></span></div>
+				<div>
+					<strong>{{ trip.arrival_time }}</strong>
+					<span>{{ trip.to_city | e }}</span>
+					<small>{{ trip.to_terminal | e }}</small>
+				</div>
+			</div>
+			<p class="summary-date" data-date="{{ trip.departure_datetime }}"></p>
+			<dl class="summary-rows" data-summary-rows></dl>
+			<div class="summary-total">
+				<span>{{ _("Total") }}</span>
+				<strong data-summary-total>—</strong>
+			</div>
+			<button type="button" class="btn btn-primary btn-block" data-seats-continue disabled>{{ _("Continue") }}</button>
+		</div>
+		<p class="small muted summary-note">{{ ui.icon("shield") }} {{ _("Prices include taxes. No booking fees.") }}</p>
+	</aside>
+</section>
+{%- endif %}
+{% endblock %}
+
+{% block page_data %}
+<script>window.EDX_BOOKING = {{ booking_json }};</script>
+{% endblock %}

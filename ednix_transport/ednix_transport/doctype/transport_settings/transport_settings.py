@@ -24,3 +24,21 @@ class TransportSettings(Document):
 					)
 				)
 			seen.add(flt(rule.hours_before_departure))
+
+	def on_update(self):
+		self.sync_home_page()
+		frappe.cache.delete_keys("ednix_transport:website:")
+
+	def sync_home_page(self):
+		"""Points Website Settings > Home Page at the booking site, or back to the default."""
+		from ednix_transport.website.context import WEBSITE_ROUTE
+
+		current = frappe.db.get_single_value("Website Settings", "home_page")
+		wanted = WEBSITE_ROUTE if self.website_enabled and self.use_website_as_home_page else None
+		if wanted and current != wanted:
+			frappe.db.set_single_value("Website Settings", "home_page", wanted)
+		elif not wanted and current == WEBSITE_ROUTE:
+			frappe.db.set_single_value("Website Settings", "home_page", None)
+		else:
+			return
+		frappe.clear_cache()

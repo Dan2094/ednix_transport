@@ -1,0 +1,110 @@
+{%- import "templates/ednix_web/macros.html" as ui -%}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>{{ title }}</title>
+	<meta name="description" content="{{ meta_description or brand.tagline }}">
+	<meta name="theme-color" content="{{ brand.primary }}">
+	<meta property="og:title" content="{{ title }}">
+	<meta property="og:description" content="{{ meta_description or brand.tagline }}">
+	{%- if brand.hero_image %}<meta property="og:image" content="{{ brand.hero_image }}">{% endif %}
+	{%- if brand.logo %}<link rel="icon" href="{{ brand.logo }}">{% endif %}
+	<link rel="stylesheet" href="/assets/ednix_transport/css/ednix_web.css?v={{ asset_version }}">
+	<style>
+		:root { --primary: {{ brand.primary }}; --accent: {{ brand.accent }}; }
+	</style>
+</head>
+<body data-page="{{ page }}">
+	<a class="skip-link" href="#main">{{ _("Skip to content") }}</a>
+
+	{%- if brand.announcement %}
+	<div class="announcement" role="status">{{ brand.announcement }}</div>
+	{%- endif %}
+
+	<header class="site-header">
+		<div class="container header-inner">
+			<a class="brand" href="{{ base }}">
+				{%- if brand.logo %}
+				<img src="{{ brand.logo }}" alt="" class="brand-logo">
+				{%- else %}
+				<span class="brand-mark" aria-hidden="true">{{ ui.icon("bus") }}</span>
+				{%- endif %}
+				<span class="brand-name">{{ brand.name }}</span>
+			</a>
+			<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="{{ _('Menu') }}">
+				{{ ui.icon("menu") }}
+			</button>
+			<nav id="site-nav" class="site-nav" aria-label="{{ _('Main') }}">
+				{%- for item in nav %}
+				<a href="{{ item.route }}" class="{{ 'active' if item.key == page else '' }}"
+					{%- if item.key == page %} aria-current="page"{% endif %}>{{ item.label }}</a>
+				{%- endfor %}
+				<div class="lang-switch" role="group" aria-label="{{ _('Language') }}">
+					{%- for code, label in languages %}
+					<button type="button" data-lang="{{ code }}" class="{{ 'active' if code == lang else '' }}"
+						aria-pressed="{{ 'true' if code == lang else 'false' }}" title="{{ label }}">{{ code | upper }}</button>
+					{%- endfor %}
+				</div>
+				{%- if brand.phone %}
+				<a class="btn btn-ghost btn-sm header-call" href="tel:{{ brand.phone | replace(' ', '') }}">
+					{{ ui.icon("phone") }}<span>{{ brand.phone }}</span>
+				</a>
+				{%- endif %}
+			</nav>
+		</div>
+	</header>
+
+	<main id="main">
+		{% block content %}{% endblock %}
+	</main>
+
+	<footer class="site-footer">
+		<div class="container footer-grid">
+			<div>
+				<div class="brand brand-footer">
+					<span class="brand-mark" aria-hidden="true">{{ ui.icon("bus") }}</span>
+					<span class="brand-name">{{ brand.name }}</span>
+				</div>
+				<p class="muted">{{ brand.tagline }}</p>
+				<div class="pay-badges">
+					{%- for opt in payment_options %}
+					<span class="pay-badge pay-{{ opt.brand }}">{{ opt.label }}</span>
+					{%- endfor %}
+					<span class="pay-badge pay-cash">{{ _("Cash at agency") }}</span>
+				</div>
+			</div>
+			<div>
+				<h3>{{ _("Travel") }}</h3>
+				<ul class="footer-links">
+					{%- for item in nav %}<li><a href="{{ item.route }}">{{ item.label }}</a></li>{% endfor %}
+				</ul>
+			</div>
+			<div>
+				<h3>{{ _("Contact us") }}</h3>
+				<ul class="footer-links">
+					{%- if brand.phone %}<li><a href="tel:{{ brand.phone | replace(' ', '') }}">{{ ui.icon("phone") }} {{ brand.phone }}</a></li>{% endif %}
+					{%- if whatsapp_url %}<li><a href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ ui.icon("chat") }} WhatsApp</a></li>{% endif %}
+					{%- if brand.email %}<li><a href="mailto:{{ brand.email }}">{{ ui.icon("mail") }} {{ brand.email }}</a></li>{% endif %}
+				</ul>
+			</div>
+		</div>
+		<div class="container footer-bottom">
+			<span>© {{ year }} {{ brand.legal_name or brand.name }}</span>
+		</div>
+	</footer>
+
+	{%- if whatsapp_url %}
+	<a class="fab-whatsapp" href="{{ whatsapp_url }}" target="_blank" rel="noopener" aria-label="{{ _('Chat with us on WhatsApp') }}">
+		{{ ui.icon("chat") }}
+	</a>
+	{%- endif %}
+
+	<div class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+	<script>window.EDX = {{ js_config }};</script>
+	{% block page_data %}{% endblock %}
+	<script src="/assets/ednix_transport/js/ednix_web.js?v={{ asset_version }}" defer></script>
+</body>
+</html>

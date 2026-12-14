@@ -1,0 +1,47 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui -%}
+
+{% block content %}
+<section class="page-head">
+	<div class="container narrow">
+		<h1>{{ _("How can we help?") }}</h1>
+		<p class="muted">{{ _("Answers about booking, payment, tickets, luggage and cancellations.") }}</p>
+	</div>
+</section>
+<section class="container narrow">
+	<div class="faq faq-large">
+		{%- for item in faq %}
+		<details {{ 'open' if loop.first else '' }}>
+			<summary>{{ item.question | e }}</summary>
+			<div class="faq-answer">{{ item.answer }}</div>
+		</details>
+		{%- endfor %}
+	</div>
+
+	<div class="panel">
+		<h2>{{ _("Refunds when you cancel") }}</h2>
+		{%- if policy.rules %}
+		<table class="policy-table">
+			<thead><tr><th>{{ _("Cancelled") }}</th><th>{{ _("Refund") }}</th></tr></thead>
+			<tbody>
+				{%- for rule in policy.rules %}
+				<tr><td>{{ _("{0} h or more before departure").format(rule.hours) }}</td><td><strong>{{ rule.percent }}%</strong></td></tr>
+				{%- endfor %}
+				<tr><td>{{ _("Later") }}</td><td><strong>0%</strong></td></tr>
+			</tbody>
+		</table>
+		{%- endif %}
+		<p class="small muted">{{ _("If we cancel a trip, you are refunded in full.") }}</p>
+	</div>
+
+	<div class="panel contact-panel">
+		<h2>{{ _("Still need help?") }}</h2>
+		<div class="contact-actions">
+			{%- if brand.phone %}<a class="btn btn-primary" href="tel:{{ brand.phone | replace(' ', '') }}">{{ ui.icon("phone") }} {{ brand.phone }}</a>{% endif %}
+			{%- if whatsapp_url %}<a class="btn btn-whatsapp" href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ ui.icon("chat") }} WhatsApp</a>{% endif %}
+			{%- if brand.email %}<a class="btn btn-ghost" href="mailto:{{ brand.email }}">{{ ui.icon("mail") }} {{ brand.email }}</a>{% endif %}
+			<a class="btn btn-ghost" href="{{ base }}/agencies">{{ ui.icon("pin") }} {{ _("Find an agency") }}</a>
+		</div>
+	</div>
+</section>
+{% endblock %}

@@ -5,6 +5,8 @@ Customer-facing endpoints authorise with booking reference + phone, like
 the callback URL and never trust the request body.
 """
 
+import re
+
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
@@ -27,10 +29,29 @@ def _ok(data, message="OK"):
 	return {"success": True, "message": message, "data": data}
 
 
+def _phone_variants(phone: str) -> list[str]:
+	"""The ways the same Cameroonian number may have been typed when booking."""
+	raw = (phone or "").strip()
+	variants = {raw}
+	digits = re.sub(r"\D", "", raw)
+	digits = digits[2:] if digits.startswith("00") else digits
+	digits = "237" + digits if len(digits) == 9 else digits
+	if not re.fullmatch(r"2376\d{8}", digits):
+		return [v for v in variants if v]
+	intl, local = digits, digits[3:]
+	variants.update({intl, f"+{intl}", local, f"+237 {local}", f"237 {local}", f"00{intl}"})
+	return [v for v in variants if v]
+
+
 def _get_booking_for_customer(booking_reference: str, customer_phone: str) -> str:
+	if not (customer_phone or "").strip():
+		frappe.throw(_("Phone number is required."), frappe.DoesNotExistError)
 	name = frappe.db.get_value(
 		"Transport Booking",
-		{"name": (booking_reference or "").strip(), "customer_phone": (customer_phone or "").strip()},
+		{
+			"name": (booking_reference or "").strip().upper(),
+			"customer_phone": ["in", _phone_variants(customer_phone)],
+		},
 		"name",
 	)
 	if not name:

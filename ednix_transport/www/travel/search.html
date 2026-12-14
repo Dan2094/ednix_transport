@@ -1,0 +1,54 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui -%}
+
+{% block content %}
+<section class="page-head">
+	<div class="container">
+		<div class="search-summary">
+			<div>
+				<h1 class="route-title">
+					{%- if search_values.from and search_values.to -%}
+					{{ search_values.from | e }} {{ ui.icon("arrow-right") }} {{ search_values.to | e }}
+					{%- else -%}{{ _("All departures") }}{%- endif -%}
+				</h1>
+				<p class="muted" data-summary-line></p>
+			</div>
+			<button class="btn btn-ghost btn-sm" type="button" data-toggle-target="#modify-search" aria-expanded="false">
+				{{ ui.icon("search") }} {{ _("Modify search") }}
+			</button>
+		</div>
+		<div id="modify-search" class="search-card collapsible" hidden>
+			{{ ui.search_form(cities, search_values, compact=True) }}
+		</div>
+	</div>
+</section>
+
+<section class="container results-layout">
+	<div class="date-strip" role="tablist" aria-label="{{ _('Departure date') }}" data-date-strip></div>
+
+	<div class="results-toolbar">
+		<div class="chip-group" role="group" aria-label="{{ _('Departure time') }}" data-filter="period">
+			<button type="button" class="chip active" data-value="">{{ _("Any time") }}</button>
+			<button type="button" class="chip" data-value="morning">{{ _("Morning") }}</button>
+			<button type="button" class="chip" data-value="afternoon">{{ _("Afternoon") }}</button>
+			<button type="button" class="chip" data-value="evening">{{ _("Evening") }}</button>
+			<button type="button" class="chip" data-value="night">{{ _("Night") }}</button>
+		</div>
+		<div class="chip-group" role="group" aria-label="{{ _('Travel class') }}" data-filter="class"></div>
+		<label class="sort-select">
+			<span>{{ _("Sort by") }}</span>
+			<select data-sort>
+				<option value="departure">{{ _("Departure time") }}</option>
+				<option value="price">{{ _("Lowest price") }}</option>
+				<option value="duration">{{ _("Shortest trip") }}</option>
+			</select>
+		</label>
+	</div>
+
+	<div class="results" data-results aria-live="polite"></div>
+</section>
+{% endblock %}
+
+{% block page_data %}
+<script>window.EDX_RESULTS = {{ results_json }};</script>
+{% endblock %}

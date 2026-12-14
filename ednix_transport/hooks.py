@@ -19,6 +19,12 @@ add_to_apps_screen = [
 	}
 ]
 
+# Public booking website (www/travel). Pages read live data, so no sync job is needed.
+website_route_rules = [
+	{"from_route": "/travel/book/<schedule>", "to_route": "travel/book"},
+	{"from_route": "/travel/my-booking", "to_route": "travel/manage"},
+]
+
 after_install = "ednix_transport.setup.install.after_install"
 after_migrate = "ednix_transport.setup.install.after_migrate"
 

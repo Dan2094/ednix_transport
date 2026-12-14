@@ -12,6 +12,7 @@ from frappe.query_builder.functions import Coalesce
 from frappe.rate_limiter import rate_limit
 from frappe.utils import get_datetime, getdate, now_datetime
 
+from ednix_transport.booking.fare_engine import calculate_seat_pricing
 from ednix_transport.booking.reservation_engine import create_booking_from_holds
 from ednix_transport.booking.seat_locking import create_seat_holds, release_seat_holds_by_token
 
@@ -138,6 +139,8 @@ def get_seat_map(schedule: str):
 				# Customers only need to know whether a seat can be picked.
 				"status": "Available" if inv and inv.status == "Available" else "Unavailable",
 				"fare": inv.fare if inv else 0,
+				# What the customer pays for this seat, tax included.
+				"price": calculate_seat_pricing(sched, inv)["total_amount"] if inv else 0,
 			}
 		)
 
