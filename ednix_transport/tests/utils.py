@@ -9,6 +9,7 @@ from ednix_transport.setup.install import after_install
 
 BUS = "EDX-TEST-BUS"
 DRIVER = "EDX-TEST-DRV"
+HOSTESS = "EDX-TEST-HST"
 ROUTE = "EDX-YDE-DLA"
 BRANCH = "EDX-BR-YDE"
 SEAT_CONFIG = "EDX-TEST-2X2"
@@ -140,6 +141,8 @@ class TransportTestCase(FrappeTestCase):
 
 		if not frappe.db.exists("Travel Class", "VIP"):
 			frappe.get_doc({"doctype": "Travel Class", "class_name": "VIP"}).insert(ignore_permissions=True)
+		frappe.db.set_value("Travel Class", "VIP", "is_vip", 1)
+		make_hostess(HOSTESS, "Grace Ewane")
 
 		if not frappe.db.exists("Transport Route", ROUTE):
 			frappe.get_doc(
@@ -229,6 +232,7 @@ class TransportTestCase(FrappeTestCase):
 		sched.bus = BUS
 		sched.driver = DRIVER
 		sched.travel_class = "VIP"
+		sched.hostess = HOSTESS
 		sched.departure_datetime = add_days(now_datetime(), 2)
 		sched.estimated_arrival_datetime = add_to_date(sched.departure_datetime, hours=4)
 		sched.append(
@@ -249,7 +253,16 @@ class TransportTestCase(FrappeTestCase):
 		booking = create_booking_from_holds(
 			schedule=sched.name,
 			hold_token=hold["hold_token"],
-			passengers=[{"full_name": f"Passenger {s}", "telephone": phone, "seat_number": s} for s in seats],
+			passengers=[
+				{
+					"identification_type": "National ID (CNI)",
+					"identification_number": "CM1234567",
+					"full_name": f"Passenger {s}",
+					"telephone": phone,
+					"seat_number": s,
+				}
+				for s in seats
+			],
 			customer_name="Alice Mbarga",
 			customer_phone=phone,
 		)
@@ -278,3 +291,18 @@ class TransportTestCase(FrappeTestCase):
 			filters["account"] = account
 		rows = frappe.get_all("GL Entry", filters=filters, fields=["debit", "credit"])
 		return sum(flt(r.debit) for r in rows), sum(flt(r.credit) for r in rows)
+
+
+def make_hostess(code: str, full_name: str) -> str:
+	if not frappe.db.exists("Transport Hostess", code):
+		frappe.get_doc(
+			{
+				"doctype": "Transport Hostess",
+				"hostess_code": code,
+				"full_name": full_name,
+				"telephone": "+237600000009",
+				"identification_type": "National ID (CNI)",
+				"identification_number": f"CNI-{code}",
+			}
+		).insert(ignore_permissions=True)
+	return code

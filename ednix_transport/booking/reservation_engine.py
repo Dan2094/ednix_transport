@@ -57,6 +57,26 @@ def get_or_create_erpnext_customer(customer_name: str, phone: str, email: str | 
 	return cust.name
 
 
+ID_TYPES = ("National ID (CNI)", "Passport", "Driver License", "Other")
+
+
+def validate_passenger_id(id_type, id_number, idx, full_name=None) -> tuple[str, str]:
+	"""Every traveller must give one identity document: its type and its number."""
+	id_type = (id_type or "").strip()
+	id_number = (id_number or "").strip()
+	who = f"#{idx} ({full_name})" if full_name else f"#{idx}"
+	if not id_type or not id_number:
+		frappe.throw(
+			_("Passenger {0}: an identity document is required (ID type and ID number).").format(who),
+			title=_("ID document required"),
+		)
+	if id_type not in ID_TYPES:
+		frappe.throw(_("Passenger {0}: unknown ID type {1}.").format(who, id_type))
+	if len(id_number) < 3 or len(id_number) > 60:
+		frappe.throw(_("Passenger {0}: enter a valid ID number.").format(who))
+	return id_type, id_number
+
+
 def _clean_passengers(passengers: list[dict], customer_phone: str) -> list[dict]:
 	if not passengers or not isinstance(passengers, list):
 		frappe.throw(_("At least one passenger is required."))
@@ -70,13 +90,16 @@ def _clean_passengers(passengers: list[dict], customer_phone: str) -> list[dict]
 			frappe.throw(_("Passenger #{0}: Full Name is required.").format(idx))
 		if not seat_number:
 			frappe.throw(_("Passenger #{0}: Seat Number is required.").format(idx))
+		id_type, id_number = validate_passenger_id(
+			pax.get("identification_type"), pax.get("identification_number"), idx, full_name
+		)
 		cleaned.append(
 			{
 				"full_name": full_name[:140],
 				"telephone": (pax.get("telephone") or customer_phone or "").strip(),
 				"email": (pax.get("email") or "").strip(),
-				"identification_type": pax.get("identification_type") or "",
-				"identification_number": (pax.get("identification_number") or "").strip(),
+				"identification_type": id_type,
+				"identification_number": id_number,
 				"special_assistance": pax.get("special_assistance") or "",
 				"seat_number": seat_number,
 			}

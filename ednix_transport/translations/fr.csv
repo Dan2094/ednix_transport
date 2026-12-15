@@ -63,9 +63,9 @@ Still need help?,Besoin d'aide ?
 Find an agency,Trouver une agence
 Intercity bus travel,Voyages en bus interurbains
 Where are you travelling today?,Où voyagez-vous aujourd'hui ?
-Pick your seat,Choisissez votre place
-Pay by Mobile Money,Payez par Mobile Money
-E-ticket with QR code,Billet électronique avec code QR
+Choose your Seat,Choisissez votre Place
+Pay,Payez
+Get your e-ticket with QR code,Obtenez votre Billet électronique avec code QR
 Popular routes,Trajets populaires
 "Departures in the next two weeks, updated live.","Départs des deux prochaines semaines, mis à jour en direct."
 {0} departures,{0} départs
@@ -168,7 +168,6 @@ Seats held for {0},Places bloquées pendant {0}
 Passenger {0},Passager {0}
 Phone (optional),Téléphone (facultatif)
 I am this passenger,Je suis ce passager
-Add an ID document (optional),Ajouter une pièce d'identité (facultatif)
 ID type,Type de pièce
 National ID (CNI),Carte nationale d'identité (CNI)
 Passport,Passeport
@@ -394,3 +393,95 @@ Price List {0} is not a selling price list.,La liste de prix {0} n'est pas une l
 Price List {0} is in {1}; choose one in the company's currency {2}.,"La liste de prix {0} est en {1} ; choisissez-en une dans la devise de la société, {2}."
 Set a Selling Price List in Transport Accounting Settings for company {0}.,Renseignez une liste de prix de vente dans Transport Accounting Settings pour la société {0}.
 Selling Price List,Liste de prix de vente
+Passenger {0}: an identity document is required (ID type and ID number).,Passager {0} : une pièce d'identité est obligatoire (type et numéro de pièce).
+ID document required,Pièce d'identité obligatoire
+Passenger {0}: unknown ID type {1}.,Passager {0} : type de pièce inconnu {1}.
+Passenger {0}: enter a valid ID number.,Passager {0} : saisissez un numéro de pièce valide.
+Identity document,Pièce d'identité
+Choose the ID type of every passenger.,Choisissez le type de pièce de chaque passager.
+Enter the ID number of every passenger.,Saisissez le numéro de pièce de chaque passager.
+{0} is a VIP class: choose the trip's Hostess.,{0} est une classe VIP : choisissez l'hôtesse du voyage.
+Hostess required,Hôtesse obligatoire
+Hostess {0} is not Active.,L'hôtesse {0} n'est pas active.
+Hostess,Hôtesse
+VIP Class,Classe VIP
+VIP Trip,Voyage VIP
+Transport Hostess,Hôtesse de transport
+This ticket has been cancelled.,Ce billet a été annulé.
+This ticket has expired.,Ce billet a expiré.
+Open return: no trip has been booked on this ticket yet.,Retour ouvert : aucun voyage n'a encore été réservé sur ce billet.
+Already used: the passenger boarded on {0}.,Déjà utilisé : le passager a embarqué le {0}.
+This ticket is not paid.,Ce billet n'est pas payé.
+The trip is {0}: this ticket can no longer be used.,Le voyage est {0} : ce billet ne peut plus être utilisé.
+The passenger can board.,Le passager peut embarquer.
+This QR code is not a valid ticket.,Ce code QR n'est pas un billet valide.
+Only transport staff can confirm boarding.,Seul le personnel de transport peut confirmer l'embarquement.
+Cannot board,Embarquement impossible
+Boarding confirmed by {0} from the QR verification page.,Embarquement confirmé par {0} depuis la page de vérification QR.
+Ticket verification,Vérification du billet
+Valid ticket,Billet valide
+Ticket already used,Billet déjà utilisé
+Invalid ticket,Billet non valide
+Not valid for boarding,Non valable pour l'embarquement
+Depart,Départ
+Arrive,Arrivée
+Valid until {0},Valable jusqu'au {0}
+"This ticket is for {0}, not today.","Ce billet est pour le {0}, pas pour aujourd'hui."
+Name,Nom
+Telephone,Téléphone
+Ticket number,Numéro du billet
+Class,Classe
+Price,Prix
+Issued,Émis
+Boarded,Embarqué
+Validated,Validé
+Trip,Voyage
+Bus,Bus
+Trip status,Statut du voyage
+Service,Service
+Confirm boarding,Confirmer l'embarquement
+Show this page or the QR code to the agent when boarding.,Présentez cette page ou le code QR à l'agent lors de l'embarquement.
+Boarding confirmed.,Embarquement confirmé.
+Unpaid,Non payé
+Partially Paid,Partiellement payé
+Open for Booking,Ouvert à la réservation
+Scheduled,Programmé
+Fully Booked,Complet
+Boarding,Embarquement
+Departed,Parti
+Delayed,Retardé
+Draft,Brouillon
+dd-mm-yyyy,jj-mm-aaaa
+Valid,Valable
+Arrival,Arrivée
+Booking {0},Réservation {0}
+Bus Ticket,Billet de bus
+NO.,N°
+{0} class,Classe {0}
+Type,Type
+1 Person / Seat {0},1 personne / Place {0}
+QR code once the return is booked,Code QR dès que le retour est réservé
+No QR code,Pas de code QR
+Show the QR code when boarding. Arrive 30 minutes before departure with your identity document.,Présentez le code QR à l'embarquement. Arrivez 30 minutes avant le départ avec votre pièce d'identité.
+Print Manifest,Imprimer le manifeste
+Driver,Chauffeur
+Assistant driver,Chauffeur adjoint
+Trip manifest,Manifeste du voyage
+From,De
+To,À
+Departure,Départ
+Estimated arrival,Arrivée prévue
+Crew,Équipage
+Role,Fonction
+Driving licence,Permis de conduire
+Licence expiry,Expiration du permis
+Missing,Manquant
+No hostess assigned to this VIP trip.,Aucune hôtesse affectée à ce voyage VIP.
+Leg,Trajet
+No passengers on this trip yet.,Aucun passager sur ce voyage pour l'instant.
+Boarded: {0} of {1}.,Embarqués : {0} sur {1}.
+{0} passenger(s) without an ID document: check their ID at boarding.,{0} passager(s) sans pièce d'identité : vérifiez leur pièce à l'embarquement.
+Driver's signature,Signature du chauffeur
+Hostess's signature,Signature de l'hôtesse
+Agency stamp and signature,Cachet et signature de l'agence
+Printed on {0} by {1}.,Imprimé le {0} par {1}.

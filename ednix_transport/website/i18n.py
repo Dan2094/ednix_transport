@@ -23,6 +23,10 @@ EXTRA = (
 	"Cancelled",
 	"Expired",
 	"Completed",
+	"National ID (CNI)",
+	"Passport",
+	"Driver License",
+	"Other",
 )
 
 

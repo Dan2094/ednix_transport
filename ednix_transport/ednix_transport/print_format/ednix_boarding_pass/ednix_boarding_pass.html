@@ -1,0 +1,88 @@
+{#- Boarding pass, same layout as the website ticket. Tables only: wkhtmltopdf (PDF) has no grid/flex. -#}
+{%- set p = ednix_ticket_pass(doc.name) -%}
+<style>
+	.bp { width: 100%; border-collapse: separate; border-spacing: 0; font-family: "Inter", Arial, sans-serif; color: #0f172a; border-radius: 18px; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.bp td { vertical-align: top; }
+	.bp small { display: block; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
+	.bp-stub { width: 27%; background: #0b6e4f; color: #fff; padding: 18px 16px; border-right: 2px dashed #fff; }
+	.bp-stub small { color: rgba(255, 255, 255, .8); }
+	.bp-price { font-size: 22px; font-weight: 800; margin: 2px 0 14px; }
+	.bp-big { font-size: 26px; font-weight: 800; line-height: 1.1; }
+	.bp-mid { font-size: 15px; font-weight: 800; padding-top: 6px; }
+	.bp-arr { font-size: 11px; font-weight: 600; line-height: 1.4; margin-top: 14px; }
+	.bp-head { background: #15171c; color: #fff; padding: 14px 18px; }
+	.bp-head h2 { margin: 0; font-size: 26px; font-weight: 800; color: #fff; }
+	.bp-head .no { font-size: 10px; opacity: .75; font-weight: 600; }
+	.bp-body { background: #eef6f2; padding: 16px 18px; }
+	.bp-body small { color: #0b6e4f; }
+	.bp-qr img { width: 112px; height: 112px; background: #fff; padding: 5px; }
+	.bp-noqr { width: 112px; height: 112px; border: 1.5px dashed #94a3b8; color: #64748b; font-size: 10px; text-align: center; display: table-cell; vertical-align: middle; }
+	.bp-class { font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #0b6e4f; margin-top: 6px; }
+	.bp-v { font-size: 13px; font-weight: 800; }
+	.bp-s { font-size: 11px; color: #334155; }
+	.bp-line { border-left: 2px solid #0b6e4f; padding-left: 10px; }
+	.bp-status { display: inline-block; padding: 2px 7px; border: 1.5px solid #15803d; color: #15803d; border-radius: 5px; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+	.bp-foot { font-family: "Inter", Arial, sans-serif; font-size: 10px; color: #64748b; padding-top: 8px; }
+</style>
+
+<table class="bp">
+	<tr>
+		<td class="bp-stub" rowspan="2">
+			<small>{{ _("Price") }}</small>
+			<div class="bp-price">{{ p.price }}</div>
+			<table style="width:100%"><tr>
+				<td><small>{{ _("Seat") }}</small><div class="bp-big">{{ p.seat | e }}</div></td>
+				<td><small>{{ _("Class") }}</small><div class="bp-mid">{{ p.travel_class | e }}</div></td>
+			</tr></table>
+			<div class="bp-arr">
+				<small>{{ _("Arrival") }}</small>
+				{% if p.arrival %}{{ p.arrival }}, {% endif %}{{ p.to_city | e }}<br>
+				{{ _("Booking {0}").format(p.booking) }}
+			</div>
+		</td>
+		<td class="bp-head">
+			<table style="width:100%"><tr>
+				<td>
+					<h2>{{ _("Bus Ticket") }}</h2>
+					<div class="no">{{ p.brand | e }} · {{ _("NO.") }} {{ p.name }}</div>
+				</td>
+				<td style="text-align:right; vertical-align:middle">
+					<small style="color:rgba(255,255,255,.75)">{{ _("Valid") }}</small>
+					<div style="font-weight:800; font-size:14px">{{ p.valid }}</div>
+				</td>
+			</tr></table>
+		</td>
+	</tr>
+	<tr>
+		<td class="bp-body">
+			<table style="width:100%"><tr>
+				<td class="bp-qr" style="width:130px">
+					{% if p.qr %}<img src="{{ p.qr }}" alt="QR">{% else %}<div class="bp-noqr">{{ _("No QR code") }}</div>{% endif %}
+					<div class="bp-class">{{ _("{0} class").format(p.travel_class) }}</div>
+					<div class="bp-s" style="font-size:9px">{{ _("Ticket") }} {{ p.name }}</div>
+				</td>
+				<td class="bp-line">
+					<small>{{ _("Depart") }}</small>
+					<div class="bp-v">{{ (p.from_terminal or p.from_city) | e }}</div>
+					<div class="bp-s">{{ p.from_city | e }}{% if p.departure %} · {{ p.departure }}{% endif %}</div>
+					<div style="height:18px"></div>
+					<small>{{ _("Arrive") }}</small>
+					<div class="bp-v">{{ (p.to_terminal or p.to_city) | e }}</div>
+					<div class="bp-s">{{ p.to_city | e }}{% if p.arrival %} · {{ p.arrival }}{% endif %}</div>
+				</td>
+				<td style="width:36%; padding-left:12px">
+					<small>{{ _("Name") }}</small>
+					<div class="bp-v" style="text-transform:uppercase">{{ p.passenger_name | e }}</div>
+					{% if p.id_number %}<div class="bp-s">{{ p.id_type }} · {{ p.id_number | e }}</div>{% endif %}
+					<div style="height:8px"></div>
+					<small>{{ _("Type") }}</small>
+					<div class="bp-s">{{ p.kind }}</div>
+					<div style="height:8px"></div>
+					<span class="bp-status">{{ p.status }}</span>
+					<div class="bp-v" style="margin-top:6px">{{ _("1 Person / Seat {0}").format(p.seat) }}</div>
+				</td>
+			</tr></table>
+		</td>
+	</tr>
+</table>
+<p class="bp-foot">{{ _("Show the QR code when boarding. Arrive 30 minutes before departure with your identity document.") }}</p>

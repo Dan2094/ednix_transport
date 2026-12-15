@@ -12,11 +12,11 @@
 		<div class="search-card">
 			{{ ui.search_form(cities, search_values, rt=round_trip) }}
 		</div>
-		<ul class="hero-points">
-			<li>{{ ui.icon("seat") }} {{ _("Pick your seat") }}</li>
-			<li>{{ ui.icon("phone-pay") }} {{ _("Pay by Mobile Money") }}</li>
-			<li>{{ ui.icon("qr") }} {{ _("E-ticket with QR code") }}</li>
-		</ul>
+		<ol class="hero-steps">
+			<li><span class="step-illus">{{ ui.illus("seat") }}</span><span class="step-text"><small>1</small>{{ _("Choose your Seat") }}</span></li>
+			<li><span class="step-illus">{{ ui.illus("pay") }}</span><span class="step-text"><small>2</small>{{ _("Pay") }}</span></li>
+			<li><span class="step-illus">{{ ui.illus("ticket") }}</span><span class="step-text"><small>3</small>{{ _("Get your e-ticket with QR code") }}</span></li>
+		</ol>
 	</div>
 </section>
 

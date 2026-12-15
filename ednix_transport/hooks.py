@@ -61,3 +61,11 @@ doc_events = {
 		"on_cancel": "ednix_transport.accounting.revenue_recognition.on_journal_entry_cancel",
 	},
 }
+
+# Helpers for the print formats "Ednix Boarding Pass" and "Ednix Trip Manifest".
+jinja = {
+	"methods": [
+		"ednix_transport.ticketing.printing.ednix_ticket_pass",
+		"ednix_transport.ticketing.printing.ednix_trip_manifest",
+	]
+}

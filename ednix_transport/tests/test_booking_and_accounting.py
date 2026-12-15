@@ -31,8 +31,20 @@ class TestBookingAndAccounting(TransportTestCase):
 			schedule=sched.name,
 			hold_token=hold_a["hold_token"],
 			passengers=[
-				{"full_name": "Alice Mbarga", "telephone": "+237690000001", "seat_number": "1A"},
-				{"full_name": "Paul Ndongo", "telephone": "+237690000002", "seat_number": "1b"},
+				{
+					"identification_type": "National ID (CNI)",
+					"identification_number": "CM1234567",
+					"full_name": "Alice Mbarga",
+					"telephone": "+237690000001",
+					"seat_number": "1A",
+				},
+				{
+					"identification_type": "National ID (CNI)",
+					"identification_number": "CM1234567",
+					"full_name": "Paul Ndongo",
+					"telephone": "+237690000002",
+					"seat_number": "1b",
+				},
 			],
 			customer_name="Alice Mbarga",
 			customer_phone="+237690000001",
@@ -100,7 +112,14 @@ class TestBookingAndAccounting(TransportTestCase):
 			create_booking_from_holds(
 				schedule=sched.name,
 				hold_token=hold["hold_token"],
-				passengers=[{"full_name": "Dup", "seat_number": "1C"}],
+				passengers=[
+					{
+						"identification_type": "National ID (CNI)",
+						"identification_number": "CM1234567",
+						"full_name": "Dup",
+						"seat_number": "1C",
+					}
+				],
 				customer_name="Dup",
 				customer_phone="+237690000009",
 			)

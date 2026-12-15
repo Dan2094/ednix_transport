@@ -12,6 +12,8 @@
   "license_category",
   "license_expiry",
   "telephone",
+  "identification_type",
+  "identification_number",
   "status"
  ],
  "fields": [
@@ -61,6 +63,17 @@
    "reqd": 1
   },
   {
+   "fieldname": "identification_type",
+   "label": "ID Type",
+   "fieldtype": "Select",
+   "options": "\nNational ID (CNI)\nPassport\nDriver License\nOther"
+  },
+  {
+   "fieldname": "identification_number",
+   "label": "ID Number",
+   "fieldtype": "Data"
+  },
+  {
    "fieldname": "status",
    "label": "Status",
    "fieldtype": "Select",
@@ -71,7 +84,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-15 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Driver",

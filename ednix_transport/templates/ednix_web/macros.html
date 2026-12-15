@@ -44,6 +44,30 @@
 </svg>
 {%- endmacro -%}
 
+{#- Larger two-tone illustrations for the booking steps under the search box. -#}
+{%- macro illus(name) -%}
+<svg class="illus" viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "seat" -%}
+<rect x="6" y="6" width="36" height="36" rx="10" fill="currentColor" fill-opacity=".14" stroke="none"/>
+<path d="M15 12h12a3 3 0 0 1 3 3v11H18a3 3 0 0 1-3-3z" fill="currentColor" fill-opacity=".35"/>
+<path d="M13 26h19a3 3 0 0 1 3 3v3H13zM16 32v5M31 32v5"/>
+<circle cx="36" cy="14" r="5" fill="#fff"/><path d="m33.8 14 1.6 1.6 3-3.2"/>
+{%- elif name == "pay" -%}
+<rect x="6" y="6" width="36" height="36" rx="10" fill="currentColor" fill-opacity=".14" stroke="none"/>
+<rect x="13" y="9" width="16" height="30" rx="3" fill="currentColor" fill-opacity=".3"/>
+<path d="M18 34h6M16 15h10v9H16z"/>
+<circle cx="33" cy="29" r="6" fill="#fff"/><path d="M33 26v6M31 27.5h3a1.2 1.2 0 0 1 0 2.4h-2a1.2 1.2 0 0 0 0 2.4h3"/>
+{%- elif name == "ticket" -%}
+<rect x="6" y="6" width="36" height="36" rx="10" fill="currentColor" fill-opacity=".14" stroke="none"/>
+<path d="M9 17a3 3 0 0 0 0 6v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6a3 3 0 0 0 0-6v-3a3 3 0 0 0-3-3H12a3 3 0 0 0-3 3z" fill="currentColor" fill-opacity=".3"/>
+<path d="M29 12v2M29 19v2M29 26v2M29 33v1" stroke-dasharray="0"/>
+<rect x="14" y="16" width="5" height="5" fill="currentColor" stroke-width="1.4"/><rect x="21" y="16" width="3" height="3" stroke-width="1.4"/>
+<rect x="14" y="23" width="3" height="3" stroke-width="1.4"/><rect x="19" y="23" width="5" height="5" fill="currentColor" stroke-width="1.4"/>
+<path d="M33 20v8" stroke-width="1.4"/>
+{%- endif -%}
+</svg>
+{%- endmacro -%}
+
 {#- One way / Round trip, chosen before the dates (search form and results page). -#}
 {%- macro trip_switch(round, rt, name="trip") -%}
 <div class="trip-switch{{ ' is-round' if round else '' }}" role="radiogroup" aria-label="{{ _('Trip type') }}" data-trip-switch>

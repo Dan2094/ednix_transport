@@ -211,6 +211,36 @@ Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and ra
   the documentation Orange gives you with your merchant account, and do a small real payment
   before opening sales.
 
+## Tickets, boarding and trip manifests
+
+* **Identity documents.** Every passenger must give one ID document (type and number) to book,
+  on the website, through the API and on new bookings in the desk. Drivers and hostesses have
+  ID fields too.
+* **Tickets** look like a boarding pass: price, seat and class on the coloured stub; the QR code,
+  departure and arrival, the passenger's name, the trip type and the ticket's status on the right.
+  The website shows them under My booking, and the desk prints them with the **Ednix Boarding
+  Pass** print format (the default for Transport Ticket).
+* **QR codes are links.** Scanning a ticket opens `/travel/verify?t=<ticket>&k=<secret>`. The page
+  shows whether the ticket is valid, already used, cancelled, unpaid, open (return not booked) or
+  fake, with the trip, the seat and the passenger. Only a hash of the secret is stored. Visitors
+  see the ID number masked (`•••••3445`). Staff signed in to the desk (Booking Agent, Ticketing
+  Officer, Transport Manager and above) see it in full and get a **Confirm boarding** button.
+  The ticket then shows as already used to anyone who scans it again.
+  The links use the site's address: set `host_name` in the site config (for example
+  `bench --site <site> set-config host_name https://booking.example.cm`) so they point at your
+  public domain. Tickets issued before this release keep their old code; the app still accepts
+  it, but scanning it with a phone camera shows text, not the page.
+* **VIP trips and hostesses.** Tick **VIP Class** on a Travel Class (classes named "VIP" are
+  ticked on update). Trips in that class show a **Hostess** field (from **Transport Hostess**,
+  under Fleet & Crew), which must be filled in. Other trips have no hostess.
+* **Trip manifest.** On a Transport Schedule, **Print Manifest** prints the crew (driver, assistant
+  and, on VIP trips, the hostess) with their ID and licence, and every passenger on the trip by
+  seat, with ID type and number, phone, ticket, leg and a boarded box. Return passengers booked
+  onto the trip are included. Missing IDs are shown in red. The print format is
+  **Ednix Trip Manifest**.
+* **Dates** read dd-mm-yyyy on the website, whatever the browser's language. The update also sets
+  the desk's date format (System Settings) to dd-mm-yyyy once; you can change it back there.
+
 ## Workspace
 
 Everything is under the **Ednix Transport** module in the sidebar (and on the apps screen):
@@ -359,7 +389,7 @@ The customer sees the tickets on My booking straight away.
 
 ### Test guide
 
-`docs/Ednix_Transport_Test_Guide.pdf` sets up a realistic test company and runs 13 test scripts with
+`docs/Ednix_Transport_Test_Guide.pdf` sets up a realistic test company and runs 14 test scripts with
 expected results, including round trips with dated and open returns. It covers every settings screen with values: accounts, the TVA template, terminals,
 agencies, seat maps, schedules, Mobile Money sandbox, website and WhatsApp.
 

@@ -18,6 +18,8 @@
   "travel_class",
   "driver",
   "assistant",
+  "is_vip",
+  "hostess",
   "timing_section",
   "departure_datetime",
   "estimated_arrival_datetime",
@@ -127,6 +129,23 @@
    "options": "Transport Driver"
   },
   {
+   "fieldname": "is_vip",
+   "label": "VIP Trip",
+   "fieldtype": "Check",
+   "read_only": 1,
+   "default": "0",
+   "description": "Set from the travel class (Travel Class: VIP Class)."
+  },
+  {
+   "fieldname": "hostess",
+   "label": "Hostess",
+   "fieldtype": "Link",
+   "options": "Transport Hostess",
+   "depends_on": "eval:doc.is_vip",
+   "mandatory_depends_on": "eval:doc.is_vip && !['Cancelled','Completed'].includes(doc.status)",
+   "description": "VIP trips only."
+  },
+  {
    "fieldname": "timing_section",
    "label": "Timing",
    "fieldtype": "Section Break"
@@ -229,7 +248,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-15 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Schedule",
@@ -296,5 +315,6 @@
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
- "track_changes": 1
+ "track_changes": 1,
+ "default_print_format": "Ednix Trip Manifest"
 }

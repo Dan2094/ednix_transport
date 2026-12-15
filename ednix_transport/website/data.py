@@ -1,7 +1,5 @@
 """Read-only queries behind the booking website. All guest-safe: no customer data."""
 
-import base64
-
 import frappe
 from frappe import _
 from frappe.query_builder.functions import Coalesce
@@ -421,18 +419,9 @@ def get_faq(lang: str) -> list[dict]:
 
 
 def _qr_data_uri(file_url: str | None) -> str | None:
-	if not file_url:
-		return None
-	name = frappe.db.get_value("File", {"file_url": file_url}, "name")
-	if not name:
-		return None
-	try:
-		content = frappe.get_doc("File", name).get_content()
-	except Exception:
-		return None
-	if isinstance(content, str):
-		content = content.encode()
-	return "data:image/png;base64," + base64.b64encode(content).decode()
+	from ednix_transport.ticketing.verification import qr_data_uri
+
+	return qr_data_uri(file_url)
 
 
 def get_booking_details(booking_name: str) -> dict:

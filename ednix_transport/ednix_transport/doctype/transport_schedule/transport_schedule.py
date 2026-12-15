@@ -6,12 +6,17 @@ from frappe.utils import flt, get_datetime, getdate
 CLOSED_STATUSES = ("Cancelled", "Completed")
 
 
+def is_vip_class(travel_class: str) -> bool:
+	return bool(frappe.db.get_value("Travel Class", travel_class, "is_vip"))
+
+
 class TransportSchedule(Document):
 	def validate(self):
 		self.populate_terminals_from_route()
 		self.validate_company_links()
 		self.validate_datetimes()
 		self.validate_bus_and_driver()
+		self.validate_hostess()
 		self.validate_fares()
 		self.validate_inventory_dependent_changes()
 
@@ -95,6 +100,23 @@ class TransportSchedule(Document):
 
 		if self.is_new():
 			self.total_capacity = bus.capacity
+
+	def validate_hostess(self):
+		"""VIP trips (travel class marked VIP) carry a hostess; other trips have none."""
+		self.is_vip = 1 if self.travel_class and is_vip_class(self.travel_class) else 0
+		if not self.is_vip:
+			self.hostess = None
+			return
+		if self.status in CLOSED_STATUSES:
+			return
+		if not self.hostess:
+			frappe.throw(
+				_("{0} is a VIP class: choose the trip's Hostess.").format(self.travel_class),
+				title=_("Hostess required"),
+			)
+		if frappe.db.get_value("Transport Hostess", self.hostess, "status") != "Active":
+			frappe.throw(_("Hostess {0} is not Active.").format(self.hostess))
+		self.check_overlap("hostess", self.hostess, _("Hostess"))
 
 	def check_overlap(self, fieldname, value, label):
 		conflicts = frappe.db.sql(

@@ -1,0 +1,99 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui with context -%}
+
+{% block head_extra %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
+
+{%- macro row(label, value, strong=False) -%}
+{%- if value %}<div class="vrow"><dt>{{ label }}</dt><dd{% if strong %} class="strong"{% endif %}>{{ value | e }}</dd></div>{% endif -%}
+{%- endmacro -%}
+
+{% block content %}
+{%- set ok = v.state == "valid" -%}
+{%- set tone = "ok" if ok else ("info" if v.state in ("boarded", "open") else "bad") -%}
+<section class="section verify-page">
+	<div class="container narrow">
+		<div class="verify-card verify-{{ tone }}" data-verify-state="{{ v.state }}">
+			<header class="verify-status">
+				<span class="verify-badge" aria-hidden="true">
+					{%- if ok -%}{{ ui.icon("check") }}{%- elif tone == "info" -%}{{ ui.icon("clock") }}{%- else -%}<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>{%- endif -%}
+				</span>
+				<div>
+					<p class="verify-kicker">{{ _("Ticket verification") }}</p>
+					<h1>
+						{%- if ok %}{{ _("Valid ticket") }}
+						{%- elif v.state == "boarded" %}{{ _("Ticket already used") }}
+						{%- elif v.state == "invalid" %}{{ _("Invalid ticket") }}
+						{%- else %}{{ _("Not valid for boarding") }}{% endif -%}
+					</h1>
+					<p class="verify-message">{{ v.message | e }}</p>
+				</div>
+			</header>
+
+			{%- if v.state != "invalid" %}
+			{%- set trip = v.trip -%}
+			<div class="verify-route">
+				{%- if trip %}
+				<div><small>{{ _("Depart") }}</small><strong>{{ trip.from_city | e }}</strong><span>{{ trip.from_terminal | e }}</span><b>{{ trip.departure_date }} · {{ trip.departure_time }}</b></div>
+				<span class="verify-line" aria-hidden="true">{{ ui.icon("bus") }}</span>
+				<div class="to"><small>{{ _("Arrive") }}</small><strong>{{ trip.to_city | e }}</strong><span>{{ trip.to_terminal | e }}</span><b>{{ trip.arrival_date }} · {{ trip.arrival_time }}</b></div>
+				{%- else %}
+				<div><small>{{ _("Depart") }}</small><strong>{{ (v.return_from_city or "") | e }}</strong><span>{{ _("Open return") }}</span></div>
+				<span class="verify-line" aria-hidden="true">{{ ui.icon("bus") }}</span>
+				<div class="to"><small>{{ _("Arrive") }}</small><strong>{{ (v.return_to_city or "") | e }}</strong>{% if v.valid_until %}<span>{{ _("Valid until {0}").format(v.valid_until) }}</span>{% endif %}</div>
+				{%- endif %}
+			</div>
+			{%- if trip and ok and not trip.is_today %}
+			<p class="notice notice-warn verify-date-warn">{{ ui.icon("calendar") }}<span>{{ _("This ticket is for {0}, not today.").format(trip.departure_date) }}</span></p>
+			{%- endif %}
+
+			<div class="verify-grid">
+				<section>
+					<h2>{{ _("Passenger") }}</h2>
+					<dl>
+						{{ row(_("Name"), v.passenger_name, True) }}
+						{{ row(_("ID type"), _(v.id_type) if v.id_type else "") }}
+						{{ row(_("ID number"), v.id_number, True) }}
+						{{ row(_("Telephone"), v.telephone) }}
+					</dl>
+				</section>
+				<section>
+					<h2>{{ _("Ticket") }}</h2>
+					<dl>
+						{{ row(_("Ticket number"), v.ticket, True) }}
+						{{ row(_("Booking"), v.booking) }}
+						{{ row(_("Trip type"), (_("Round trip") ~ " · " ~ (_("Return") if v.leg == "Return" else _("Outbound"))) if v.round_trip else _("One way")) }}
+						{{ row(_("Seat"), v.seat_number, True) }}
+						{{ row(_("Class"), v.travel_class) }}
+						{{ row(_("Price"), ui.money(v.total_amount, v.currency)) }}
+						{{ row(_("Payment"), _(v.payment_status) if v.payment_status else "") }}
+						{{ row(_("Issued"), v.issued_at) }}
+						{{ row(_("Boarded"), v.boarded_at) }}
+					</dl>
+				</section>
+				{%- if trip %}
+				<section>
+					<h2>{{ _("Trip") }}</h2>
+					<dl>
+						{{ row(_("Trip"), trip.schedule) }}
+						{{ row(_("Bus"), trip.bus, True) }}
+						{{ row(_("Trip status"), _(trip.status)) }}
+						{%- if trip.is_vip %}{{ row(_("Service"), "VIP") }}{% endif %}
+					</dl>
+				</section>
+				{%- endif %}
+			</div>
+
+			{%- if v.can_board %}
+			<div class="verify-actions">
+				<button type="button" class="btn btn-primary btn-board" data-board data-ticket="{{ v.ticket | e }}" data-key="{{ ticket_key | e }}">
+					{{ ui.icon("check") }} {{ _("Confirm boarding") }}
+				</button>
+			</div>
+			{%- elif not v.staff %}
+			<p class="verify-foot muted">{{ _("Show this page or the QR code to the agent when boarding.") }}</p>
+			{%- endif %}
+			{%- endif %}
+		</div>
+	</div>
+</section>
+{% endblock %}

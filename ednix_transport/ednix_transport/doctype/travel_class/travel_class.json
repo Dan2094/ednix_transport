@@ -7,6 +7,7 @@
  "field_order": [
   "class_name",
   "description",
+  "is_vip",
   "enabled"
  ],
  "fields": [
@@ -23,6 +24,13 @@
    "fieldtype": "Small Text"
   },
   {
+   "fieldname": "is_vip",
+   "label": "VIP Class",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Trips in this class are VIP trips: they show a Hostess field and need a hostess before they are saved."
+  },
+  {
    "fieldname": "enabled",
    "label": "Enabled",
    "fieldtype": "Check",
@@ -30,7 +38,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-15 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Travel Class",

@@ -8,11 +8,20 @@ from ednix_transport.booking.reservation_engine import (
 	create_booking_from_holds,
 )
 from ednix_transport.booking.seat_locking import create_seat_holds
-from ednix_transport.tests.utils import BRANCH, BUS, DRIVER, SEAT_CONFIG, TransportTestCase
+from ednix_transport.tests.utils import (
+	BRANCH,
+	BUS,
+	DRIVER,
+	HOSTESS,
+	SEAT_CONFIG,
+	TransportTestCase,
+	make_hostess,
+)
 
 RETURN_ROUTE = "EDX-DLA-YDE"
 BUS2 = "EDX-TEST-BUS2"
 DRIVER2 = "EDX-TEST-DRV2"
+HOSTESS2 = "EDX-TEST-HST2"
 POLICY = [(48, 90), (24, 75), (2, 50)]
 
 
@@ -43,6 +52,7 @@ class TestRoundTrips(TransportTestCase):
 					"seat_configuration": SEAT_CONFIG,
 				}
 			).insert(ignore_permissions=True)
+		make_hostess(HOSTESS2, "Awa Njoya")
 		if not frappe.db.exists("Transport Driver", DRIVER2):
 			frappe.get_doc(
 				{
@@ -93,6 +103,7 @@ class TestRoundTrips(TransportTestCase):
 		sched.bus = BUS2 if second_bus else BUS
 		sched.driver = DRIVER2 if second_bus else DRIVER
 		sched.travel_class = "VIP"
+		sched.hostess = HOSTESS2 if second_bus else HOSTESS
 		sched.departure_datetime = add_to_date(now_datetime(), hours=hours)
 		sched.estimated_arrival_datetime = add_to_date(sched.departure_datetime, hours=4)
 		sched.append(
@@ -120,7 +131,14 @@ class TestRoundTrips(TransportTestCase):
 		hold = create_seat_holds(outbound.name, list(seats), session_id="rt")
 		kwargs = {"journey_type": "Round Trip", "return_mode": "Open"}
 		passengers = [
-			{"full_name": f"Passenger {s}", "telephone": "+237690000002", "seat_number": s} for s in seats
+			{
+				"identification_type": "National ID (CNI)",
+				"identification_number": "CM1234567",
+				"full_name": f"Passenger {s}",
+				"telephone": "+237690000002",
+				"seat_number": s,
+			}
+			for s in seats
 		]
 		if ret:
 			rhold = create_seat_holds(ret.name, list(return_seats), session_id="rt")
@@ -365,7 +383,14 @@ class TestRoundTrips(TransportTestCase):
 			res = public.create_booking(
 				outbound.name,
 				hold["hold_token"],
-				[{"full_name": "Awa Bello", "seat_number": "1A"}],
+				[
+					{
+						"identification_type": "National ID (CNI)",
+						"identification_number": "CM1234567",
+						"full_name": "Awa Bello",
+						"seat_number": "1A",
+					}
+				],
 				"Awa Bello",
 				"+237677001122",
 				journey_type="Round Trip",

@@ -57,12 +57,26 @@
 			const d = fmt.parse(dt);
 			return d ? d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) : "";
 		},
+		/** Dates read dd-MM-yyyy everywhere; a weekday is put in front when asked for. */
+		dmy(dt) {
+			const d = fmt.parse(dt);
+			if (!d || isNaN(d)) return "";
+			const p = (n) => String(n).padStart(2, "0");
+			return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`;
+		},
+		dayMonth(dt) {
+			return fmt.dmy(dt).slice(0, 5);
+		},
 		date(dt, opts) {
 			const d = fmt.parse(dt);
-			return d ? d.toLocaleDateString(LOCALE, opts || { weekday: "long", day: "numeric", month: "long" }) : "";
+			if (!d) return "";
+			const weekday = opts ? opts.weekday : "long";
+			if (!weekday) return fmt.dmy(d);
+			const wd = d.toLocaleDateString(LOCALE, { weekday });
+			return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${fmt.dmy(d)}`;
 		},
 		dateTime(dt) {
-			return `${fmt.date(dt, { weekday: "short", day: "numeric", month: "short" })} · ${fmt.time(dt)}`;
+			return `${fmt.dmy(dt)} · ${fmt.time(dt)}`;
 		},
 		duration(min) {
 			min = Number(min) || 0;
@@ -258,8 +272,52 @@
 		});
 	}
 
+	/**
+	 * Browsers show <input type="date"> in their own locale (12/15/2026 on an English
+	 * Windows). The site shows dd-mm-yyyy instead: the native text is hidden and the
+	 * date is written over it, while the browser's own calendar picker is kept.
+	 */
+	function initDateFields(root = document) {
+		const proto = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+		$$('input[type="date"]:not(.dmy)', root).forEach((input) => {
+			const box = input.parentElement;
+			if (!box) return;
+			const text = document.createElement("span");
+			text.className = "dmy-text";
+			text.setAttribute("aria-hidden", "true");
+			box.classList.add("dmy-box");
+			box.appendChild(text);
+			input.classList.add("dmy");
+			const paint = () => {
+				const v = proto.get.call(input);
+				text.textContent = v ? fmt.dmy(`${v} 12:00:00`) : t("dd-mm-yyyy");
+				text.classList.toggle("empty", !v);
+			};
+			// Scripts set .value directly (date chips, swaps): repaint on those too.
+			Object.defineProperty(input, "value", {
+				configurable: true,
+				get: () => proto.get.call(input),
+				set: (v) => {
+					proto.set.call(input, v);
+					paint();
+				},
+			});
+			input.addEventListener("input", paint);
+			input.addEventListener("change", paint);
+			input.addEventListener("click", () => {
+				try {
+					if (input.showPicker) input.showPicker();
+				} catch (e) {
+					/* the browser's own picker still opens */
+				}
+			});
+			paint();
+		});
+	}
+
 	function initCommon() {
 		initMotion();
+		initDateFields();
 		const toggle = $(".nav-toggle");
 		const nav = $("#site-nav");
 		if (toggle && nav) {
@@ -415,7 +473,7 @@
 					const day = fmt.parse(`${d.date} 12:00:00`);
 					return `<button type="button" role="tab" class="date-pill ${d.trips ? "" : "none"}" data-date="${d.date}" aria-selected="${d.date === state.date}">
 						<span class="dow">${esc(day.toLocaleDateString(LOCALE, { weekday: "short" }))}</span>
-						<span class="day">${esc(day.toLocaleDateString(LOCALE, { day: "numeric", month: "short" }))}</span>
+						<span class="day">${esc(fmt.dayMonth(day))}</span>
 						<span class="price">${d.price_from != null ? esc(fmt.money(d.price_from, state.trips[0] && state.trips[0].currency)) : esc(t("No trips"))}</span>
 					</button>`;
 				})
@@ -725,39 +783,72 @@
 
 	// ------------------------------------------------------------------ tickets
 
-	const TICKET_STATUS = { Cancelled: "Cancelled", Expired: "Expired", Boarded: "Boarded", Validated: "Validated" };
+	// Shown on the ticket's status tag.
+	const TICKET_STATUS = { Issued: "Valid", Open: "Open return", Cancelled: "Cancelled", Expired: "Expired", Boarded: "Boarded", Validated: "Validated" };
+
+	/** One boarding-pass style ticket: a coloured stub, then a dark header and the trip. */
+	function ticketCard(d, tk) {
+		const trip = d.trip;
+		const round = !!d.round_trip;
+		const cancelled = tk.ticket_status === "Cancelled" || tk.ticket_status === "Expired";
+		const open = tk.ticket_status === "Open";
+		const tr = tk.trip || (tk.leg === "Return" ? null : trip);
+		const fromCity = tr ? tr.from_city : (d.round_trip || {}).from_city || "";
+		const toCity = tr ? tr.to_city : (d.round_trip || {}).to_city || "";
+		const kind = round ? `${t("Round trip")} · ${tk.leg === "Return" ? t("Return") : t("Outbound")}` : t("One way");
+		const valid = tr ? fmt.dmy(tr.departure_datetime) : tk.valid_until ? fmt.dmy(`${tk.valid_until} 12:00:00`) : "";
+		const status = t(TICKET_STATUS[tk.ticket_status] || tk.ticket_status);
+		const qr = tk.qr
+			? `<img class="bt-qr-img" src="${tk.qr}" alt="${esc(t("QR code for ticket {0}", tk.name))}">`
+			: `<div class="bt-qr-none">${ICONS.clock || ""}<span>${esc(open ? t("QR code once the return is booked") : t("No QR code"))}</span></div>`;
+		return `<article class="ticket bticket ${cancelled ? "cancelled" : ""} ${open ? "ticket-open" : ""}">
+			<aside class="bt-stub">
+				<div class="bt-price"><small>${esc(t("Price"))}</small><strong>${esc(fmt.money(tk.total_amount, d.currency))}</strong></div>
+				<span class="bt-dir" aria-hidden="true">${tk.leg === "Return" ? "↩" : "↘"}</span>
+				<div class="bt-pair">
+					<div><small>${esc(t("Seat"))}</small><strong>${esc(tk.seat_number || "—")}</strong></div>
+					<div><small>${esc(t("Class"))}</small><strong>${esc(tk.travel_class || "—")}</strong></div>
+				</div>
+				<div class="bt-arrival">
+					<small>${esc(t("Arrival"))}</small>
+					<span>${tr ? `${esc(fmt.time(tr.estimated_arrival_datetime))}, ${esc(tr.to_city)}` : esc(toCity)}</span>
+					<span>${esc(t("Booking {0}", d.booking_reference))}</span>
+				</div>
+			</aside>
+			<div class="bt-main">
+				<header class="bt-head">
+					<div>
+						<h3>${esc(t("Bus Ticket"))}</h3>
+						<small>${esc(t("NO."))} ${esc(tk.name)}</small>
+					</div>
+					<div class="bt-valid"><small>${esc(open ? t("Valid until") : t("Valid"))}</small><strong>${esc(valid)}</strong></div>
+				</header>
+				<div class="bt-body">
+					<div class="bt-qr">
+						${qr}
+						<span class="bt-class">${esc(t("{0} class", tk.travel_class || ""))}</span>
+						<small>${esc(t("Ticket"))} ${esc(tk.name)}</small>
+					</div>
+					<div class="bt-route">
+						<div><small>${esc(t("Depart"))}</small><strong>${esc(tr ? tr.from_terminal : fromCity)}</strong><span>${tr ? `${esc(tr.from_city)} · ${esc(fmt.time(tr.departure_datetime))}` : esc(t("Open return · date not chosen yet"))}</span></div>
+						<span class="bt-line" aria-hidden="true"></span>
+						<div><small>${esc(t("Arrive"))}</small><strong>${esc(tr ? tr.to_terminal : toCity)}</strong><span>${tr ? `${esc(tr.to_city)} · ${esc(fmt.time(tr.estimated_arrival_datetime))}` : ""}</span></div>
+					</div>
+					<div class="bt-pax">
+						<div><small>${esc(t("Name"))}</small><strong>${esc(tk.passenger_name)}</strong></div>
+						<div><small>${esc(t("Type"))}</small><span>${esc(kind)}</span></div>
+						<span class="bt-status bt-status-${esc(String(tk.ticket_status).toLowerCase())}">${esc(status)}</span>
+						<strong class="bt-seat">${esc(t("1 Person / Seat {0}", tk.seat_number || "—"))}</strong>
+					</div>
+				</div>
+				${open ? `<p class="ticket-note">${esc(t("Choose your return trip online or at an agency, at least {0} h before departure. Your QR code appears once it is booked.", RT.cutoff_hours ?? 12))}</p>` : ""}
+			</div>
+		</article>`;
+	}
 
 	function ticketsHTML(d, { headline = true } = {}) {
 		const trip = d.trip;
-		const round = !!d.round_trip;
-		const tickets = (d.tickets || [])
-			.map((tk) => {
-				const cancelled = tk.ticket_status === "Cancelled" || tk.ticket_status === "Expired";
-				const open = tk.ticket_status === "Open";
-				const tr = tk.trip || (tk.leg === "Return" ? null : trip);
-				const legTag = round ? `<span class="leg-tag ${tk.leg === "Return" ? "leg-return" : ""}">${esc(tk.leg === "Return" ? t("Return") : t("Outbound"))}</span>` : "";
-				const top = tr
-					? `<div class="route">${legTag}${esc(tr.from_city)} ${ICONS.arrow} ${esc(tr.to_city)}</div>
-						<small>${esc(fmt.dateTime(tr.departure_datetime))} · ${esc(tr.from_terminal)}</small>`
-					: `<div class="route">${legTag}${esc(d.round_trip ? d.round_trip.from_city : "")} ${ICONS.arrow} ${esc(d.round_trip ? d.round_trip.to_city : "")}</div>
-						<small>${esc(open ? t("Open return · date not chosen yet") : t("Return"))}</small>`;
-				const status = TICKET_STATUS[tk.ticket_status];
-				return `<article class="ticket ${cancelled ? "cancelled" : ""} ${open ? "ticket-open" : ""}">
-					<div class="ticket-top">${top}</div>
-					<div class="ticket-body">
-						<dl>
-							<dt>${esc(t("Passenger"))}</dt><dd>${esc(tk.passenger_name)}</dd>
-							${tk.seat_number ? `<dt>${esc(t("Seat"))}</dt><dd>${esc(tk.seat_number)}</dd>` : ""}
-							${open && tk.valid_until ? `<dt>${esc(t("Valid until"))}</dt><dd>${esc(fmt.date(`${tk.valid_until} 12:00:00`, { day: "numeric", month: "long", year: "numeric" }))}</dd>` : ""}
-							<dt>${esc(t("Ticket"))}</dt><dd>${esc(tk.name)}</dd>
-							${status ? `<dt>${esc(t("Status"))}</dt><dd>${esc(t(status))}</dd>` : ""}
-						</dl>
-						${tk.qr ? `<img class="ticket-qr" src="${tk.qr}" alt="${esc(t("QR code for ticket {0}", tk.name))}">` : ""}
-					</div>
-					${open ? `<p class="ticket-note">${esc(t("Choose your return trip online or at an agency, at least {0} h before departure. Your QR code appears once it is booked.", RT.cutoff_hours ?? 12))}</p>` : ""}
-				</article>`;
-			})
-			.join("");
+		const tickets = (d.tickets || []).map((tk) => ticketCard(d, tk)).join("");
 		return `
 			${headline ? `<div class="success-head"><div class="success-check">${ICONS.check}</div><h2>${esc(t("You're booked!"))}</h2><p class="muted">${esc(t("Show the QR code when boarding. Arrive 30 minutes before departure."))}</p></div>` : ""}
 			<div class="ticket-grid">${tickets}</div>
@@ -1051,7 +1142,7 @@
 				const s = state.retSearch;
 				const strip = s ? s.days.map((d) => `<button type="button" role="tab" class="date-pill ${d.trips ? "" : "none"}" data-ret-date="${d.date}" aria-selected="${d.date === s.date}">
 						<span class="dow">${esc(fmt.parse(`${d.date} 12:00:00`).toLocaleDateString(LOCALE, { weekday: "short" }))}</span>
-						<span class="day">${esc(fmt.parse(`${d.date} 12:00:00`).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }))}</span>
+						<span class="day">${esc(fmt.dayMonth(fmt.parse(`${d.date} 12:00:00`)))}</span>
 						<span class="price">${d.price_from != null ? esc(fmt.money(d.price_from, trip.currency)) : esc(t("No trips"))}</span>
 					</button>`).join("") : "";
 				const list = !s
@@ -1244,19 +1335,17 @@
 								<input name="telephone" type="tel" inputmode="tel" value="${esc((prev[s] || {}).telephone || "")}"></label>
 						</div>
 						${i === 0 ? `<label class="checkbox"><input type="checkbox" data-same-as-contact> ${esc(t("I am this passenger"))}</label>` : ""}
-						<details class="small"><summary>${esc(t("Add an ID document (optional)"))}</summary>
+						<div class="id-block">
+							<p class="id-title">${esc(t("Identity document"))} *</p>
 							<div class="form-grid">
-								<label class="form-field"><span>${esc(t("ID type"))}</span>
-									<select name="identification_type">
+								<label class="form-field"><span>${esc(t("ID type"))} *</span>
+									<select name="identification_type" required>
 										<option value=""></option>
-										<option value="National ID (CNI)">${esc(t("National ID (CNI)"))}</option>
-										<option value="Passport">${esc(t("Passport"))}</option>
-										<option value="Driver License">${esc(t("Driver License"))}</option>
-										<option value="Other">${esc(t("Other"))}</option>
+										${["National ID (CNI)", "Passport", "Driver License", "Other"].map((v) => `<option value="${esc(v)}" ${(prev[s] || {}).identification_type === v ? "selected" : ""}>${esc(t(v))}</option>`).join("")}
 									</select></label>
-								<label class="form-field"><span>${esc(t("ID number"))}</span><input name="identification_number" maxlength="60"></label>
+								<label class="form-field"><span>${esc(t("ID number"))} *</span><input name="identification_number" required minlength="3" maxlength="60" autocomplete="off" value="${esc((prev[s] || {}).identification_number || "")}"></label>
 							</div>
-						</details>
+						</div>
 					</fieldset>`
 				)
 				.join("");
@@ -1310,16 +1399,20 @@
 				if (!full.value.trim()) return invalid(full, t("Enter the name of every passenger."));
 				const tel = $('[name="telephone"]', box);
 				if (tel.value && !normalizePhone(tel.value)) return invalid(tel, t("Enter a valid Cameroon mobile number."));
+				const idType = $('[name="identification_type"]', box);
+				const idNo = $('[name="identification_number"]', box);
+				if (!idType.value) return invalid(idType, t("Choose the ID type of every passenger."));
+				if (idNo.value.trim().length < 3) return invalid(idNo, t("Enter the ID number of every passenger."));
 				const pax = {
 					seat_number: box.dataset.pax,
 					return_seat_number: box.dataset.retSeat || undefined,
 					full_name: full.value.trim(),
 					telephone: tel.value ? normalizePhone(tel.value) : normalized,
-					identification_type: $('[name="identification_type"]', box).value,
-					identification_number: $('[name="identification_number"]', box).value.trim(),
+					identification_type: idType.value,
+					identification_number: idNo.value.trim(),
 				};
 				passengers.push(pax);
-				remembered[box.dataset.pax] = { full_name: pax.full_name, telephone: tel.value };
+				remembered[box.dataset.pax] = { full_name: pax.full_name, telephone: tel.value, identification_type: pax.identification_type, identification_number: pax.identification_number };
 			}
 			state.contact = { customer_name: name.value.trim(), customer_phone: phone.value, customer_email: email.value.trim(), passengers: remembered };
 			save();
@@ -1601,7 +1694,7 @@
 				}
 				const strip = s.days.map((x) => `<button type="button" role="tab" class="date-pill ${x.trips ? "" : "none"}" data-ret-date="${x.date}" aria-selected="${x.date === s.date}">
 					<span class="dow">${esc(fmt.parse(`${x.date} 12:00:00`).toLocaleDateString(LOCALE, { weekday: "short" }))}</span>
-					<span class="day">${esc(fmt.parse(`${x.date} 12:00:00`).toLocaleDateString(LOCALE, { day: "numeric", month: "short" }))}</span>
+					<span class="day">${esc(fmt.dayMonth(fmt.parse(`${x.date} 12:00:00`)))}</span>
 					<span class="price">${esc(x.trips ? t("{0} trips", x.trips) : t("No trips"))}</span></button>`).join("");
 				const list = s.trips.length
 					? s.trips.map((tr) => `<button type="button" class="return-trip ${st.trip && st.trip.name === tr.name ? "active" : ""}" data-ret-trip="${esc(tr.name)}">
@@ -1862,6 +1955,24 @@
 		render();
 	}
 
+	// ------------------------------------------------------------------ ticket verification (QR scan)
+
+	function initVerify() {
+		const btn = $("[data-board]");
+		if (!btn) return;
+		btn.addEventListener("click", async () => {
+			setLoading(btn, true);
+			try {
+				await api("ednix_transport.api.verification.confirm_boarding", { ticket: btn.dataset.ticket, key: btn.dataset.key }, { post: true });
+				toast(t("Boarding confirmed."), "success");
+				setTimeout(() => location.reload(), 700);
+			} catch (e) {
+				setLoading(btn, false);
+				toast(e.message, "error", 7000);
+			}
+		});
+	}
+
 	// ------------------------------------------------------------------ boot
 
 	document.addEventListener("DOMContentLoaded", () => {
@@ -1872,6 +1983,7 @@
 			else if (page === "book") initBook();
 			else if (page === "my-booking") initManage();
 			else if (page === "agencies") initAgencies();
+			else if (page === "verify") initVerify();
 		} catch (e) {
 			console.error(e); // eslint-disable-line no-console
 			toast(t("Something went wrong. Please reload the page."), "error");

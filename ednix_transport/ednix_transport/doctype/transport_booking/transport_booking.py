@@ -17,6 +17,14 @@ class TransportBooking(Document):
 				)
 			)
 
+		if self.is_new():
+			from ednix_transport.booking.reservation_engine import validate_passenger_id
+
+			for pax in self.passengers:
+				pax.identification_type, pax.identification_number = validate_passenger_id(
+					pax.identification_type, pax.identification_number, pax.passenger_number, pax.full_name
+				)
+
 		passenger_numbers = {p.passenger_number for p in self.passengers}
 		seat_passenger_numbers = {s.passenger_number for s in self.seats}
 		if len(passenger_numbers) != len(self.passengers) or passenger_numbers != seat_passenger_numbers:

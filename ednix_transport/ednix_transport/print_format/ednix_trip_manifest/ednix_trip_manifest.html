@@ -1,0 +1,107 @@
+{#- Trip manifest: crew and passengers of one trip with their identity documents. -#}
+{%- set m = ednix_trip_manifest(doc.name) -%}
+<style>
+	.mf { font-family: "Inter", Arial, sans-serif; color: #0f172a; font-size: 11px; }
+	.mf h1 { font-size: 20px; margin: 0; }
+	.mf h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #0b6e4f; margin: 16px 0 6px; }
+	.mf-head { width: 100%; border-collapse: collapse; background: #15171c; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.mf-head td { padding: 12px 14px; vertical-align: middle; }
+	.mf-head small { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .06em; opacity: .75; }
+	.mf-trip { width: 100%; border-collapse: collapse; margin-top: 8px; }
+	.mf-trip td { padding: 6px 8px; border: 1px solid #cbd5e1; }
+	.mf-trip small { display: block; font-size: 8.5px; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
+	.mf-trip b { font-size: 12px; }
+	.mf-table { width: 100%; border-collapse: collapse; }
+	.mf-table th { background: #eef6f2; color: #0b6e4f; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .05em; padding: 6px; border: 1px solid #cbd5e1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.mf-table td { padding: 5px 6px; border: 1px solid #cbd5e1; }
+	.mf-table tr { page-break-inside: avoid; }
+	.mf-missing { color: #b42318; font-weight: 700; }
+	.mf-box { display: inline-block; width: 12px; height: 12px; border: 1.5px solid #0f172a; text-align: center; line-height: 11px; font-weight: 800; }
+	.mf-sign { width: 100%; border-collapse: collapse; margin-top: 26px; }
+	.mf-sign td { width: 33%; padding: 0 10px; vertical-align: bottom; }
+	.mf-sign div { border-top: 1px solid #0f172a; padding-top: 4px; font-size: 10px; color: #334155; }
+	.mf-foot { margin-top: 12px; font-size: 9px; color: #64748b; }
+</style>
+
+<div class="mf">
+	<table class="mf-head"><tr>
+		<td>
+			<small>{{ m.brand | e }}</small>
+			<h1 style="color:#fff">{{ _("Trip manifest") }}</h1>
+		</td>
+		<td style="text-align:right">
+			<small>{{ _("Trip") }}</small>
+			<b style="font-size:14px">{{ m.schedule }}</b>{% if m.is_vip %} · <b>VIP</b>{% endif %}
+		</td>
+	</tr></table>
+
+	<table class="mf-trip"><tr>
+		<td><small>{{ _("From") }}</small><b>{{ m.from_city | e }}</b><br>{{ m.from_terminal | e }}</td>
+		<td><small>{{ _("To") }}</small><b>{{ m.to_city | e }}</b><br>{{ m.to_terminal | e }}</td>
+		<td><small>{{ _("Departure") }}</small><b>{{ m.departure }}</b></td>
+		<td><small>{{ _("Estimated arrival") }}</small><b>{{ m.arrival }}</b></td>
+		<td><small>{{ _("Bus") }}</small><b>{{ m.bus | e }}</b><br>{{ m.bus_type | e }}</td>
+		<td><small>{{ _("Class") }}</small><b>{{ m.travel_class | e }}</b></td>
+		<td><small>{{ _("Passengers") }}</small><b>{{ m.passengers | length }} / {{ m.capacity }}</b></td>
+	</tr></table>
+
+	<h2>{{ _("Crew") }}</h2>
+	<table class="mf-table">
+		<thead><tr>
+			<th>{{ _("Role") }}</th><th>{{ _("Full name") }}</th><th>{{ _("ID type") }}</th><th>{{ _("ID number") }}</th>
+			<th>{{ _("Driving licence") }}</th><th>{{ _("Licence expiry") }}</th><th>{{ _("Telephone") }}</th>
+		</tr></thead>
+		<tbody>
+			{%- for c in m.crew %}
+			<tr>
+				<td><b>{{ c.role }}</b></td>
+				<td>{{ c.full_name | e }}</td>
+				<td>{{ c.id_type }}</td>
+				<td>{% if c.id_number %}{{ c.id_number | e }}{% else %}<span class="mf-missing">{{ _("Missing") }}</span>{% endif %}</td>
+				<td>{{ c.license | e }}</td>
+				<td>{{ c.license_expiry }}</td>
+				<td>{{ c.telephone | e }}</td>
+			</tr>
+			{%- endfor %}
+			{%- if m.is_vip and not (m.crew | selectattr("role", "equalto", _("Hostess")) | list) %}
+			<tr><td><b>{{ _("Hostess") }}</b></td><td colspan="6" class="mf-missing">{{ _("No hostess assigned to this VIP trip.") }}</td></tr>
+			{%- endif %}
+		</tbody>
+	</table>
+
+	<h2>{{ _("Passengers") }} ({{ m.passengers | length }})</h2>
+	<table class="mf-table">
+		<thead><tr>
+			<th>#</th><th>{{ _("Seat") }}</th><th>{{ _("Full name") }}</th><th>{{ _("ID type") }}</th><th>{{ _("ID number") }}</th>
+			<th>{{ _("Telephone") }}</th><th>{{ _("Ticket") }}</th><th>{{ _("Leg") }}</th><th>{{ _("Boarded") }}</th>
+		</tr></thead>
+		<tbody>
+			{%- for p in m.passengers %}
+			<tr>
+				<td>{{ p.no }}</td>
+				<td><b>{{ p.seat | e }}</b></td>
+				<td>{{ p.name | e }}</td>
+				<td>{{ p.id_type }}</td>
+				<td>{% if p.id_number %}{{ p.id_number | e }}{% else %}<span class="mf-missing">{{ _("Missing") }}</span>{% endif %}</td>
+				<td>{{ p.telephone | e }}</td>
+				<td>{{ p.ticket }}</td>
+				<td>{{ p.leg }}</td>
+				<td style="text-align:center"><span class="mf-box">{{ "✓" if p.boarded else "" }}</span></td>
+			</tr>
+			{%- else %}
+			<tr><td colspan="9" style="text-align:center; color:#64748b">{{ _("No passengers on this trip yet.") }}</td></tr>
+			{%- endfor %}
+		</tbody>
+	</table>
+	<p class="mf-foot">
+		{{ _("Boarded: {0} of {1}.").format(m.boarded, m.passengers | length) }}
+		{%- if m.missing_id %} <span class="mf-missing">{{ _("{0} passenger(s) without an ID document: check their ID at boarding.").format(m.missing_id) }}</span>{% endif %}
+	</p>
+
+	<table class="mf-sign"><tr>
+		<td><div>{{ _("Driver's signature") }}</div></td>
+		{%- if m.is_vip %}<td><div>{{ _("Hostess's signature") }}</div></td>{% endif %}
+		<td><div>{{ _("Agency stamp and signature") }}</div></td>
+	</tr></table>
+	<p class="mf-foot">{{ _("Printed on {0} by {1}.").format(m.printed_at, m.printed_by | e) }}</p>
+</div>

@@ -23,11 +23,25 @@ def generate_qr_image_bytes(payload: str) -> bytes:
 
 
 def build_qr_payload(ticket_name: str, raw_token: str) -> str:
-	return f"{QR_PREFIX}:{ticket_name}:{raw_token}"
+	"""The QR code is a link: scanning it opens the ticket's verification page."""
+	from ednix_transport.ticketing.verification import verify_url
+
+	return verify_url(ticket_name, raw_token)
 
 
 def parse_qr_payload(payload: str) -> tuple[str, str]:
-	parts = (payload or "").strip().split(":")
+	"""(ticket, secret) from a scanned code: the verification link, or the older
+	``EDNIX-TKT:<ticket>:<secret>`` text printed on tickets issued before it."""
+	from urllib.parse import parse_qs, urlsplit
+
+	payload = (payload or "").strip()
+	if payload.startswith(("http://", "https://")):
+		query = parse_qs(urlsplit(payload).query)
+		ticket, token = (query.get("t") or [""])[0], (query.get("k") or [""])[0]
+		if ticket and token:
+			return ticket, token
+		frappe.throw(_("Invalid ticket QR code."))
+	parts = payload.split(":")
 	if len(parts) != 3 or parts[0] != QR_PREFIX:
 		frappe.throw(_("Invalid ticket QR code."))
 	return parts[1], parts[2]

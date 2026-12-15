@@ -191,7 +191,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Fleet & Crew",
-   "link_count": 4,
+   "link_count": 5,
    "onboard": 0,
    "type": "Card Break"
   },
@@ -234,6 +234,17 @@
    "label": "Transport Driver",
    "link_count": 0,
    "link_to": "Transport Driver",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link",
+   "dependencies": ""
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Transport Hostess",
+   "link_count": 0,
+   "link_to": "Transport Hostess",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link",
@@ -355,7 +366,7 @@
    "dependencies": ""
   }
  ],
- "modified": "2026-12-14 16:25:59.216724",
+ "modified": "2026-12-15 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Ednix Transport",
