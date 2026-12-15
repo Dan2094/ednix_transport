@@ -3,7 +3,7 @@ from frappe import _
 from frappe.utils import cint
 
 from ednix_transport.booking.seat_locking import TripUnavailableError
-from ednix_transport.website import data
+from ednix_transport.website import data, terms
 from ednix_transport.website.context import build_context, return_params, safe_json
 
 
@@ -21,6 +21,8 @@ def get_context(context):
 	context.policy = policy
 	trip_type, ret = return_params(frappe.form_dict, trip["date"])
 	context.round_trip_selected = trip_type == "round"
+	context.policies = terms.booking_policies()
+	context.terms_required = terms.terms_required()
 	context.booking_json = safe_json(
 		{
 			"trip": trip,

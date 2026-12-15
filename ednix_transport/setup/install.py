@@ -153,6 +153,7 @@ def after_install():
 	setup_cancellation_defaults()
 	setup_website_defaults()
 	setup_round_trip_defaults()
+	setup_terms_defaults()
 	setup_ticket_price_lists()
 	frappe.db.commit()
 
@@ -165,6 +166,7 @@ def after_migrate():
 	setup_cancellation_defaults()
 	setup_website_defaults()
 	setup_round_trip_defaults()
+	setup_terms_defaults()
 	setup_ticket_price_lists()
 	sync_workspace()
 
@@ -217,6 +219,15 @@ def setup_website_defaults():
 		return
 	for field, value in WEBSITE_DEFAULTS.items():
 		frappe.db.set_single_value("Transport Settings", field, value)
+
+
+def setup_terms_defaults():
+	"""Checkout asks for the terms to be accepted unless an administrator turned it off."""
+	stored = frappe.db.sql(
+		"SELECT 1 FROM `tabSingles` WHERE doctype = 'Transport Settings' AND field = 'require_terms_acceptance'"
+	)
+	if not stored:
+		frappe.db.set_single_value("Transport Settings", "require_terms_acceptance", 1)
 
 
 ROUND_TRIP_DEFAULTS = {

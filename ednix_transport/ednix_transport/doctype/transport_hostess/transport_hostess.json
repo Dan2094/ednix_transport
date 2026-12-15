@@ -46,7 +46,7 @@
    "fieldname": "identification_type",
    "label": "ID Type",
    "fieldtype": "Select",
-   "options": "National ID (CNI)\nPassport\nDriver License\nOther",
+   "options": "National ID (CNI)\nCNI Receipt (Récépissé)\nPassport\nResidence Permit\nDriver License\nBirth Certificate (under 18)\nOther",
    "default": "National ID (CNI)",
    "reqd": 1
   },
@@ -67,7 +67,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-15 10:00:00.000000",
+ "modified": "2026-12-15 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Hostess",

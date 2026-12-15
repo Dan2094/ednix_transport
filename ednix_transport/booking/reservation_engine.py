@@ -6,6 +6,7 @@ from ednix_transport.accounting.payment_entry import create_and_submit_payment_e
 from ednix_transport.accounting.sales_invoice import create_and_submit_booking_invoices
 from ednix_transport.booking import round_trip
 from ednix_transport.booking.fare_engine import calculate_seat_pricing, get_currency_precision
+from ednix_transport.booking.id_documents import ID_TYPES, validate_id_document  # noqa: F401
 from ednix_transport.booking.seat_locking import (
 	SeatUnavailableError,
 	assert_schedule_bookable,
@@ -57,24 +58,11 @@ def get_or_create_erpnext_customer(customer_name: str, phone: str, email: str | 
 	return cust.name
 
 
-ID_TYPES = ("National ID (CNI)", "Passport", "Driver License", "Other")
-
-
 def validate_passenger_id(id_type, id_number, idx, full_name=None) -> tuple[str, str]:
-	"""Every traveller must give one identity document: its type and its number."""
-	id_type = (id_type or "").strip()
-	id_number = (id_number or "").strip()
-	who = f"#{idx} ({full_name})" if full_name else f"#{idx}"
-	if not id_type or not id_number:
-		frappe.throw(
-			_("Passenger {0}: an identity document is required (ID type and ID number).").format(who),
-			title=_("ID document required"),
-		)
-	if id_type not in ID_TYPES:
-		frappe.throw(_("Passenger {0}: unknown ID type {1}.").format(who, id_type))
-	if len(id_number) < 3 or len(id_number) > 60:
-		frappe.throw(_("Passenger {0}: enter a valid ID number.").format(who))
-	return id_type, id_number
+	"""Every traveller must give one identity document, whose number must follow the format of
+	its type (see booking.id_documents)."""
+	who = _("Passenger {0}").format(f"#{idx} ({full_name})" if full_name else f"#{idx}")
+	return validate_id_document(id_type, id_number, who)
 
 
 def _clean_passengers(passengers: list[dict], customer_phone: str) -> list[dict]:

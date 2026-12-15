@@ -38,6 +38,13 @@
   "website_phone",
   "website_whatsapp",
   "website_email",
+  "terms_section",
+  "require_terms_acceptance",
+  "booking_policies",
+  "column_break_terms",
+  "terms_and_conditions",
+  "id_formats_section",
+  "id_number_formats",
   "website_faq_section",
   "website_faq"
  ],
@@ -251,6 +258,48 @@
    "options": "Email"
   },
   {
+   "fieldname": "terms_section",
+   "label": "Terms and Booking Policies",
+   "fieldtype": "Section Break",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "require_terms_acceptance",
+   "label": "Require Acceptance of the Terms at Checkout",
+   "fieldtype": "Check",
+   "default": "1",
+   "description": "Website bookings cannot be made until the customer ticks the agreement box."
+  },
+  {
+   "fieldname": "booking_policies",
+   "label": "Key Booking Policies",
+   "fieldtype": "Small Text",
+   "description": "One policy per line, shown above the agreement box at checkout. Leave empty for the built-in policies (in French and English, using your company name and settings)."
+  },
+  {
+   "fieldname": "column_break_terms",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "terms_and_conditions",
+   "label": "Terms and Conditions",
+   "fieldtype": "Text Editor",
+   "description": "Shown at /travel/terms. Leave empty for the built-in terms. Have your own legal text reviewed before you publish it."
+  },
+  {
+   "fieldname": "id_formats_section",
+   "label": "ID Number Formats",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "description": "Travellers' ID numbers are checked against the format of their document type. The built-in formats are listed in the README; a row here replaces the built-in format for its type."
+  },
+  {
+   "fieldname": "id_number_formats",
+   "label": "ID Number Formats",
+   "fieldtype": "Table",
+   "options": "Transport ID Format"
+  },
+  {
    "fieldname": "website_faq_section",
    "label": "Website FAQ",
    "fieldtype": "Section Break",
@@ -266,7 +315,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-15 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Settings",

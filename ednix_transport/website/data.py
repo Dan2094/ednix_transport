@@ -5,7 +5,11 @@ from frappe import _
 from frappe.query_builder.functions import Coalesce
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, nowdate
 
-from ednix_transport.booking.fare_engine import get_currency_precision, get_tax_template_rate
+from ednix_transport.booking.fare_engine import (
+	get_currency_precision,
+	get_tax_template_rate,
+	ticket_tax_template,
+)
 
 PUBLIC_SCHEDULE_STATUSES = ("Open for Booking", "Scheduled")
 SEARCH_WINDOW_DAYS = 14
@@ -21,9 +25,7 @@ def list_cities() -> list[str]:
 
 
 def _gross_price(fare_row, company: str, precision: int) -> float:
-	template = fare_row.tax_template or frappe.db.get_value(
-		"Transport Accounting Settings", company, "default_tax_template"
-	)
+	template = ticket_tax_template(fare_row, company)
 	rate = get_tax_template_rate(template) if template else 0.0
 	if rate and not cint(fare_row.price_includes_tax):
 		return flt(flt(fare_row.fare) * (1 + rate / 100), precision)

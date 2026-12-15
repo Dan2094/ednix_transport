@@ -834,6 +834,8 @@ body[data-page="book"] .to-top { display: none; }
 /* Identity document: required for every passenger. */
 .id-block { margin-top: .8rem; padding: .8rem .9rem .9rem; border-radius: var(--radius-sm); background: var(--primary-soft); border: 1px dashed color-mix(in srgb, var(--primary) 35%, white); }
 .id-title { margin: 0 0 .5rem; font-weight: 700; font-size: .88rem; color: var(--primary-ink); }
+.id-hint { margin: .45rem 0 0; min-height: 1.2em; }
+.id-hint-bad { color: #b3261e; font-weight: 600; }
 
 /* Ticket verification page (opened by scanning a ticket's QR code). */
 .verify-page { padding-top: 2rem; }
@@ -874,6 +876,25 @@ body[data-page="book"] .to-top { display: none; }
 	.verify-route .to { text-align: left; }
 	.verify-line { width: 2px; height: 44px; margin-left: 1rem; background: repeating-linear-gradient(180deg, var(--primary) 0 8px, transparent 8px 14px); }
 }
+
+/* Key booking policies and the terms agreement (checkout, /travel/terms). */
+.policies { margin-top: 1.2rem; padding: 1rem 1.1rem; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--primary) 6%, white); border: 1px solid color-mix(in srgb, var(--primary) 22%, white); }
+.policies-title { display: flex; align-items: center; gap: .45rem; margin: 0 0 .6rem; font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; color: var(--primary); }
+.policies-title .icon { width: 18px; height: 18px; }
+.policies-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.policies-list li { display: flex; gap: .55rem; align-items: flex-start; font-size: .9rem; color: var(--ink-2); line-height: 1.45; }
+.policies-list li > .icon { flex: none; width: 17px; height: 17px; margin-top: .15rem; color: var(--primary); }
+.policies-list strong { color: var(--ink); }
+.terms-agree { display: flex; gap: .7rem; align-items: flex-start; margin-top: 1rem; padding: .95rem 1.1rem; border-radius: var(--radius-sm); background: var(--bg-alt, #f4f5f7); border: 1.5px solid var(--line); cursor: pointer; font-size: .93rem; line-height: 1.45; transition: border-color .2s, background .2s; }
+.terms-agree input { flex: none; width: 20px; height: 20px; margin-top: .1rem; accent-color: var(--primary); cursor: pointer; }
+.terms-agree a { font-weight: 700; color: var(--primary); text-decoration: underline; }
+.terms-agree:has(input:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, white); }
+.terms-agree.terms-missing { border-color: #d63447; background: #fdf0f1; animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.terms-page .policies { margin: 0 0 1.2rem; }
+.terms-text h2 { font-size: 1.05rem; margin: 1.3rem 0 .4rem; }
+.terms-text h2:first-child { margin-top: 0; }
+.terms-text p { color: var(--ink-2); line-height: 1.6; }
 
 /* Ticket scanner (/travel/scan). */
 .scan-head { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #000)); }
@@ -985,9 +1006,16 @@ input.dmy::-webkit-datetime-edit { opacity: 0; }
 	.bt-body { grid-template-columns: 1fr; }
 	.bt-qr { justify-items: center; }
 }
+/* Printing or saving tickets as PDF: each ticket alone on one A4 landscape page, full width,
+   with the desktop layout whatever the screen it is printed from. */
+@page { size: A4 landscape; margin: 10mm; }
 @media print {
-	.ticket-grid { max-width: none; }
-	.bticket { box-shadow: none; border: 1px solid #000; break-inside: avoid; page-break-inside: avoid; margin-bottom: 1rem; }
+	html, body, main, .section, .panel { width: auto; background: #fff !important; box-shadow: none !important; }
+	.booking-head, .booking-notes, .return-panel, .notice, .ticket-note, .round-info, .success-head, .trip-strip, .kv { display: none !important; }
+	.container, .narrow, .booking-main, .ticket-grid { max-width: none !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+	.ticket-grid { display: block !important; }
+	.bticket { box-shadow: none; border: 1px solid #000; break-inside: avoid; page-break-inside: avoid; margin: 0 0 6mm; width: 100%; max-width: none; grid-template-columns: 27% 1fr !important; }
+	.bticket + .bticket { break-before: page; page-break-before: always; }
 	.bt-stub, .bt-head, .bticket { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 

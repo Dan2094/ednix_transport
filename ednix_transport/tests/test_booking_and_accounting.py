@@ -33,14 +33,14 @@ class TestBookingAndAccounting(TransportTestCase):
 			passengers=[
 				{
 					"identification_type": "National ID (CNI)",
-					"identification_number": "CM1234567",
+					"identification_number": "112233445",
 					"full_name": "Alice Mbarga",
 					"telephone": "+237690000001",
 					"seat_number": "1A",
 				},
 				{
 					"identification_type": "National ID (CNI)",
-					"identification_number": "CM1234567",
+					"identification_number": "112233445",
 					"full_name": "Paul Ndongo",
 					"telephone": "+237690000002",
 					"seat_number": "1b",
@@ -123,7 +123,7 @@ class TestBookingAndAccounting(TransportTestCase):
 				passengers=[
 					{
 						"identification_type": "National ID (CNI)",
-						"identification_number": "CM1234567",
+						"identification_number": "112233445",
 						"full_name": "Dup",
 						"seat_number": "1C",
 					}
@@ -176,6 +176,23 @@ class TestBookingAndAccounting(TransportTestCase):
 		for si in invoices:
 			self.assertEqual(flt(si.outstanding_amount), 0.0)
 		self.assertEqual(res["payment_status"], "Paid")
+
+	def test_tickets_are_sold_without_vat_by_default(self):
+		self._set_settings(charge_vat_on_tickets=0)
+		sched = self._create_schedule(fare=8000, tax_template=self.tax_template)
+		_hold, booking = self._book(sched, seats=("1A", "1B"), phone="+237690000013")
+		self.assertEqual(flt(booking.grand_total), 16000.0)
+		self.assertEqual(flt(booking.tax_amount), 0.0)
+		self.assertFalse(booking.taxes_and_charges)
+
+		tx = self._pay(booking)
+		res = confirm_booking_and_post_accounting(booking.name, payment_transaction_name=tx.name)
+		for si_name in res["sales_invoices"]:
+			si = frappe.get_doc("Sales Invoice", si_name)
+			self.assertEqual(flt(si.grand_total), 8000.0)
+			self.assertEqual(flt(si.total_taxes_and_charges), 0.0)
+			self.assertEqual(si.taxes, [])
+			self.assertEqual(self._gl_totals(si_name, self.vat_account), (0.0, 0.0))
 
 	def test_underpayment_is_rejected(self):
 		sched = self._create_schedule()

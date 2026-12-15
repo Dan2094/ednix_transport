@@ -98,6 +98,23 @@ def asset_version() -> str:
 	return "-".join(stamps)
 
 
+def id_formats_for_js() -> list[dict]:
+	"""The ID document types, in order, with the number format the booking form checks."""
+	from ednix_transport.booking.id_documents import ID_TYPES, get_formats
+
+	formats = get_formats()
+	return [
+		{
+			"type": id_type,
+			"label": _(id_type),
+			"pattern": formats[id_type]["pattern"],
+			"hint": _(formats[id_type]["hint"]),
+			"example": formats[id_type]["example"],
+		}
+		for id_type in ID_TYPES
+	]
+
+
 def build_context(context, page: str, title: str | None = None):
 	"""Fills the context every website page needs. Raises 404 when the site is disabled."""
 	settings = frappe.get_cached_doc("Transport Settings")
@@ -138,6 +155,7 @@ def build_context(context, page: str, title: str | None = None):
 			"csrf": context.csrf_token,
 			"payment_options": context.payment_options,
 			"round_trip": round_trip_config(),
+			"id_formats": id_formats_for_js(),
 			"i18n": js_strings(),
 		}
 	)

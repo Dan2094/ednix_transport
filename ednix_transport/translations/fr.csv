@@ -557,3 +557,59 @@ Take or choose a photo of the QR code,Prendre ou choisir une photo du code QR
 "Checked by ticket number, without the QR code: compare the passenger's ID document before boarding.","Vérifié par numéro de billet, sans le code QR : contrôlez la pièce d'identité du passager avant l'embarquement."
 Scan next ticket,Scanner le billet suivant
 Every ticket is its own Sales Invoice.,Chaque billet est une facture de vente distincte.
+{0}% if you cancel at least {1} h before departure,{0} % si vous annulez au moins {1} h avant le départ
+Tickets are not refundable.,Les billets ne sont pas remboursables.
+The refund depends on how early you cancel: {0}. No refund after that.,Le remboursement dépend du moment de l'annulation : {0}. Aucun remboursement au-delà.
+"You can cancel from My booking up to {0} h before departure, or at any agency.","Vous pouvez annuler depuis Ma réservation jusqu'à {0} h avant le départ, ou dans n'importe quelle agence."
+"A ticket is valid only for the trip, date and seat printed on it.","Un billet n'est valable que pour le voyage, la date et la place qui y sont imprimés."
+An open return ticket is valid for {0} days after the outbound departure. Tickets not used within this period expire automatically and become null and void.,Un billet retour ouvert est valable {0} jours après le départ aller. Les billets non utilisés dans ce délai expirent automatiquement et deviennent nuls et non avenus.
+Ticket validity,Validité du billet
+Mandatory identification,Pièce d'identité obligatoire
+"Every passenger aged eighteen (18) or over must carry a valid, government-issued identity document at all times when travelling with {0}. It must match the ID number given when booking.",Tout passager âgé de dix-huit (18) ans ou plus doit être en possession d'une pièce d'identité officielle en cours de validité pendant tout le voyage avec {0}. Elle doit correspondre au numéro de pièce donné lors de la réservation.
+Mandatory check-in,Enregistrement obligatoire
+All passengers must be physically present at the {0} departure terminal and complete check-in at least thirty (30) minutes before the scheduled departure time.,Tous les passagers doivent être présents en personne à la gare de départ {0} et s'enregistrer au moins trente (30) minutes avant l'heure de départ prévue.
+Cancellations and refunds,Annulations et remboursements
+About these terms,À propos de ces conditions
+"These terms apply to every ticket bought from {0}, on this website, by phone or at an agency. By booking, you accept them for yourself and for every passenger on your booking.","Ces conditions s'appliquent à tout billet acheté auprès de {0}, sur ce site, par téléphone ou en agence. En réservant, vous les acceptez pour vous-même et pour chaque passager de votre réservation."
+Booking and payment,Réservation et paiement
+"A booking is confirmed once it is paid in full. Unpaid bookings are cancelled automatically when the payment deadline passes, and their seats are released.","Une réservation est confirmée une fois payée intégralement. Les réservations impayées sont annulées automatiquement à l'expiration du délai de paiement, et leurs places sont libérées."
+The price shown at checkout is the full price of the ticket.,Le prix affiché lors de la réservation est le prix total du billet.
+Each ticket is personal and carries a QR code that is checked at boarding. A ticket can be used only once.,Chaque billet est nominatif et porte un code QR contrôlé à l'embarquement. Un billet ne peut être utilisé qu'une seule fois.
+Personal data,Données personnelles
+"The names, phone numbers and identity document numbers you give are used to issue the tickets, to check identity at boarding and to draw up the passenger lists required for road travel. You confirm they are correct.","Les noms, numéros de téléphone et numéros de pièce d'identité que vous fournissez servent à émettre les billets, à contrôler l'identité à l'embarquement et à établir les listes de passagers exigées pour le transport routier. Vous confirmez leur exactitude."
+{0}: an identity document is required (ID type and ID number).,{0} : une pièce d'identité est obligatoire (type et numéro de pièce).
+{0}: unknown ID type {1}.,{0} : type de pièce inconnu {1}.
+{0}: {1} is not a valid {2} number. Expected: {3}.,{0} : {1} n'est pas un numéro de {2} valide. Format attendu : {3}.
+Example: {0}.,Exemple : {0}.
+Invalid ID number,Numéro de pièce non valide
+ID number format {0} is not a valid pattern: {1},Le format de numéro {0} n'est pas une expression valide : {1}
+Please read and accept the terms and conditions to book.,Veuillez lire et accepter les conditions générales pour réserver.
+Terms not accepted,Conditions non acceptées
+Terms and conditions,Conditions générales
+Terms and conditions of sale and key booking policies.,Conditions générales de vente et règles essentielles de réservation.
+Driver {0},Chauffeur {0}
+Hostess {0},Hôtesse {0}
+Row {0}: {1} already has a number format.,Ligne {0} : {1} a déjà un format de numéro.
+"9 digits (card number), or the 17-digit unique identification number, digits only","9 chiffres (numéro de la carte), ou l'identifiant unique de 17 chiffres, chiffres uniquement"
+"6 to 20 letters and digits, as printed on the receipt","6 à 20 lettres et chiffres, tels qu'imprimés sur le récépissé"
+"8 or 9 letters and digits, as on the passport's data page","8 ou 9 lettres et chiffres, comme sur la page d'identité du passeport"
+6 to 20 letters and digits,6 à 20 lettres et chiffres
+5 to 20 letters and digits,5 à 20 lettres et chiffres
+the certificate number (3 to 30 letters and digits),le numéro de l'acte (3 à 30 lettres et chiffres)
+3 to 60 characters,3 à 60 caractères
+CNI Receipt (Récépissé),Récépissé de CNI
+Residence Permit,Carte de séjour
+Birth Certificate (under 18),Acte de naissance (moins de 18 ans)
+Key booking policies,Règles essentielles de réservation
+"I have read and agree to the {0}, and I confirm that the passenger details provided are correct.","J'ai lu et j'accepte les {0}, et je confirme que les informations des passagers sont exactes."
+terms and conditions,conditions générales
+This is not a valid {0} number. Expected: {1}.,Ce numéro de {0} n'est pas valide. Format attendu : {1}.
+Format,Format
+Please read and accept the terms and conditions to continue.,Veuillez lire et accepter les conditions générales pour continuer.
+Charge VAT on Tickets,Appliquer la TVA sur les billets
+Terms Accepted At,Conditions acceptées le
+Key Booking Policies,Règles essentielles de réservation
+Require Acceptance of the Terms at Checkout,Exiger l'acceptation des conditions à la réservation
+ID Number Formats,Formats des numéros de pièce
+Terms and Booking Policies,Conditions et règles de réservation
+Terms and Conditions,Conditions générales

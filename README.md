@@ -129,7 +129,11 @@ same rules apply). Website endpoints under `/api/method/ednix_transport.api.webs
   included) gets its own Sales Invoice: the ticket's *Sales Invoice* field points to it and
   the invoice's *Transport Ticket* field points back. One Payment Entry settles all the
   invoices of a booking, and cancelling a ticket credits its own invoice only.
-* Invoices carry the net fare and add tax on top (`included_in_print_rate = 0`), with rounded
+* **No VAT on tickets by default.** Tickets are sold tax exclusive: no VAT is computed or added,
+  the fare is the price, and ticket invoices have no tax rows. Tick **Charge VAT on Tickets** in
+  Transport Accounting Settings only if tickets must carry VAT again; the fare's tax template, or
+  the *Default Tax Template*, then applies as described below.
+* With VAT on, invoices carry the net fare and add tax on top (`included_in_print_rate = 0`), with rounded
   totals disabled, so the invoice equals what the booking charged. Tax templates used for
   fares may only contain *On Net Total* rows. A booking cannot mix seats with different tax
   templates.
@@ -216,8 +220,34 @@ Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and ra
 ## Tickets, boarding and trip manifests
 
 * **Identity documents.** Every passenger must give one ID document (type and number) to book,
-  on the website, through the API and on new bookings in the desk. Drivers and hostesses have
-  ID fields too.
+  on the website, through the API and in the desk. Drivers and hostesses have ID fields too.
+  The number must follow the format of its document type. It is checked on the website as it is
+  typed (with the expected format shown under the field) and again on the server. Spaces, dots
+  and dashes are removed and letters put in upper case before the check:
+
+  | Document | Built-in format | Example |
+  | --- | --- | --- |
+  | National ID (CNI) | 9 digits (card number), or the 17-digit unique identification number | 123456789 |
+  | CNI Receipt (Récépissé) | 6 to 20 letters and digits (`/` allowed) | CE01/123456 |
+  | Passport | 8 or 9 letters and digits | AA1234567 |
+  | Residence Permit | 6 to 20 letters and digits (`/` allowed) | CS123456 |
+  | Driver License | 5 to 20 letters and digits (`/` allowed) | CE/123456/18 |
+  | Birth Certificate (under 18) | 3 to 30 letters and digits (`/` allowed) | 123/2015 |
+  | Other | 3 to 60 characters | |
+
+  **Check these formats against the DGSN's current rules before going live.** If a format is
+  different, add a row in Transport Settings › ID Number Formats (a regular expression, an
+  explanation and an example): it replaces the built-in format for that type at once.
+* **Terms at checkout.** Before *Continue to payment*, the website shows the **Key booking
+  policies** and a required box: "I have read and agree to the terms and conditions, and I confirm
+  that the passenger details provided are correct". The server refuses website bookings without
+  it, and the booking keeps the time it was ticked (*Terms Accepted At*). The full terms are at
+  `/travel/terms` (linked from the box and the footer). The built-in policies and terms use the
+  company name and the live settings (open return validity, refund policy). Replace them in
+  Transport Settings › Terms and Booking Policies (one policy per line, `Title: text`), and have
+  your own legal text reviewed. Untick *Require Acceptance of the Terms at Checkout* to turn the box off.
+* **Printing tickets.** *Print or save as PDF* on the website, and the desk's Ednix Boarding Pass,
+  print each ticket alone on one A4 landscape page.
 * **Tickets** look like a boarding pass: price, seat and class on the coloured stub; the QR code,
   departure and arrival, the passenger's name, the trip type and the ticket's status on the right.
   The website shows them under My booking, and the desk prints them with the **Ednix Boarding

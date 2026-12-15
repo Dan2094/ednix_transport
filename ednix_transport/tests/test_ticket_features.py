@@ -9,7 +9,7 @@ from ednix_transport.booking.reservation_engine import (
 	create_booking_from_holds,
 )
 from ednix_transport.booking.seat_locking import create_seat_holds
-from ednix_transport.tests.utils import HOSTESS, TransportTestCase
+from ednix_transport.tests.utils import HOSTESS, TransportTestCase, hostess_id_number
 from ednix_transport.ticketing import ticket_generator, verification
 from ednix_transport.ticketing.printing import ticket_pass, trip_manifest
 
@@ -64,7 +64,7 @@ class TestTicketFeatures(TransportTestCase):
 	def test_every_passenger_needs_an_id_document(self):
 		sched = self._create_schedule()
 		hold = create_seat_holds(sched.name, ["1C"], session_id="sess-id")
-		for missing in ({"identification_type": "Passport"}, {"identification_number": "P123456"}, {}):
+		for missing in ({"identification_type": "Passport"}, {"identification_number": "AA1234567"}, {}):
 			with self.assertRaisesRegex(frappe.ValidationError, "identity document is required"):
 				create_booking_from_holds(
 					schedule=sched.name,
@@ -81,13 +81,126 @@ class TestTicketFeatures(TransportTestCase):
 					"full_name": "Has Papers",
 					"seat_number": "1C",
 					"identification_type": "Passport",
-					"identification_number": " p123456 ",
+					"identification_number": " aa 123-4567 ",
 				}
 			],
 			customer_name="Has Papers",
 			customer_phone="+237690000011",
 		)
-		self.assertEqual(booking.passengers[0].identification_number, "p123456")
+		self.assertEqual(booking.passengers[0].identification_number, "AA1234567")
+
+	def test_id_numbers_must_follow_the_cameroon_formats(self):
+		from ednix_transport.booking.id_documents import validate_id_document
+
+		ok = {
+			"National ID (CNI)": ["112 233 445", "12345678901234567"],
+			"CNI Receipt (Récépissé)": ["CE01/123456"],
+			"Passport": ["aa1234567", "01234567"],
+			"Residence Permit": ["CS123456"],
+			"Driver License": ["CE/123456/18"],
+			"Birth Certificate (under 18)": ["123/2015"],
+			"Other": ["Carte d'étudiant 42"],
+		}
+		for id_type, numbers in ok.items():
+			for number in numbers:
+				validate_id_document(id_type, number, "Test")
+		bad = {
+			"National ID (CNI)": ["CM1234567", "12345", "1234567890"],
+			"Passport": ["P123456", "ABCDEFGHI", "AA12345678"],
+			"Driver License": ["ABCDEF"],
+			"Other": ["ab"],
+		}
+		for id_type, numbers in bad.items():
+			for number in numbers:
+				with self.assertRaisesRegex(frappe.ValidationError, "not a valid"):
+					validate_id_document(id_type, number, "Test")
+
+		# A row in Transport Settings replaces the built-in format.
+		settings = frappe.get_doc("Transport Settings")
+		settings.set(
+			"id_number_formats",
+			[{"id_type": "National ID (CNI)", "pattern": r"^CM\d{7}$", "hint": "CM + 7 digits"}],
+		)
+		settings.save(ignore_permissions=True)
+		try:
+			self.assertEqual(validate_id_document("National ID (CNI)", "cm1234567", "Test")[1], "CM1234567")
+			with self.assertRaisesRegex(frappe.ValidationError, "CM \\+ 7 digits"):
+				validate_id_document("National ID (CNI)", "112233445", "Test")
+			settings.set("id_number_formats", [{"id_type": "Passport", "pattern": "([unclosed"}])
+			self.assertRaises(frappe.ValidationError, settings.save)
+		finally:
+			settings.reload()
+			settings.set("id_number_formats", [])
+			settings.save(ignore_permissions=True)
+
+	# ------------------------------------------------------------ terms at checkout
+
+	def test_checkout_requires_the_terms_and_shows_the_key_policies(self):
+		from ednix_transport.api import public
+		from ednix_transport.website import terms
+
+		frappe.db.set_single_value("Transport Settings", "enable_guest_checkout", 1)
+		frappe.db.set_single_value("Transport Settings", "require_terms_acceptance", 1)
+		sched = self._create_schedule()
+		pax = [
+			{
+				"full_name": "Terms Reader",
+				"seat_number": "1D",
+				"identification_type": "National ID (CNI)",
+				"identification_number": "112233445",
+			}
+		]
+		frappe.set_user("Guest")
+		try:
+			hold = public.hold_seats(sched.name, ["1D"])["data"]
+			with self.assertRaisesRegex(frappe.ValidationError, "terms and conditions"):
+				public.create_booking(sched.name, hold["hold_token"], pax, "Terms Reader", "+237690000014")
+			res = public.create_booking(
+				sched.name, hold["hold_token"], pax, "Terms Reader", "+237690000014", accept_terms=1
+			)["data"]
+		finally:
+			frappe.set_user("Administrator")
+		self.assertTrue(
+			frappe.db.get_value("Transport Booking", res["booking_reference"], "terms_accepted_at")
+		)
+
+		# Built-in policies follow the settings; the operator can write their own.
+		titles = [p["title"] for p in terms.booking_policies()]
+		self.assertEqual(
+			titles,
+			[
+				"Ticket validity",
+				"Mandatory identification",
+				"Mandatory check-in",
+				"Cancellations and refunds",
+			],
+		)
+		self.assertIn("thirty (30) minutes", terms.booking_policies()[2]["text"])
+		self.assertEqual(len({p["text"] for p in terms.booking_policies()}), 4, "no policy is repeated")
+		status, html = self._render("travel/book", schedule=sched.name)
+		self.assertEqual(status, 200)
+		self.assertIn('name="accept_terms"', html)
+		self.assertIn('href="/travel/terms"', html)
+		self.assertIn("policies-list", html)
+		status, html = self._render("travel/terms")
+		self.assertEqual(status, 200)
+		self.assertIn("policies-list", html)
+
+		frappe.db.set_single_value(
+			"Transport Settings", "booking_policies", "Luggage: one bag of 20 kg is included.\nNo pets."
+		)
+		frappe.clear_document_cache("Transport Settings", "Transport Settings")
+		try:
+			self.assertEqual(
+				terms.booking_policies(),
+				[
+					{"title": "Luggage", "text": "one bag of 20 kg is included."},
+					{"title": "", "text": "No pets."},
+				],
+			)
+		finally:
+			frappe.db.set_single_value("Transport Settings", "booking_policies", None)
+			frappe.clear_document_cache("Transport Settings", "Transport Settings")
 
 	# ------------------------------------------------------------ VIP hostess
 
@@ -127,8 +240,8 @@ class TestTicketFeatures(TransportTestCase):
 		self.assertIn(ticket, html)
 		self.assertIn("Passenger 1A", html)
 		self.assertIn(booking.name, html)
-		self.assertNotIn("CM1234567", html, "guests only see the masked ID number")
-		self.assertIn("4567", html)
+		self.assertNotIn("112233445", html, "guests only see the masked ID number")
+		self.assertIn("3445", html)
 		self.assertNotIn("data-board", html, "guests cannot board a passenger")
 
 		status, html = self._render("travel/verify", t=ticket, k="forged")
@@ -143,7 +256,7 @@ class TestTicketFeatures(TransportTestCase):
 		details = verification.ticket_details(ticket, secret, staff=True)
 		self.assertEqual(details["state"], "valid")
 		self.assertTrue(details["can_board"])
-		self.assertEqual(details["id_number"], "CM1234567")
+		self.assertEqual(details["id_number"], "112233445")
 
 		frappe.set_user("Guest")
 		with self.assertRaises(frappe.PermissionError):
@@ -206,7 +319,7 @@ class TestTicketFeatures(TransportTestCase):
 
 		bp = ticket_pass(ticket)
 		self.assertTrue(bp["qr"].startswith("data:image/png;base64,"))
-		self.assertEqual(bp["id_number"], "CM1234567")
+		self.assertEqual(bp["id_number"], "112233445")
 		self.assertRegex(bp["valid"], r"^\d{2}-\d{2}-\d{4}$")
 		html = self._print("Transport Ticket", ticket, "Ednix Boarding Pass")
 		self.assertIn(ticket, html)
@@ -214,11 +327,11 @@ class TestTicketFeatures(TransportTestCase):
 
 		m = trip_manifest(sched.name)
 		self.assertEqual([p["seat"] for p in m["passengers"]], ["1A", "1B"])
-		self.assertTrue(all(p["id_number"] == "CM1234567" for p in m["passengers"]))
+		self.assertTrue(all(p["id_number"] == "112233445" for p in m["passengers"]))
 		roles = {c["role"]: c for c in m["crew"]}
 		self.assertIn("Driver", roles)
-		self.assertEqual(roles["Hostess"]["id_number"], f"CNI-{HOSTESS}")
+		self.assertEqual(roles["Hostess"]["id_number"], hostess_id_number(HOSTESS))
 		self.assertRegex(m["departure"], r"^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$")
 		html = self._print("Transport Schedule", sched.name, "Ednix Trip Manifest")
 		self.assertIn("Passenger 1B", html)
-		self.assertIn(f"CNI-{HOSTESS}", html)
+		self.assertIn(hostess_id_number(HOSTESS), html)

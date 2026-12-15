@@ -8,6 +8,7 @@
   "company",
   "default_ticket_item",
   "default_cost_center",
+  "charge_vat_on_tickets",
   "default_tax_template",
   "selling_price_list",
   "revenue_recognition_method",
@@ -50,10 +51,19 @@
    "reqd": 1
   },
   {
+   "fieldname": "charge_vat_on_tickets",
+   "label": "Charge VAT on Tickets",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Off (default): tickets are sold tax exclusive. No VAT is computed or added on any ticket; the fare is the price and the invoice has no tax rows. Tick it only if tickets must carry VAT again."
+  },
+  {
    "fieldname": "default_tax_template",
    "label": "Default Tax Template",
    "fieldtype": "Link",
-   "options": "Sales Taxes and Charges Template"
+   "options": "Sales Taxes and Charges Template",
+   "depends_on": "charge_vat_on_tickets",
+   "description": "Used only when Charge VAT on Tickets is ticked."
   },
   {
    "fieldname": "selling_price_list",
@@ -162,7 +172,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-15 15:10:00.000000",
+ "modified": "2026-12-15 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Accounting Settings",

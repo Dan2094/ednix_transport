@@ -17,6 +17,7 @@
   "column_break_customer",
   "booking_channel",
   "booking_datetime",
+  "terms_accepted_at",
   "schedule",
   "journey_type",
   "return_mode",
@@ -135,6 +136,14 @@
    "label": "Booking Datetime",
    "fieldtype": "Datetime",
    "reqd": 1
+  },
+  {
+   "fieldname": "terms_accepted_at",
+   "label": "Terms Accepted At",
+   "fieldtype": "Datetime",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "When the customer ticked the terms and conditions box on the website."
   },
   {
    "fieldname": "schedule",
@@ -403,7 +412,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-15 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Booking",

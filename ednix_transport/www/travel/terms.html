@@ -1,0 +1,24 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui with context -%}
+
+{% block content %}
+<section class="page-head">
+	<div class="container narrow">
+		<h1>{{ _("Terms and conditions") }}</h1>
+		<p class="muted">{{ _("Terms and conditions of sale and key booking policies.") }}</p>
+	</div>
+</section>
+<section class="container narrow terms-page">
+	{% include "templates/ednix_web/policies.html" %}
+	<article class="panel terms-text">
+		{%- if custom_terms %}
+		{{ custom_terms }}
+		{%- else %}
+		{%- for section in sections %}
+		<h2>{{ loop.index }}. {{ section.heading | e }}</h2>
+		{%- for p in section.paragraphs %}<p>{{ p | e }}</p>{% endfor %}
+		{%- endfor %}
+		{%- endif %}
+	</article>
+</section>
+{% endblock %}

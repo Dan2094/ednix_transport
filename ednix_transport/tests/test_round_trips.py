@@ -133,7 +133,7 @@ class TestRoundTrips(TransportTestCase):
 		passengers = [
 			{
 				"identification_type": "National ID (CNI)",
-				"identification_number": "CM1234567",
+				"identification_number": "112233445",
 				"full_name": f"Passenger {s}",
 				"telephone": "+237690000002",
 				"seat_number": s,
@@ -400,7 +400,7 @@ class TestRoundTrips(TransportTestCase):
 				[
 					{
 						"identification_type": "National ID (CNI)",
-						"identification_number": "CM1234567",
+						"identification_number": "112233445",
 						"full_name": "Awa Bello",
 						"seat_number": "1A",
 					}
@@ -409,6 +409,7 @@ class TestRoundTrips(TransportTestCase):
 				"+237677001122",
 				journey_type="Round Trip",
 				return_mode="Open",
+				accept_terms=1,
 			)["data"]
 		finally:
 			frappe.set_user("Administrator")

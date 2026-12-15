@@ -1,0 +1,9 @@
+{#- Key booking policies box (checkout and terms page). Needs `policies` and the `ui` macros. -#}
+<section class="policies" aria-labelledby="policies-title">
+	<h2 id="policies-title" class="policies-title">{{ ui.icon("shield") }} {{ _("Key booking policies") }}</h2>
+	<ol class="policies-list">
+		{%- for p in policies %}
+		<li>{{ ui.icon("check") }}<span>{% if p.title %}<strong>{{ p.title | e }}:</strong> {% endif %}{{ p.text | e }}</span></li>
+		{%- endfor %}
+	</ol>
+</section>

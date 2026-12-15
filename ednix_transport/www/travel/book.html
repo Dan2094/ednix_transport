@@ -84,6 +84,11 @@
 				</div>
 			</fieldset>
 			<div data-passenger-forms></div>
+			{% include "templates/ednix_web/policies.html" %}
+			<label class="terms-agree" data-terms-box>
+				<input type="checkbox" name="accept_terms" value="1" {% if terms_required %}required{% endif %}>
+				<span>{{ _("I have read and agree to the {0}, and I confirm that the passenger details provided are correct.").format('<a href="' ~ base ~ '/terms" target="_blank" rel="noopener">' ~ _("terms and conditions") ~ '</a>') }}</span>
+			</label>
 			<div class="panel-actions">
 				<button type="button" class="btn btn-ghost" data-change-seats>{{ _("Change seats") }}</button>
 				<button type="submit" class="btn btn-primary">{{ _("Continue to payment") }} {{ ui.icon("arrow-right") }}</button>

@@ -1,0 +1,53 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "id_type",
+  "pattern",
+  "hint",
+  "example"
+ ],
+ "fields": [
+  {
+   "fieldname": "id_type",
+   "label": "ID Type",
+   "fieldtype": "Select",
+   "options": "National ID (CNI)\nCNI Receipt (Récépissé)\nPassport\nResidence Permit\nDriver License\nBirth Certificate (under 18)\nOther",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pattern",
+   "label": "Number Format (regular expression)",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Checked against the whole number, after spaces, dots and dashes are removed and letters put in upper case. Example: ^\\d{9}$ = exactly 9 digits."
+  },
+  {
+   "fieldname": "hint",
+   "label": "Explanation Shown to Travellers",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "example",
+   "label": "Example",
+   "fieldtype": "Data",
+   "in_list_view": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-15 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Ednix Transport",
+ "name": "Transport ID Format",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,3 +1,5 @@
+import zlib
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, add_to_date, flt, now_datetime
@@ -91,6 +93,8 @@ class TransportTestCase(FrappeTestCase):
 		tas.default_ticket_item = "BUS-TICKET"
 		tas.default_cost_center = cls.cost_center
 		tas.default_tax_template = None
+		# Most tests check the VAT arithmetic; tickets are sold without VAT by default.
+		tas.charge_vat_on_tickets = 1
 		tas.selling_price_list = default_selling_price_list(c, create=True)
 		tas.revenue_recognition_method = "At Confirmed Sale"
 		tas.invoice_mode = "Per Ticket"
@@ -218,7 +222,7 @@ class TransportTestCase(FrappeTestCase):
 			"UPDATE `tabTransport Schedule` SET status = 'Cancelled' WHERE bus = %s AND status NOT IN ('Cancelled', 'Completed')",
 			(BUS,),
 		)
-		self._set_settings(revenue_recognition_method="At Confirmed Sale")
+		self._set_settings(revenue_recognition_method="At Confirmed Sale", charge_vat_on_tickets=1)
 
 	def _set_settings(self, **values):
 		frappe.db.set_value("Transport Accounting Settings", self.company, values)
@@ -256,7 +260,7 @@ class TransportTestCase(FrappeTestCase):
 			passengers=[
 				{
 					"identification_type": "National ID (CNI)",
-					"identification_number": "CM1234567",
+					"identification_number": "112233445",
 					"full_name": f"Passenger {s}",
 					"telephone": phone,
 					"seat_number": s,
@@ -293,8 +297,19 @@ class TransportTestCase(FrappeTestCase):
 		return sum(flt(r.debit) for r in rows), sum(flt(r.credit) for r in rows)
 
 
+def hostess_id_number(code: str) -> str:
+	"""A 9-digit CNI number, fixed for each test hostess."""
+	return f"{zlib.crc32(code.encode()) % 10**9:09d}"
+
+
 def make_hostess(code: str, full_name: str) -> str:
-	if not frappe.db.exists("Transport Hostess", code):
+	if frappe.db.exists("Transport Hostess", code):
+		frappe.db.set_value(
+			"Transport Hostess",
+			code,
+			{"identification_type": "National ID (CNI)", "identification_number": hostess_id_number(code)},
+		)
+	else:
 		frappe.get_doc(
 			{
 				"doctype": "Transport Hostess",
@@ -302,7 +317,7 @@ def make_hostess(code: str, full_name: str) -> str:
 				"full_name": full_name,
 				"telephone": "+237600000009",
 				"identification_type": "National ID (CNI)",
-				"identification_number": f"CNI-{code}",
+				"identification_number": hostess_id_number(code),
 			}
 		).insert(ignore_permissions=True)
 	return code

@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.query_builder.functions import Coalesce
 from frappe.rate_limiter import rate_limit
-from frappe.utils import get_datetime, getdate, now_datetime
+from frappe.utils import cint, get_datetime, getdate, now_datetime
 
 from ednix_transport.booking import round_trip
 from ednix_transport.booking.fare_engine import calculate_seat_pricing
@@ -21,6 +21,7 @@ from ednix_transport.booking.seat_locking import (
 	create_seat_holds,
 	release_seat_holds_by_token,
 )
+from ednix_transport.website.terms import terms_required
 
 PUBLIC_SCHEDULE_STATUSES = ("Open for Booking", "Scheduled")
 
@@ -219,12 +220,18 @@ def create_booking(
 	return_mode: str | None = None,
 	return_schedule: str | None = None,
 	return_hold_token: str | None = None,
+	accept_terms=None,
 ):
 	"""Books a one-way trip, or a round trip (``journey_type`` "Round Trip") with a dated return
 	(``return_mode`` "Dated": ``return_schedule``, ``return_hold_token`` and a
 	``return_seat_number`` per passenger) or an open return (``return_mode`` "Open")."""
 	_assert_guest_checkout_allowed()
 	_get_public_schedule(schedule)
+	if terms_required() and not cint(accept_terms):
+		frappe.throw(
+			_("Please read and accept the terms and conditions to book."),
+			title=_("Terms not accepted"),
+		)
 	passengers = _parse_json_list(passengers, "passengers")
 	booking = create_booking_from_holds(
 		schedule=schedule,
@@ -239,6 +246,8 @@ def create_booking(
 		return_schedule=return_schedule or None,
 		return_hold_token=return_hold_token or None,
 	)
+	if cint(accept_terms):
+		booking.db_set("terms_accepted_at", now_datetime(), update_modified=False)
 	return _ok(
 		{
 			"booking_reference": booking.name,

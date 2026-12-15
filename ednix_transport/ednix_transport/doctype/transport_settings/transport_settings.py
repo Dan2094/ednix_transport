@@ -24,6 +24,17 @@ class TransportSettings(Document):
 					)
 				)
 			seen.add(flt(rule.hours_before_departure))
+		self.validate_id_formats()
+
+	def validate_id_formats(self):
+		from ednix_transport.booking.id_documents import validate_id_pattern
+
+		seen = set()
+		for row in self.get("id_number_formats") or []:
+			validate_id_pattern(row.pattern)
+			if row.id_type in seen:
+				frappe.throw(_("Row {0}: {1} already has a number format.").format(row.idx, _(row.id_type)))
+			seen.add(row.id_type)
 
 	def on_update(self):
 		self.sync_home_page()

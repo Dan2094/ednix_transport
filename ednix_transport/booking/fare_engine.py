@@ -40,6 +40,23 @@ def get_tax_template_rate(tax_template_name: str | None) -> float:
 	return total_rate
 
 
+def ticket_tax_template(fare_row, company: str) -> str | None:
+	"""The tax template applied to a ticket, or None when tickets are sold without VAT.
+
+	Tickets are sold tax exclusive by default: no VAT is computed or added, the fare is the
+	price. Ticking *Charge VAT on Tickets* in Transport Accounting Settings brings back the
+	fare's (or the default) tax template."""
+	settings = frappe.db.get_value(
+		"Transport Accounting Settings",
+		company,
+		["charge_vat_on_tickets", "default_tax_template"],
+		as_dict=True,
+	)
+	if not settings or not settings.charge_vat_on_tickets:
+		return None
+	return fare_row.tax_template or settings.default_tax_template
+
+
 def get_fare_row(schedule_doc, travel_class: str):
 	for row in schedule_doc.fares:
 		if row.travel_class == travel_class:
@@ -56,9 +73,7 @@ def calculate_seat_pricing(schedule_doc, seat_inventory_doc) -> dict:
 	precision = get_currency_precision(currency)
 
 	seat_price = flt(seat_inventory_doc.fare)
-	tax_template_name = fare_row.tax_template or frappe.db.get_value(
-		"Transport Accounting Settings", schedule_doc.company, "default_tax_template"
-	)
+	tax_template_name = ticket_tax_template(fare_row, schedule_doc.company)
 	price_includes_tax = bool(fare_row.price_includes_tax)
 	rate = get_tax_template_rate(tax_template_name)
 

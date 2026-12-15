@@ -27,6 +27,9 @@ EXTRA = (
 	"Passport",
 	"Driver License",
 	"Other",
+	"CNI Receipt (Récépissé)",
+	"Residence Permit",
+	"Birth Certificate (under 18)",
 )
 
 

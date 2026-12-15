@@ -1,11 +1,18 @@
 {#- Boarding pass, same layout as the website ticket. Tables only: wkhtmltopdf (PDF) has no grid/flex. -#}
 {%- set p = ednix_ticket_pass(doc.name) -%}
 <style>
+	/* One ticket per A4 landscape page: wkhtmltopdf reads the .print-format rule, browsers @page. */
+	.print-format { orientation: Landscape; page-size: A4; margin-top: 10mm; margin-bottom: 10mm; margin-left: 10mm; margin-right: 10mm; }
+	@page { size: A4 landscape; margin: 10mm; }
+	.print-format { max-width: none !important; width: auto !important; padding: 0 !important; }
+	.bp-page { page-break-inside: avoid; break-inside: avoid; zoom: 1.4; }
 	.bp { width: 100%; border-collapse: separate; border-spacing: 0; font-family: "Inter", Arial, sans-serif; color: #0f172a; border-radius: 18px; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 	.bp td { vertical-align: top; }
 	.bp small { display: block; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; }
 	.bp-stub { width: 27%; background: #0b6e4f; color: #fff; padding: 18px 16px; border-right: 2px dashed #fff; }
 	.bp-stub small { color: rgba(255, 255, 255, .8); }
+	/* Nested tables do not inherit the colour in wkhtmltopdf. */
+	.bp-stub table, .bp-stub td, .bp-head table, .bp-head td { color: #fff; }
 	.bp-price { font-size: 22px; font-weight: 800; margin: 2px 0 14px; }
 	.bp-bus { font-size: 16px; font-weight: 800; margin: 2px 0 14px; }
 	.bp-bus span { display: block; font-size: 10px; font-weight: 600; opacity: .85; }
@@ -27,6 +34,7 @@
 	.bp-foot { font-family: "Inter", Arial, sans-serif; font-size: 10px; color: #64748b; padding-top: 8px; }
 </style>
 
+<div class="bp-page">
 <table class="bp">
 	<tr>
 		<td class="bp-stub" rowspan="2">
@@ -90,3 +98,4 @@
 	</tr>
 </table>
 <p class="bp-foot">{{ _("Show the QR code when boarding. Arrive 30 minutes before departure with your identity document.") }}</p>
+</div>

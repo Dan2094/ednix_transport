@@ -25,6 +25,27 @@
 		bookMyReturn: "ednix_transport.api.website.book_my_return",
 	};
 	const RT = C.round_trip || {};
+	const ID_FORMATS = C.id_formats || [];
+
+	// Same rules as booking/id_documents.py: spaces, dots and dashes removed, upper case.
+	function normaliseIdNumber(type, value) {
+		const v = (value || "").trim();
+		return type === "Other" ? v.replace(/\s+/g, " ") : v.replace(/[\s.\-]/g, "").toUpperCase();
+	}
+
+	// Why an ID number does not fit its document type, or "" when it does.
+	function idNumberError(type, value) {
+		const f = ID_FORMATS.find((x) => x.type === type);
+		if (!f) return "";
+		let ok = true;
+		try {
+			ok = new RegExp(`^(?:${f.pattern})$`).test(normaliseIdNumber(type, value));
+		} catch (e) {
+			return ""; // the server checks it anyway
+		}
+		if (ok) return "";
+		return t("This is not a valid {0} number. Expected: {1}.", f.label, f.hint) + (f.example ? ` ${t("Example: {0}.", f.example)}` : "");
+	}
 
 	// ------------------------------------------------------------------ helpers
 
@@ -1329,7 +1350,7 @@
 			const prev = state.contact.passengers || {};
 			$("[data-passenger-forms]", form).innerHTML = seats
 				.map(
-					(s, i) => `<fieldset class="pax-box" data-pax="${esc(s)}" data-ret-seat="${esc(retSeats[i] || "")}">
+					(s, i) => `<fieldset class="pax-box" data-pax="${esc(s)}" data-pax-index="${i + 1}" data-ret-seat="${esc(retSeats[i] || "")}">
 						<legend>${esc(t("Passenger {0}", i + 1))}<span class="seat-tag">${esc(s)}</span>${retSeats[i] ? `<span class="seat-tag seat-tag-return" title="${esc(t("Return seat {0}", retSeats[i]))}">↩ ${esc(retSeats[i])}</span>` : state.retMode === "Open" ? `<span class="seat-tag seat-tag-return">↩ ${esc(t("Open"))}</span>` : ""}</legend>
 						<div class="form-grid">
 							<label class="form-field"><span>${esc(t("Full name"))} *</span>
@@ -1344,10 +1365,11 @@
 								<label class="form-field"><span>${esc(t("ID type"))} *</span>
 									<select name="identification_type" required>
 										<option value=""></option>
-										${["National ID (CNI)", "Passport", "Driver License", "Other"].map((v) => `<option value="${esc(v)}" ${(prev[s] || {}).identification_type === v ? "selected" : ""}>${esc(t(v))}</option>`).join("")}
+										${ID_FORMATS.map((f) => `<option value="${esc(f.type)}" ${(prev[s] || {}).identification_type === f.type ? "selected" : ""}>${esc(f.label)}</option>`).join("")}
 									</select></label>
-								<label class="form-field"><span>${esc(t("ID number"))} *</span><input name="identification_number" required minlength="3" maxlength="60" autocomplete="off" value="${esc((prev[s] || {}).identification_number || "")}"></label>
+								<label class="form-field"><span>${esc(t("ID number"))} *</span><input name="identification_number" required maxlength="60" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc((prev[s] || {}).identification_number || "")}"></label>
 							</div>
+							<p class="id-hint small muted" data-id-hint aria-live="polite"></p>
 						</div>
 					</fieldset>`
 				)
@@ -1355,6 +1377,35 @@
 			for (const [k, v] of Object.entries(state.contact)) {
 				const input = form.elements[k];
 				if (input && typeof v === "string") input.value = v;
+			}
+			// Show the expected number format for the chosen document, and check it as soon as the
+			// field is left.
+			for (const box of $$("[data-pax]", form)) {
+				const idType = $('[name="identification_type"]', box);
+				const idNo = $('[name="identification_number"]', box);
+				const hint = $("[data-id-hint]", box);
+				const showHint = () => {
+					const f = ID_FORMATS.find((x) => x.type === idType.value);
+					hint.textContent = f ? `${t("Format")}: ${f.hint}${f.example ? ` · ${t("Example: {0}.", f.example)}` : ""}` : "";
+					idNo.placeholder = (f && f.example) || "";
+				};
+				const check = () => {
+					if (!idType.value || !idNo.value.trim()) return;
+					const error = idNumberError(idType.value, idNo.value);
+					idNo.setAttribute("aria-invalid", error ? "true" : "false");
+					hint.classList.toggle("id-hint-bad", !!error);
+					if (error) hint.textContent = error;
+					else {
+						idNo.value = normaliseIdNumber(idType.value, idNo.value);
+						showHint();
+					}
+				};
+				idType.addEventListener("change", () => {
+					showHint();
+					check();
+				});
+				idNo.addEventListener("blur", check);
+				showHint();
 			}
 			const same = $("[data-same-as-contact]", form);
 			if (same) {
@@ -1405,7 +1456,10 @@
 				const idType = $('[name="identification_type"]', box);
 				const idNo = $('[name="identification_number"]', box);
 				if (!idType.value) return invalid(idType, t("Choose the ID type of every passenger."));
-				if (idNo.value.trim().length < 3) return invalid(idNo, t("Enter the ID number of every passenger."));
+				if (!idNo.value.trim()) return invalid(idNo, t("Enter the ID number of every passenger."));
+				const idError = idNumberError(idType.value, idNo.value);
+				if (idError) return invalid(idNo, `${t("Passenger {0}", box.dataset.paxIndex)}: ${idError}`);
+				idNo.value = normaliseIdNumber(idType.value, idNo.value);
 				const pax = {
 					seat_number: box.dataset.pax,
 					return_seat_number: box.dataset.retSeat || undefined,
@@ -1416,6 +1470,11 @@
 				};
 				passengers.push(pax);
 				remembered[box.dataset.pax] = { full_name: pax.full_name, telephone: tel.value, identification_type: pax.identification_type, identification_number: pax.identification_number };
+			}
+			const agree = form.elements.accept_terms;
+			if (agree && agree.required && !agree.checked) {
+				$("[data-terms-box]", form).classList.add("terms-missing");
+				return invalid(agree, t("Please read and accept the terms and conditions to continue."));
 			}
 			state.contact = { customer_name: name.value.trim(), customer_phone: phone.value, customer_email: email.value.trim(), passengers: remembered };
 			save();
@@ -1431,6 +1490,7 @@
 						customer_name: state.contact.customer_name,
 						customer_phone: normalized,
 						customer_email: state.contact.customer_email,
+						accept_terms: agree && agree.checked ? 1 : 0,
 						...(state.round && state.retMode
 							? {
 									journey_type: "Round Trip",
@@ -1470,6 +1530,14 @@
 				setLoading(btn, false);
 			}
 		});
+
+		const agreeBox = $("[data-terms-box]");
+		if (agreeBox) {
+			$("input", agreeBox).addEventListener("change", (e) => {
+				agreeBox.classList.toggle("terms-missing", !e.target.checked);
+				e.target.removeAttribute("aria-invalid");
+			});
+		}
 
 		$("[data-change-seats]").addEventListener("click", async () => {
 			clearInterval(holdTimer);
