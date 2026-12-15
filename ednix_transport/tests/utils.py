@@ -93,7 +93,7 @@ class TransportTestCase(FrappeTestCase):
 		tas.default_tax_template = None
 		tas.selling_price_list = default_selling_price_list(c, create=True)
 		tas.revenue_recognition_method = "At Confirmed Sale"
-		tas.invoice_mode = "Per Booking"
+		tas.invoice_mode = "Per Ticket"
 		tas.receivable_account = receivable
 		tas.customer_advance_account = cls.deferred_account
 		tas.transport_revenue_account = cls.revenue_account
@@ -218,7 +218,7 @@ class TransportTestCase(FrappeTestCase):
 			"UPDATE `tabTransport Schedule` SET status = 'Cancelled' WHERE bus = %s AND status NOT IN ('Cancelled', 'Completed')",
 			(BUS,),
 		)
-		self._set_settings(revenue_recognition_method="At Confirmed Sale", invoice_mode="Per Booking")
+		self._set_settings(revenue_recognition_method="At Confirmed Sale")
 
 	def _set_settings(self, **values):
 		frappe.db.set_value("Transport Accounting Settings", self.company, values)

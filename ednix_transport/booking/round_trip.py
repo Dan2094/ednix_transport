@@ -11,8 +11,8 @@ Booking or changing a return is only allowed on a trip that leaves at least
 ``return_booking_cutoff_hours`` (default 12) later. A return must also leave after the outbound
 trip arrives, from the outbound destination city back to the origin city.
 
-The return ticket is invoiced with the outbound ones, so cancellations, credit notes and refunds
-work on it like on any ticket.
+The return ticket gets its own Sales Invoice like any ticket, so cancellations, credit notes and refunds
+work on it as usual.
 """
 
 import frappe

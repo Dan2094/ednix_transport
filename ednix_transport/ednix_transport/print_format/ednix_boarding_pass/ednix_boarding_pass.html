@@ -7,6 +7,8 @@
 	.bp-stub { width: 27%; background: #0b6e4f; color: #fff; padding: 18px 16px; border-right: 2px dashed #fff; }
 	.bp-stub small { color: rgba(255, 255, 255, .8); }
 	.bp-price { font-size: 22px; font-weight: 800; margin: 2px 0 14px; }
+	.bp-bus { font-size: 16px; font-weight: 800; margin: 2px 0 14px; }
+	.bp-bus span { display: block; font-size: 10px; font-weight: 600; opacity: .85; }
 	.bp-big { font-size: 26px; font-weight: 800; line-height: 1.1; }
 	.bp-mid { font-size: 15px; font-weight: 800; padding-top: 6px; }
 	.bp-arr { font-size: 11px; font-weight: 600; line-height: 1.4; margin-top: 14px; }
@@ -30,6 +32,8 @@
 		<td class="bp-stub" rowspan="2">
 			<small>{{ _("Price") }}</small>
 			<div class="bp-price">{{ p.price }}</div>
+			<small>{{ _("Bus No.") }}</small>
+			<div class="bp-bus">{{ (p.bus_code or "—") | e }}{% if p.bus_plate %}<span>{{ p.bus_plate | e }}</span>{% endif %}</div>
 			<table style="width:100%"><tr>
 				<td><small>{{ _("Seat") }}</small><div class="bp-big">{{ p.seat | e }}</div></td>
 				<td><small>{{ _("Class") }}</small><div class="bp-mid">{{ p.travel_class | e }}</div></td>

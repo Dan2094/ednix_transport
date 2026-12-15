@@ -263,8 +263,10 @@ function ednix_book_return(frm) {
 				);
 				return;
 			}
+			const state = { trip: null, seats: [] };
 			const dialog = new frappe.ui.Dialog({
 				title: __("Book Return {0} → {1}", [info.from_city, info.to_city]),
+				size: "large",
 				fields: [
 					{
 						fieldname: "info",
@@ -290,37 +292,33 @@ function ednix_book_return(frm) {
 							value: t.name,
 							checked: 1,
 						})),
+						onchange: () => paintSeats(),
 					},
 					{
-						fieldname: "schedule",
-						label: __("Return Trip"),
-						fieldtype: "Link",
-						options: "Transport Schedule",
+						fieldname: "date",
+						label: __("Return Date"),
+						fieldtype: "Date",
 						reqd: 1,
-						get_query: () => ({
-							filters: {
-								departure_datetime: [">=", info.earliest_departure],
-								status: ["in", ["Scheduled", "Open for Booking"]],
-							},
-						}),
+						default: info.earliest_departure.slice(0, 10),
+						onchange: () => loadTrips(),
 					},
-					{
-						fieldname: "seat_numbers",
-						label: __("Seats"),
-						fieldtype: "Data",
-						reqd: 1,
-						description: __("One free seat per ticket, in the same order, separated by commas (e.g. 3A, 3B)."),
-					},
+					{ fieldname: "trips", label: __("Return Trip"), fieldtype: "HTML" },
+					{ fieldname: "seat_map", label: __("Seats"), fieldtype: "HTML" },
 				],
 				primary_action_label: __("Book Return"),
 				primary_action(values) {
+					const count = (values.tickets || []).length;
+					if (!state.trip) return frappe.msgprint(__("Choose the return trip."));
+					if (state.seats.length !== count) {
+						return frappe.msgprint(__("Choose {0} seat(s), one per return ticket.", [count]));
+					}
 					frappe
 						.call({
 							method: "ednix_transport.api.agency.book_return",
 							args: {
 								booking: frm.doc.name,
-								schedule: values.schedule,
-								seat_numbers: values.seat_numbers,
+								schedule: state.trip,
+								seat_numbers: JSON.stringify(state.seats),
 								tickets: JSON.stringify(values.tickets),
 							},
 							freeze: true,
@@ -332,6 +330,119 @@ function ednix_book_return(frm) {
 						});
 				},
 			});
+			const wrap = (name) => dialog.fields_dict[name].$wrapper;
+			const ticketCount = () => (dialog.get_value("tickets") || []).length;
+
+			function loadTrips() {
+				const date = dialog.get_value("date");
+				state.trip = null;
+				state.seats = [];
+				wrap("seat_map").empty();
+				if (!date) return;
+				wrap("trips").html(`<p class="text-muted">${__("Loading...")}</p>`);
+				frappe
+					.call({
+						method: "ednix_transport.api.agency.return_trips",
+						args: { booking: frm.doc.name, date },
+						type: "GET",
+					})
+					.then((res) => {
+						const trips = res.message.trips || [];
+						if (!trips.length) {
+							wrap("trips").html(
+								`<p class="text-muted">${__("No return trip on this day. Try another date.")}</p>`
+							);
+							return;
+						}
+						wrap("trips").html(
+							`<div class="edx-ret-trips">${trips
+								.map(
+									(t) => `<button type="button" class="btn btn-default btn-sm edx-ret-trip" data-trip="${frappe.utils.escape_html(t.name)}">
+								<b>${frappe.utils.escape_html(t.departure_time)}</b> → ${frappe.utils.escape_html(t.arrival_time)}
+								· ${frappe.utils.escape_html(t.from_terminal || "")} · ${frappe.utils.escape_html(t.name)}
+								· ${__("{0} seats", [t.seats_left])}</button>`
+								)
+								.join("")}</div>`
+						);
+						wrap("trips")
+							.find(".edx-ret-trip")
+							.on("click", function () {
+								wrap("trips").find(".edx-ret-trip").removeClass("btn-primary").addClass("btn-default");
+								$(this).removeClass("btn-default").addClass("btn-primary");
+								state.trip = this.dataset.trip;
+								state.seats = [];
+								loadSeats();
+							});
+					});
+			}
+
+			function loadSeats() {
+				wrap("seat_map").html(`<p class="text-muted">${__("Loading...")}</p>`);
+				frappe
+					.call({
+						method: "ednix_transport.api.agency.return_seat_map",
+						args: { booking: frm.doc.name, schedule: state.trip },
+						type: "GET",
+					})
+					.then((res) => {
+						state.map = res.message;
+						state.seats = state.map.seats.filter((s) => s.mine).map((s) => s.seat_number);
+						paintSeats();
+					});
+			}
+
+			function paintSeats() {
+				const map = state.map;
+				if (!map || !state.trip) return;
+				const byPos = new Map(map.seats.map((s) => [`${s.row_number}-${s.column_number}`, s]));
+				let cells = "";
+				for (let r = 1; r <= map.rows; r++) {
+					for (let c = 1; c <= map.columns; c++) {
+						const s = byPos.get(`${r}-${c}`);
+						if (!s) {
+							cells += "<span></span>";
+							continue;
+						}
+						const free = s.status === "Available";
+						const on = state.seats.includes(s.seat_number);
+						cells += `<button type="button" class="edx-seat ${on ? "on" : ""}" data-seat="${frappe.utils.escape_html(
+							s.seat_number
+						)}" ${free ? "" : "disabled"}>${frappe.utils.escape_html(s.seat_number)}</button>`;
+					}
+				}
+				const free = map.seats.filter((s) => s.status === "Available").length;
+				wrap("seat_map").html(`
+					<style>
+						.edx-ret-trips { display: grid; gap: 6px; }
+						.edx-ret-trips .btn { text-align: left; white-space: normal; }
+						.edx-seats { display: grid; grid-template-columns: repeat(${map.columns}, 44px); gap: 6px; margin-top: 6px; }
+						.edx-seat { height: 40px; border-radius: 8px; border: 1.5px solid var(--border-color); background: var(--card-bg); font-weight: 600; font-size: 12px; }
+						.edx-seat:hover:not([disabled]) { border-color: var(--primary); }
+						.edx-seat.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+						.edx-seat[disabled] { background: var(--gray-200); color: var(--gray-500); cursor: not-allowed; }
+					</style>
+					<p class="text-muted">${
+						free
+							? __("Click {0} free seat(s), one per return ticket. Selected: {1}", [
+									ticketCount(),
+									state.seats.join(", ") || "—",
+							  ])
+							: __("No seat on this trip is covered by the return ticket (same class and fare). Choose another trip.")
+					}</p>
+					<div class="edx-seats">${cells}</div>`);
+				wrap("seat_map")
+					.find(".edx-seat")
+					.on("click", function () {
+						const seat = this.dataset.seat;
+						if (state.seats.includes(seat)) state.seats = state.seats.filter((x) => x !== seat);
+						else if (state.seats.length < ticketCount()) state.seats.push(seat);
+						else if (ticketCount() === 1) state.seats = [seat];
+						else return frappe.show_alert({ message: __("Choose {0} seat(s), one per return ticket.", [ticketCount()]), indicator: "orange" });
+						paintSeats();
+					});
+			}
+
 			dialog.show();
+			loadTrips();
 		});
 }

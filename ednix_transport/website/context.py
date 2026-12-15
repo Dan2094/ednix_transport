@@ -14,6 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, now_datetime
 
+from ednix_transport.ticketing.verification import is_staff
 from ednix_transport.website.data import round_trip_config
 from ednix_transport.website.i18n import js_strings
 from ednix_transport.website.language import website_language
@@ -126,6 +127,8 @@ def build_context(context, page: str, title: str | None = None):
 		{"route": f"/{WEBSITE_ROUTE}/agencies", "label": _("Agencies"), "key": "agencies"},
 		{"route": f"/{WEBSITE_ROUTE}/help", "label": _("Help centre"), "key": "help"},
 	]
+	if is_staff():
+		context.nav.append({"route": f"/{WEBSITE_ROUTE}/scan", "label": _("Scan tickets"), "key": "scan"})
 	context.js_config = safe_json(
 		{
 			"base": f"/{WEBSITE_ROUTE}",

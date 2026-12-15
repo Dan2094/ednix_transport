@@ -875,6 +875,36 @@ body[data-page="book"] .to-top { display: none; }
 	.verify-line { width: 2px; height: 44px; margin-left: 1rem; background: repeating-linear-gradient(180deg, var(--primary) 0 8px, transparent 8px 14px); }
 }
 
+/* Ticket scanner (/travel/scan). */
+.scan-head { background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #000)); }
+.scan-body { padding: 1.4rem 1.5rem 1.5rem; display: grid; gap: 1rem; }
+.scan-view { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; aspect-ratio: 4 / 3; max-height: 62vh; }
+.scan-view[hidden] { display: none; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.scan-frame i { width: min(62%, 280px); aspect-ratio: 1; border-radius: 18px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 38%); border: 3px solid rgb(255 255 255 / 92%); position: relative; overflow: hidden; }
+.scan-frame i::after { content: ""; position: absolute; left: 6%; right: 6%; height: 2px; background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: scan-line 2.2s ease-in-out infinite; }
+@keyframes scan-line { 0%, 100% { top: 10%; } 50% { top: 88%; } }
+.scan-status:empty { display: none; }
+.scan-status { margin: 0; min-height: 1.4em; text-align: center; font-weight: 600; color: var(--ink-2); }
+.scan-status.scan-ok { color: #0a7d4f; }
+.scan-status.scan-bad { color: #b3261e; }
+.scan-status.scan-warn { color: #9a5b00; }
+.scan-actions { display: grid; gap: .7rem; justify-items: center; }
+.scan-actions .btn { width: 100%; max-width: 380px; min-width: 0; justify-content: center; white-space: normal; text-align: center; line-height: 1.3; }
+.scan-actions [hidden] { display: none; }
+.scan-photo { position: relative; cursor: pointer; }
+.scan-photo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.scan-lookup { border-top: 1px dashed var(--line); padding-top: 1rem; display: grid; gap: .45rem; }
+.scan-lookup label { font-weight: 600; font-size: .9rem; color: var(--ink-2); }
+.scan-lookup-row { display: flex; gap: .5rem; }
+.scan-lookup-row .input { flex: 1; min-width: 0; text-transform: uppercase; }
+.scan-staff { padding: 0; overflow-wrap: anywhere; }
+.scan-body > * { min-width: 0; }
+@media (max-width: 560px) { .scan-head { align-items: flex-start; } .scan-head .verify-badge { width: 48px; height: 48px; } .scan-body { padding: 1.1rem 1rem 1.2rem; } }
+.verify-next { padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .scan-frame i::after { animation: none; top: 50%; } }
+
 /* Date inputs show dd-mm-yyyy whatever the browser's language (see initDateFields). */
 .dmy-box { position: relative; }
 input.dmy { color: transparent; caret-color: transparent; cursor: pointer; }
@@ -904,7 +934,6 @@ input.dmy::-webkit-datetime-edit { opacity: 0; }
 }
 .bt-stub small { opacity: .8; }
 .bt-price strong { display: block; font-size: 1.55rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
-.bt-dir { font-size: 1.1rem; opacity: .9; line-height: 1; }
 .bt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: auto; }
 .bt-pair strong { display: block; font-size: 1.7rem; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
 .bt-pair div + div strong { font-size: 1.05rem; padding-top: .45rem; }
@@ -947,7 +976,6 @@ input.dmy::-webkit-datetime-edit { opacity: 0; }
 	.bticket { grid-template-columns: 1fr; }
 	.bt-stub { display: grid; grid-template-columns: 1fr auto; align-items: end; }
 	.bt-stub::after { top: auto; bottom: -1px; left: 14px; right: 14px; width: auto; height: 2px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .8) 0 6px, transparent 6px 12px); }
-	.bt-dir { display: none; }
 	.bt-pair { margin-top: 0; }
 	.bt-arrival { grid-column: 1 / -1; }
 	.bt-body { grid-template-columns: auto 1fr; }
@@ -961,4 +989,12 @@ input.dmy::-webkit-datetime-edit { opacity: 0; }
 	.ticket-grid { max-width: none; }
 	.bticket { box-shadow: none; border: 1px solid #000; break-inside: avoid; page-break-inside: avoid; margin-bottom: 1rem; }
 	.bt-stub, .bt-head, .bticket { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Bus number on the ticket stub, between the price and the seat. */
+.bt-bus strong { display: block; font-size: 1.2rem; font-weight: 800; line-height: 1.15; letter-spacing: .01em; overflow-wrap: anywhere; }
+.bt-bus span { display: block; font-size: .75rem; opacity: .85; font-weight: 600; }
+@media (max-width: 760px) {
+	.bt-stub { grid-template-columns: 1fr 1fr; }
+	.bt-pair { grid-column: 1 / -1; }
 }

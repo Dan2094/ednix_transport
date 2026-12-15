@@ -106,7 +106,7 @@ class TestCancellations(TransportTestCase):
 		self.assertEqual(result["refund_percent"], 100)
 		self.assertEqual(result["refund_amount"], grand_total)
 		self.assertEqual(result["retained_amount"], 0)
-		self.assertEqual(len(result["credit_notes"]), 1)
+		self.assertEqual(len(result["credit_notes"]), 2)  # one per ticket invoice
 		for seat in ("1A", "1B"):
 			self.assertEqual(self._seat_status(sched, seat), "Available")
 			ticket = frappe.get_doc("Transport Ticket", self._ticket(booking, seat))
@@ -217,7 +217,6 @@ class TestCancellations(TransportTestCase):
 		self.assertEqual(self._balance(self.revenue_account, vouchers), -12000.0)
 
 	def test_per_ticket_invoices_are_credited_individually(self):
-		self._set_settings(invoice_mode="Per Ticket")
 		_sched, booking, _tx, res = self._confirmed(seats=("1A", "1B"))
 		self.assertEqual(len(res["sales_invoices"]), 2)
 		ticket_b = self._ticket(booking, "1B")

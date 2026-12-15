@@ -42,6 +42,9 @@
 				<div class="to"><small>{{ _("Arrive") }}</small><strong>{{ (v.return_to_city or "") | e }}</strong>{% if v.valid_until %}<span>{{ _("Valid until {0}").format(v.valid_until) }}</span>{% endif %}</div>
 				{%- endif %}
 			</div>
+			{%- if v.by_number %}
+			<p class="notice notice-warn verify-date-warn verify-by-number">{{ ui.icon("user") }}<span>{{ _("Checked by ticket number, without the QR code: compare the passenger's ID document before boarding.") }}</span></p>
+			{%- endif %}
 			{%- if trip and ok and not trip.is_today %}
 			<p class="notice notice-warn verify-date-warn">{{ ui.icon("calendar") }}<span>{{ _("This ticket is for {0}, not today.").format(trip.departure_date) }}</span></p>
 			{%- endif %}
@@ -92,6 +95,11 @@
 			{%- elif not v.staff %}
 			<p class="verify-foot muted">{{ _("Show this page or the QR code to the agent when boarding.") }}</p>
 			{%- endif %}
+			{%- endif %}
+			{%- if from_scan or v.staff %}
+			<div class="verify-actions verify-next">
+				<a class="btn btn-ghost" href="{{ base }}/scan">{{ ui.icon("qr") }} {{ _("Scan next ticket") }}</a>
+			</div>
 			{%- endif %}
 		</div>
 	</div>

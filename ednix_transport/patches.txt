@@ -5,3 +5,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 ednix_transport.patches.v1_1.mark_vip_travel_classes
 ednix_transport.patches.v1_1.use_dd_mm_yyyy_dates
+ednix_transport.patches.v1_1.invoice_per_ticket

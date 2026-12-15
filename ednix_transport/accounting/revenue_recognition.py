@@ -21,7 +21,7 @@ def recognize_revenue_for_schedule(schedule_name: str) -> str | None:
 		return None
 
 	# Lines of the tickets that travelled on this trip and still sit in the deferred account. Matched
-	# on the ticket's own trip: a round trip's return line is on the outbound invoice.
+	# on the ticket's own trip (each ticket, a return included, has its own invoice).
 	rows = _deferred_lines(settings, "tt.schedule = %(schedule)s", {"schedule": schedule_name})
 	posting_date = getdate(sched.actual_arrival_datetime) if sched.actual_arrival_datetime else nowdate()
 	je_name = _post_recognition(

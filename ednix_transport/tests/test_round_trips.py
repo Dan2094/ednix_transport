@@ -180,7 +180,7 @@ class TestRoundTrips(TransportTestCase):
 
 	# ------------------------------------------------------------------ dated returns
 
-	def test_dated_round_trip_sells_both_legs_on_one_invoice(self):
+	def test_dated_round_trip_invoices_every_ticket(self):
 		outbound = self._schedule(48)
 		ret = self._schedule(96, route=RETURN_ROUTE)
 		booking = self._round_trip(outbound, ret)
@@ -209,8 +209,10 @@ class TestRoundTrips(TransportTestCase):
 		invoices = frappe.get_all(
 			"Sales Invoice",
 			filters={"custom_transport_booking": booking.name, "docstatus": 1},
-			fields=["name", "grand_total"],
+			fields=["name", "grand_total", "custom_transport_ticket"],
 		)
+		self.assertEqual(len(invoices), 4)  # 2 outbound + 2 return tickets, one invoice each
+		self.assertIn(returns[0].name, [i.custom_transport_ticket for i in invoices])
 		self.assertEqual(sum(flt(i.grand_total) for i in invoices), flt(booking.grand_total))
 		lines = frappe.get_all(
 			"Sales Invoice Item",
@@ -264,8 +266,20 @@ class TestRoundTrips(TransportTestCase):
 		self.assertIn(later.name, [t["name"] for t in options["trips"]])
 		self.assertNotIn(soon.name, [t["name"] for t in options["trips"]])
 
+		# The desk "Book Return" dialog lists the allowed trips and their seat map.
+		from ednix_transport.api import agency
+
+		desk_trips = agency.return_trips(booking.name, str(getdate(later.departure_datetime)))
+		self.assertIn(later.name, [t["name"] for t in desk_trips["trips"]])
+		self.assertNotIn(soon.name, [t["name"] for t in desk_trips["trips"]])
+		desk_map = agency.return_seat_map(booking.name, later.name)
+		seats = {s["seat_number"]: s for s in desk_map["seats"]}
+		self.assertEqual(seats["1B"]["status"], "Available")
+
 		hold = create_seat_holds(later.name, ["1B"], session_id="ret")
 		round_trip.book_return(booking.name, later.name, ["1B"], hold_token=hold["hold_token"])
+		desk_map = agency.return_seat_map(booking.name, later.name)
+		self.assertTrue({s["seat_number"]: s for s in desk_map["seats"]}["1B"].get("mine"))
 		ticket = frappe.get_doc("Transport Ticket", ticket.name)
 		self.assertEqual(
 			(ticket.ticket_status, ticket.schedule, ticket.seat_number), ("Issued", later.name, "1B")

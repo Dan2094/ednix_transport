@@ -132,64 +132,51 @@ def _price_rows_by_ticket(booking_doc, tickets) -> dict:
 
 
 def create_and_submit_booking_invoices(booking_doc, tickets: list) -> list[str]:
-	"""Idempotently creates and submits the Sales Invoice(s) of a confirmed booking.
+	"""Idempotently creates and submits one Sales Invoice per ticket of a confirmed booking.
 
-	'Per Booking' = one invoice with one line per ticket.
-	'Per Ticket'  = one invoice per passenger ticket.
+	Every ticket sold is its own invoice: the ticket links to its invoice and the invoice
+	links back to the ticket. The booking's payment is allocated across these invoices.
 	"""
-	existing_invoices = frappe.get_all(
-		"Sales Invoice",
-		filters={"custom_transport_booking": booking_doc.name, "docstatus": 1, "is_return": 0},
-		pluck="name",
-		order_by="creation asc",
-	)
-	if existing_invoices:
+	existing = {
+		row.custom_transport_ticket: row.name
+		for row in frappe.get_all(
+			"Sales Invoice",
+			filters={"custom_transport_booking": booking_doc.name, "docstatus": 1, "is_return": 0},
+			fields=["name", "custom_transport_ticket"],
+			order_by="creation asc",
+		)
+	}
+	pending = [t for t in tickets if t.name not in existing and not t.get("sales_invoice")]
+	if not pending and existing:
 		if not booking_doc.sales_invoice:
-			booking_doc.db_set("sales_invoice", existing_invoices[0], update_modified=False)
-		return existing_invoices
+			booking_doc.db_set("sales_invoice", next(iter(existing.values())), update_modified=False)
+		return list(existing.values())
 
 	settings = validate_company_accounting_settings(booking_doc.company)
 	sched = frappe.get_doc("Transport Schedule", booking_doc.schedule)
 	income_account = get_income_account(settings)
 	cost_center = get_booking_cost_center(booking_doc, settings)
 	tax_template_name = booking_doc.taxes_and_charges
-	price_rows = _price_rows_by_ticket(booking_doc, tickets)
+	price_rows = _price_rows_by_ticket(booking_doc, pending)
 
 	created_invoices = []
-
-	if settings.invoice_mode == "Per Ticket":
-		for tkt in tickets:
-			seat_row = price_rows[tkt.name]
-			si = _build_base_sales_invoice(booking_doc, sched, settings, cost_center)
-			si.append("items", _ticket_item_row(settings, sched, tkt, seat_row, income_account, cost_center))
-			si = _finalise_and_submit(si, tax_template_name, seat_row.total_amount, booking_doc.currency)
-
-			tkt.db_set(
-				{"sales_invoice": si.name, "invoice_item_reference": si.items[0].name}, update_modified=False
-			)
-			created_invoices.append(si.name)
-	else:
+	for tkt in pending:
+		seat_row = price_rows[tkt.name]
 		si = _build_base_sales_invoice(booking_doc, sched, settings, cost_center)
-		for tkt in tickets:
-			si.append(
-				"items",
-				_ticket_item_row(settings, sched, tkt, price_rows[tkt.name], income_account, cost_center),
-			)
-		expected = sum(flt(price_rows[t.name].total_amount) for t in tickets)
-		si = _finalise_and_submit(si, tax_template_name, expected, booking_doc.currency)
+		si.custom_transport_ticket = tkt.name
+		si.append("items", _ticket_item_row(settings, sched, tkt, seat_row, income_account, cost_center))
+		si = _finalise_and_submit(si, tax_template_name, seat_row.total_amount, booking_doc.currency)
 
-		item_by_ticket = {row.custom_transport_ticket: row.name for row in si.items}
-		for tkt in tickets:
-			tkt.db_set(
-				{"sales_invoice": si.name, "invoice_item_reference": item_by_ticket.get(tkt.name)},
-				update_modified=False,
-			)
+		tkt.db_set(
+			{"sales_invoice": si.name, "invoice_item_reference": si.items[0].name}, update_modified=False
+		)
 		created_invoices.append(si.name)
 
-	if created_invoices:
-		booking_doc.db_set("sales_invoice", created_invoices[0], update_modified=False)
+	invoices = [name for name in existing.values() if name] + created_invoices
+	if invoices and not booking_doc.sales_invoice:
+		booking_doc.db_set("sales_invoice", invoices[0], update_modified=False)
 
-	return created_invoices
+	return invoices
 
 
 def on_sales_invoice_cancel(doc, method=None):

@@ -64,6 +64,11 @@ def my_return_trips(booking_reference: str, customer_phone: str, date: str | Non
 	booking = frappe.get_doc(
 		"Transport Booking", _get_booking_for_customer(booking_reference, customer_phone)
 	)
+	return _ok(return_trips_for(booking, date))
+
+
+def return_trips_for(booking, date: str | None = None) -> dict:
+	"""Trips a round trip's return can go on (one day), for the customer page and the desk."""
 	if booking.journey_type != round_trip.ROUND_TRIP:
 		raise round_trip.ReturnNotAllowed(_("Booking {0} is not a round trip.").format(booking.name))
 	tickets = round_trip.changeable_return_tickets(booking.name)
@@ -81,7 +86,7 @@ def my_return_trips(booking_reference: str, customer_phone: str, date: str | Non
 	for d in result["days"]:
 		d["price_from"] = None
 	result["tickets"] = [{"ticket": t.name, "passenger_name": t.passenger_name} for t in tickets]
-	return _ok(result)
+	return result
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
@@ -91,6 +96,12 @@ def my_return_seat_map(booking_reference: str, customer_phone: str, schedule: st
 	booking = frappe.get_doc(
 		"Transport Booking", _get_booking_for_customer(booking_reference, customer_phone)
 	)
+	return _ok(return_seat_map_for(booking, schedule))
+
+
+def return_seat_map_for(booking, schedule: str) -> dict:
+	"""Seat map of ``schedule`` for a round trip's return: only the seats its tickets cover can
+	be picked, and seats the booking already holds there can be kept."""
 	tickets = round_trip.changeable_return_tickets(booking.name)
 	if not tickets:
 		raise round_trip.ReturnNotAllowed(_("There is no return left to book or change on this booking."))
@@ -103,13 +114,12 @@ def my_return_seat_map(booking_reference: str, customer_phone: str, schedule: st
 		return round_trip.seat_covered(sched, inv, ref.travel_class, ref.reference_fare)
 
 	result = seat_map_data(sched, price=lambda inv: 0, selectable=covered)
-	# Seats this booking already holds on the trip can be kept.
 	mine = {t.seat_number for t in tickets if t.schedule == sched.name and t.ticket_status == "Issued"}
 	for seat in result["seats"]:
 		if seat["seat_number"] in mine:
 			seat["status"] = "Available"
 			seat["mine"] = True
-	return _ok(result)
+	return result
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

@@ -16,4 +16,5 @@ def get_context(context):
 	form = frappe.form_dict
 	context.ticket_key = (form.get("k") or "").strip()[:200]
 	context.v = ticket_details((form.get("t") or "").strip()[:140], context.ticket_key)
+	context.from_scan = form.get("scan") == "1"
 	return context

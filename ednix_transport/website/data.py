@@ -524,7 +524,16 @@ def _trip_info(sched) -> dict:
 		"estimated_arrival_datetime": str(sched.estimated_arrival_datetime),
 		"travel_class": sched.travel_class,
 		"status": sched.status,
+		**bus_numbers(sched.bus),
 	}
+
+
+def bus_numbers(bus: str | None) -> dict:
+	"""The bus's fleet number (painted on the coach) and its registration plate."""
+	if not bus:
+		return {"bus_code": "", "bus_plate": ""}
+	plate = frappe.get_cached_value("Transport Bus", bus, "registration_number")
+	return {"bus_code": bus, "bus_plate": plate or ""}
 
 
 def _round_trip_info(bk, tickets) -> dict | None:

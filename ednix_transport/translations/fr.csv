@@ -485,3 +485,75 @@ Driver's signature,Signature du chauffeur
 Hostess's signature,Signature de l'hôtesse
 Agency stamp and signature,Cachet et signature de l'agence
 Printed on {0} by {1}.,Imprimé le {0} par {1}.
+Payment method must be one of: {0}.,Le moyen de paiement doit être l'un de : {0}.
+You are not allowed to change bookings.,Vous n'êtes pas autorisé à modifier les réservations.
+You are not allowed to take payments.,Vous n'êtes pas autorisé à encaisser des paiements.
+Expected a list.,Une liste est attendue.
+Amount,Montant
+Book Return,Réserver le retour
+Book Return {0} → {1},Réserver le retour {0} → {1}
+Cancel Booking,Annuler la réservation
+Cancel Booking {0},Annuler la réservation {0}
+Cancelled. Refund {0}: {1} to pay back.,Annulée. Remboursement {0} : {1} à rembourser.
+Choose the return trip.,Choisissez le voyage retour.
+"Choose {0} seat(s), one per return ticket.","Choisissez {0} place(s), une par billet retour."
+"Click {0} free seat(s), one per return ticket. Selected: {1}","Cliquez sur {0} place(s) libre(s), une par billet retour. Sélection : {1}"
+Collect,Encaisser
+Confirm Payment and Issue Tickets,Confirmer le paiement et émettre les billets
+Contacting provider...,Contact de l'opérateur...
+Issuing tickets...,Émission des billets...
+Leave empty to apply the refund policy.,Laissez vide pour appliquer la politique de remboursement.
+Loading...,Chargement...
+No return trip on this day. Try another date.,Aucun voyage retour ce jour-là. Essayez une autre date.
+No seat on this trip is covered by the return ticket (same class and fare). Choose another trip.,Aucune place de ce voyage n'est couverte par le billet retour (même classe et même tarif). Choisissez un autre voyage.
+"Not paid yet: the seats are released, nothing is refunded.","Pas encore payé : les places sont libérées, rien n'est remboursé."
+Optional for cash.,Facultatif pour les espèces.
+Override Refund % (managers only),Forcer le % de remboursement (responsables uniquement)
+Paid By,Payé par
+Paid. Tickets issued.,Payé. Billets émis.
+Payer Phone,Téléphone du payeur
+Payment {0}: {1},Paiement {0} : {1}
+Provider,Opérateur
+Reason,Motif
+Receipt / Transfer Reference,Référence du reçu / virement
+Record Agency Payment,Enregistrer un paiement en agence
+"Refund {0}: {1} credited, {2} retained.","Remboursement {0} : {1} crédité, {2} retenu."
+Request Mobile Money,Demander un paiement Mobile Money
+Return Date,Date de retour
+Return Trip,Voyage retour
+Return booked.,Retour réservé.
+Return tickets,Billets retour
+Send,Envoyer
+Send payment prompt to customer's phone,Envoyer la demande de paiement au téléphone du client
+Take payment at the counter,Encaisser au guichet
+Tickets to cancel,Billets à annuler
+per ticket,par billet
+Bus No.,N° du bus
+"Camera access was refused. Allow it in the browser settings, or take a photo of the QR code instead.","L'accès à la caméra a été refusé. Autorisez-le dans les réglages du navigateur, ou prenez plutôt une photo du code QR."
+Looking for a QR code…,Recherche d'un code QR…
+"No QR code found in this photo. Take it closer, sharp and well lit.","Aucun code QR trouvé sur cette photo. Prenez-la de plus près, nette et bien éclairée."
+No camera found on this device. Choose a photo of the QR code instead.,Aucune caméra sur cet appareil. Choisissez plutôt une photo du code QR.
+No free seat left on this trip. Choose another return trip.,Plus aucune place libre sur ce voyage. Choisissez un autre voyage retour.
+"No seat on this trip is covered by your return ticket (same class and fare). Choose another trip, or ask an agency.",Aucune place de ce voyage n'est couverte par votre billet retour (même classe et même tarif). Choisissez un autre voyage ou adressez-vous à une agence.
+Reading the photo…,Lecture de la photo…
+The QR reader could not be loaded. Check your internet and try again.,Le lecteur de QR n'a pas pu être chargé. Vérifiez votre connexion et réessayez.
+The camera could not be started.,La caméra n'a pas pu être démarrée.
+The live camera needs a secure (https) connection. Take a photo of the QR code instead.,La caméra en direct nécessite une connexion sécurisée (https). Prenez plutôt une photo du code QR.
+This QR code is not a ticket.,Ce code QR n'est pas un billet.
+This file is not an image.,Ce fichier n'est pas une image.
+Ticket found. Opening…,Billet trouvé. Ouverture…
+No ticket with this number.,Aucun billet avec ce numéro.
+Scan tickets,Scanner les billets
+Scan Tickets,Scanner les billets
+Boarding agents: sign in to confirm boarding from this page.,Agents d'embarquement : connectez-vous pour confirmer l'embarquement depuis cette page.
+Check,Vérifier
+Point the camera at the QR code printed on the ticket or shown on the passenger's phone.,Pointez la caméra vers le code QR imprimé sur le billet ou affiché sur le téléphone du passager.
+QR code damaged? Enter the ticket number,Code QR abîmé ? Saisissez le numéro du billet
+Scan a ticket,Scanner un billet
+Staff sign in,Connexion du personnel
+Start the camera,Démarrer la caméra
+Stop the camera,Arrêter la caméra
+Take or choose a photo of the QR code,Prendre ou choisir une photo du code QR
+"Checked by ticket number, without the QR code: compare the passenger's ID document before boarding.","Vérifié par numéro de billet, sans le code QR : contrôlez la pièce d'identité du passager avant l'embarquement."
+Scan next ticket,Scanner le billet suivant
+Every ticket is its own Sales Invoice.,Chaque billet est une facture de vente distincte.

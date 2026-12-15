@@ -161,6 +161,38 @@ class TestTicketFeatures(TransportTestCase):
 		self.assertEqual(verification.board(ticket, secret)["state"], "boarded")
 		self.assertEqual(frappe.db.get_value("Transport Ticket", ticket, "boarded_at"), boarded_at)
 
+	def test_scanner_page_and_staff_lookup_by_ticket_number(self):
+		_sched, _booking, secrets = self._issued()
+		ticket, secret = next(iter(secrets.items()))
+
+		# The scanner works for anyone; only staff get the ticket-number lookup and the nav link.
+		status, html = self._render("travel/scan")
+		self.assertEqual(status, 200)
+		self.assertIn("data-scanner", html)
+		self.assertIn("/assets/ednix_transport/js/vendor/jsQR.js", html)
+		self.assertNotIn("data-scan-lookup", html)
+		self.assertNotIn('href="/travel/scan"', html)
+		status, html = self._render("travel/scan", user="Administrator")
+		self.assertIn("data-scan-lookup", html)
+		self.assertIn('href="/travel/scan"', html)
+
+		# A guest cannot look a ticket up without its QR secret.
+		status, html = self._render("travel/verify", t=ticket, scan="1")
+		self.assertIn('data-verify-state="invalid"', html)
+		self.assertNotIn("Passenger 1A", html)
+		self.assertIn("/travel/scan", html, "scanned pages offer to scan the next ticket")
+
+		# Staff can, and the page asks them to check the ID document.
+		status, html = self._render("travel/verify", user="Administrator", t=ticket.lower(), scan="1")
+		self.assertIn('data-verify-state="valid"', html)
+		self.assertIn("Passenger 1A", html)
+		self.assertIn("verify-by-number", html)
+		self.assertIn("data-board", html)
+		self.assertEqual(verification.ticket_details("TKT-NOPE", "", staff=True)["state"], "invalid")
+
+		self.assertEqual(verification.board(ticket, "")["state"], "boarded")
+		self.assertEqual(verification.ticket_details(ticket, secret, staff=False)["state"], "boarded")
+
 	def test_older_qr_codes_are_still_accepted(self):
 		_sched, _booking, secrets = self._issued()
 		ticket, secret = next(iter(secrets.items()))

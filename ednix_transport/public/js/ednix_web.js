@@ -804,7 +804,7 @@
 		return `<article class="ticket bticket ${cancelled ? "cancelled" : ""} ${open ? "ticket-open" : ""}">
 			<aside class="bt-stub">
 				<div class="bt-price"><small>${esc(t("Price"))}</small><strong>${esc(fmt.money(tk.total_amount, d.currency))}</strong></div>
-				<span class="bt-dir" aria-hidden="true">${tk.leg === "Return" ? "↩" : "↘"}</span>
+				<div class="bt-bus"><small>${esc(t("Bus No."))}</small><strong>${esc(tr && tr.bus_code ? tr.bus_code : "—")}</strong>${tr && tr.bus_plate ? `<span>${esc(tr.bus_plate)}</span>` : ""}</div>
 				<div class="bt-pair">
 					<div><small>${esc(t("Seat"))}</small><strong>${esc(tk.seat_number || "—")}</strong></div>
 					<div><small>${esc(t("Class"))}</small><strong>${esc(tk.travel_class || "—")}</strong></div>
@@ -1207,6 +1207,9 @@
 			}
 			mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
 			mapEl.innerHTML = seatGridHTML(data, state.retSeats, mine, trip.currency);
+			if (!data.seats.some((x) => x.status === "Available" || mine.has(x.seat_number))) {
+				mapEl.insertAdjacentHTML("beforebegin", `<div class="notice notice-warn">${esc(t("No free seat left on this trip. Choose another return trip."))}</div>`);
+			}
 			$("[data-return-continue]", retPanel).disabled = !returnReady();
 			renderSummary();
 		}
@@ -1736,6 +1739,9 @@
 				}
 				mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
 				mapEl.innerHTML = seatGridHTML(data, st.seats, new Set(), d.currency, { showPrice: false });
+				if (!data.seats.some((x) => x.status === "Available")) {
+					mapEl.insertAdjacentHTML("beforebegin", `<div class="notice notice-warn" data-no-seat>${esc(t("No seat on this trip is covered by your return ticket (same class and fare). Choose another trip, or ask an agency."))}</div>`);
+				}
 			}
 
 			body.addEventListener("click", (e) => {
@@ -1973,6 +1979,241 @@
 		});
 	}
 
+	// ------------------------------------------------------------------ ticket scanner
+
+	// Verification link for a scanned code: the link printed in the QR code (opened on this site,
+	// whatever host it names) or the older "EDNIX-TKT:<ticket>:<secret>" text.
+	function scannedTicketLink(text, verifyBase) {
+		text = (text || "").trim();
+		let ticket = "";
+		let key = "";
+		if (/^https?:\/\//i.test(text)) {
+			let url;
+			try {
+				url = new URL(text);
+			} catch (e) {
+				return null;
+			}
+			if (!/\/verify\/?$/.test(url.pathname)) return null;
+			ticket = url.searchParams.get("t") || "";
+			key = url.searchParams.get("k") || "";
+		} else {
+			const parts = text.split(":");
+			if (parts.length === 3 && parts[0] === "EDNIX-TKT") [, ticket, key] = parts;
+		}
+		if (!ticket || !key || ticket.length > 140 || key.length > 200) return null;
+		return `${verifyBase}?${new URLSearchParams({ t: ticket, k: key, scan: "1" })}`;
+	}
+
+	function initScan() {
+		const root = $("[data-scanner]");
+		if (!root) return;
+		const verifyBase = root.dataset.verify;
+		const video = $("[data-scan-video]", root);
+		const view = $("[data-scan-view]", root);
+		const status = $("[data-scan-status]", root);
+		const startBtn = $("[data-scan-start]", root);
+		const stopBtn = $("[data-scan-stop]", root);
+		const fileInput = $("[data-scan-file]", root);
+		const canvas = document.createElement("canvas");
+		const ctx = canvas.getContext("2d", { willReadFrequently: true });
+		let stream = null;
+		let timer = null;
+		let lastBad = "";
+		let detector = null;
+		let jsqr = null;
+
+		// Phones buzz on a result; browsers only allow it once the page has been touched.
+		const buzz = (pattern) => {
+			const active = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+			if (navigator.vibrate && active) navigator.vibrate(pattern);
+		};
+		const say = (msg, tone = "") => {
+			status.textContent = msg || "";
+			status.className = `scan-status ${tone ? `scan-${tone}` : ""}`;
+		};
+
+		// The browser's own QR reader when it has one (fast), else the bundled jsQR decoder.
+		async function decoder() {
+			if (detector || jsqr) return;
+			if ("BarcodeDetector" in window) {
+				try {
+					const formats = await window.BarcodeDetector.getSupportedFormats();
+					if (formats.includes("qr_code")) {
+						detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+						return;
+					}
+				} catch (e) {
+					/* fall back to jsQR */
+				}
+			}
+			if (!window.jsQR) {
+				await new Promise((resolve, reject) => {
+					const s = document.createElement("script");
+					s.src = root.dataset.jsqr;
+					s.onload = resolve;
+					s.onerror = () => reject(new Error(t("The QR reader could not be loaded. Check your internet and try again.")));
+					document.head.appendChild(s);
+				});
+			}
+			jsqr = window.jsQR;
+		}
+
+		async function decode(source, width, height, maxSide = 720) {
+			if (detector) {
+				try {
+					const codes = await detector.detect(source);
+					if (codes.length) return codes[0].rawValue;
+				} catch (e) {
+					/* try jsQR below */
+				}
+				if (!window.jsQR) return null;
+				jsqr = window.jsQR;
+			}
+			const scale = Math.min(1, maxSide / Math.max(width, height));
+			canvas.width = Math.max(1, Math.round(width * scale));
+			canvas.height = Math.max(1, Math.round(height * scale));
+			ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+			const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+			const code = jsqr(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
+			return code ? code.data : null;
+		}
+
+		function found(text) {
+			const link = scannedTicketLink(text, verifyBase);
+			if (!link) {
+				if (text !== lastBad) {
+					lastBad = text;
+					say(t("This QR code is not a ticket."), "bad");
+					buzz([60, 60, 60]);
+				}
+				return false;
+			}
+			stop();
+			buzz(90);
+			say(t("Ticket found. Opening…"), "ok");
+			location.href = link;
+			return true;
+		}
+
+		function stop() {
+			clearTimeout(timer);
+			timer = null;
+			if (stream) stream.getTracks().forEach((track) => track.stop());
+			stream = null;
+			video.srcObject = null;
+			view.hidden = true;
+			startBtn.hidden = false;
+			stopBtn.hidden = true;
+		}
+
+		async function tick() {
+			if (!stream) return;
+			if (video.readyState >= 2 && video.videoWidth) {
+				try {
+					const text = await decode(video, video.videoWidth, video.videoHeight);
+					if (text && found(text)) return;
+				} catch (e) {
+					/* keep scanning */
+				}
+			}
+			if (stream) timer = setTimeout(tick, 160);
+		}
+
+		async function start() {
+			if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) {
+				say(t("The live camera needs a secure (https) connection. Take a photo of the QR code instead."), "warn");
+				return;
+			}
+			setLoading(startBtn, true);
+			try {
+				await decoder();
+				stream = await navigator.mediaDevices.getUserMedia({
+					video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+					audio: false,
+				});
+				video.srcObject = stream;
+				await video.play().catch(() => {});
+				view.hidden = false;
+				startBtn.hidden = true;
+				stopBtn.hidden = false;
+				lastBad = "";
+				say(t("Looking for a QR code…"));
+				tick();
+			} catch (e) {
+				stop();
+				const name = e && e.name;
+				if (name === "NotAllowedError" || name === "SecurityError")
+					say(t("Camera access was refused. Allow it in the browser settings, or take a photo of the QR code instead."), "warn");
+				else if (name === "NotFoundError" || name === "OverconstrainedError")
+					say(t("No camera found on this device. Choose a photo of the QR code instead."), "warn");
+				else say((e && e.message) || t("The camera could not be started."), "warn");
+			} finally {
+				setLoading(startBtn, false);
+			}
+		}
+
+		async function fromPhoto(file) {
+			if (!file) return;
+			stop();
+			say(t("Reading the photo…"));
+			try {
+				await decoder();
+				const url = URL.createObjectURL(file);
+				const img = new Image();
+				await new Promise((resolve, reject) => {
+					img.onload = resolve;
+					img.onerror = () => reject(new Error(t("This file is not an image.")));
+					img.src = url;
+				});
+				let text = null;
+				// Large photos are tried at a few sizes: small codes need detail, big ones less noise.
+				for (const side of [1400, 900, 2000]) {
+					text = await decode(img, img.naturalWidth, img.naturalHeight, side);
+					if (text) break;
+				}
+				URL.revokeObjectURL(url);
+				lastBad = "";
+				if (!text) say(t("No QR code found in this photo. Take it closer, sharp and well lit."), "bad");
+				else found(text);
+			} catch (e) {
+				say(e.message, "bad");
+			} finally {
+				fileInput.value = "";
+			}
+		}
+
+		startBtn.addEventListener("click", start);
+		stopBtn.addEventListener("click", () => {
+			stop();
+			say("");
+		});
+		fileInput.addEventListener("change", () => fromPhoto(fileInput.files[0]));
+		document.addEventListener("visibilitychange", () => {
+			if (document.hidden && stream) stop();
+		});
+		window.addEventListener("pagehide", stop);
+
+		const lookup = $("[data-scan-lookup]", root);
+		if (lookup) {
+			lookup.addEventListener("submit", (ev) => {
+				ev.preventDefault();
+				const ticket = lookup.elements.ticket.value.trim().toUpperCase();
+				if (ticket) location.href = `${verifyBase}?${new URLSearchParams({ t: ticket, scan: "1" })}`;
+			});
+		}
+
+		// Straight to the camera where the browser allows it without a prompt being refused.
+		if (window.isSecureContext && navigator.mediaDevices && navigator.permissions) {
+			navigator.permissions
+				.query({ name: "camera" })
+				.then((p) => {
+					if (p.state === "granted") start();
+				})
+				.catch(() => {});
+		}
+	}
+
 	// ------------------------------------------------------------------ boot
 
 	document.addEventListener("DOMContentLoaded", () => {
@@ -1984,6 +2225,7 @@
 			else if (page === "my-booking") initManage();
 			else if (page === "agencies") initAgencies();
 			else if (page === "verify") initVerify();
+			else if (page === "scan") initScan();
 		} catch (e) {
 			console.error(e); // eslint-disable-line no-console
 			toast(t("Something went wrong. Please reload the page."), "error");

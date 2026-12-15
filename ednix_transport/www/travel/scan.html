@@ -1,0 +1,51 @@
+{% extends "templates/ednix_web/base.html" %}
+{%- import "templates/ednix_web/macros.html" as ui with context -%}
+
+{% block head_extra %}<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">{% endblock %}
+
+{% block content %}
+<section class="section verify-page scan-page">
+	<div class="container narrow">
+		<div class="verify-card scan-card" data-scanner data-verify="{{ base }}/verify" data-jsqr="/assets/ednix_transport/js/vendor/jsQR.js?v={{ asset_version }}">
+			<header class="verify-status scan-head">
+				<span class="verify-badge" aria-hidden="true">{{ ui.icon("qr") }}</span>
+				<div>
+					<p class="verify-kicker">{{ _("Ticket verification") }}</p>
+					<h1>{{ _("Scan a ticket") }}</h1>
+					<p class="verify-message">{{ _("Point the camera at the QR code printed on the ticket or shown on the passenger's phone.") }}</p>
+				</div>
+			</header>
+
+			<div class="scan-body">
+				<div class="scan-view" data-scan-view hidden>
+					<video data-scan-video playsinline muted autoplay></video>
+					<span class="scan-frame" aria-hidden="true"><i></i></span>
+				</div>
+				<p class="scan-status" data-scan-status role="status" aria-live="polite"></p>
+
+				<div class="scan-actions">
+					<button type="button" class="btn btn-primary btn-board" data-scan-start>{{ ui.icon("qr") }} {{ _("Start the camera") }}</button>
+					<button type="button" class="btn btn-ghost" data-scan-stop hidden>{{ _("Stop the camera") }}</button>
+					<label class="btn btn-ghost scan-photo">
+						{{ ui.icon("ticket") }} {{ _("Take or choose a photo of the QR code") }}
+						<input type="file" accept="image/*" capture="environment" data-scan-file>
+					</label>
+				</div>
+
+				{%- if staff %}
+				<form class="scan-lookup" data-scan-lookup autocomplete="off">
+					<label for="scan-ticket">{{ _("QR code damaged? Enter the ticket number") }}</label>
+					<div class="scan-lookup-row">
+						<input id="scan-ticket" name="ticket" class="input" maxlength="140" placeholder="TKT-2026-00000001" required>
+						<button type="submit" class="btn btn-primary">{{ _("Check") }}</button>
+					</div>
+				</form>
+				{%- else %}
+				<p class="verify-foot muted scan-staff">{{ _("Boarding agents: sign in to confirm boarding from this page.") }}
+					<a href="/login?redirect-to={{ base }}/scan">{{ _("Staff sign in") }}</a></p>
+				{%- endif %}
+			</div>
+		</div>
+	</div>
+</section>
+{% endblock %}

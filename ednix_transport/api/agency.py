@@ -101,3 +101,21 @@ def return_status(booking: str):
 		"valid_until": str(bk.return_valid_until) if bk.return_valid_until else None,
 		"cutoff_hours": round_trip.get_settings().cutoff_hours,
 	}
+
+
+@frappe.whitelist(methods=["GET"])
+def return_trips(booking: str, date: str | None = None):
+	"""Book Return dialog: trips the return can go on, one day at a time."""
+	from ednix_transport.api.website import return_trips_for
+
+	frappe.has_permission("Transport Booking", "read", booking, throw=True)
+	return return_trips_for(frappe.get_doc("Transport Booking", booking), date)
+
+
+@frappe.whitelist(methods=["GET"])
+def return_seat_map(booking: str, schedule: str):
+	"""Book Return dialog: the trip's seat map, with the seats the return tickets can take."""
+	from ednix_transport.api.website import return_seat_map_for
+
+	frappe.has_permission("Transport Booking", "read", booking, throw=True)
+	return return_seat_map_for(frappe.get_doc("Transport Booking", booking), schedule)

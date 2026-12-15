@@ -76,8 +76,10 @@
    "fieldname": "invoice_mode",
    "label": "Invoice Generation Mode",
    "fieldtype": "Select",
-   "options": "Per Booking\nPer Ticket",
-   "default": "Per Booking",
+   "options": "Per Ticket",
+   "default": "Per Ticket",
+   "read_only": 1,
+   "description": "Every ticket is its own Sales Invoice.",
    "reqd": 1
   },
   {
@@ -160,7 +162,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-15 09:55:41.624341",
+ "modified": "2026-12-15 15:10:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Accounting Settings",

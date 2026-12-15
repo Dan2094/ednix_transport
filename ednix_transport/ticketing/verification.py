@@ -73,8 +73,12 @@ def mask_id(number: str | None) -> str:
 	return "•" * (len(number) - 4) + number[-4:]
 
 
-def _genuine(ticket_name: str, raw_token: str):
-	if not ticket_name or not raw_token or len(ticket_name) > 140 or len(raw_token) > 200:
+def _genuine(ticket_name: str, raw_token: str, by_number: bool = False):
+	"""The ticket if ``raw_token`` is its secret. With ``by_number`` (staff typing a ticket number
+	off a damaged ticket) the secret is not needed."""
+	if not ticket_name or len(ticket_name) > 140 or len(raw_token or "") > 200:
+		return None
+	if not raw_token and not by_number:
 		return None
 	ticket = frappe.db.get_value(
 		"Transport Ticket",
@@ -102,7 +106,11 @@ def _genuine(ticket_name: str, raw_token: str):
 		],
 		as_dict=True,
 	)
-	if not ticket or not ticket.ticket_token_hash or not verify_token(raw_token, ticket.ticket_token_hash):
+	if not ticket:
+		return None
+	if by_number and not raw_token:
+		return ticket
+	if not ticket.ticket_token_hash or not verify_token(raw_token, ticket.ticket_token_hash):
 		return None
 	return ticket
 
@@ -144,11 +152,16 @@ def qr_data_uri(file_url: str | None) -> str | None:
 
 
 def ticket_details(ticket_name: str, raw_token: str, staff: bool | None = None) -> dict:
-	"""Everything the verification page shows. Never throws: a bad link gives state 'invalid'."""
+	"""Everything the verification page shows. Never throws: a bad link gives state 'invalid'.
+
+	Staff may look a ticket up by its number alone (no QR secret); the page then says so, so
+	the agent checks the passenger's identity document before boarding."""
 	staff = is_staff() if staff is None else staff
-	ticket = _genuine(ticket_name, raw_token)
+	by_number = bool(staff and not raw_token)
+	ticket = _genuine(ticket_name, raw_token, by_number=by_number)
 	if not ticket:
-		return {"state": "invalid", "can_board": False, "message": _("This QR code is not a valid ticket.")}
+		message = _("No ticket with this number.") if by_number else _("This QR code is not a valid ticket.")
+		return {"state": "invalid", "can_board": False, "message": message, "staff": staff}
 
 	sched = frappe.get_doc("Transport Schedule", ticket.schedule) if ticket.schedule else None
 	state, message = _state(ticket, sched)
@@ -193,6 +206,7 @@ def ticket_details(ticket_name: str, raw_token: str, staff: bool | None = None) 
 		"can_board": STATES[state] and staff,
 		"message": message,
 		"staff": staff,
+		"by_number": by_number,
 		"ticket": ticket.name,
 		"booking": ticket.booking,
 		"leg": ticket.leg or "Outbound",

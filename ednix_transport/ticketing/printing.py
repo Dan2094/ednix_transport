@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import cint, get_datetime
 
 from ednix_transport.ticketing.verification import fmt_date, fmt_datetime, qr_data_uri
+from ednix_transport.website.data import bus_numbers
 
 LIVE_TICKETS = ("Issued", "Validated", "Boarded")
 
@@ -87,6 +88,7 @@ def ticket_pass(ticket_name: str) -> dict:
 		"departure": _time(sched.departure_datetime) if sched else "",
 		"arrival": _time(sched.estimated_arrival_datetime) if sched else "",
 		"qr": qr_data_uri(tk.qr_code) if tk.ticket_status in LIVE_TICKETS else None,
+		**bus_numbers(sched.bus if sched else None),
 	}
 
 

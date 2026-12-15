@@ -125,8 +125,10 @@ same rules apply). Website endpoints under `/api/method/ednix_transport.api.webs
 * **On Trip Completion**: ticket lines credit the deferred revenue liability; when the
   schedule is set to *Completed*, one Journal Entry moves that schedule's net ticket revenue
   to 706. Cancelling that Journal Entry lets it be re-run.
-* **Per Booking** invoicing creates one invoice with a line per ticket; **Per Ticket**
-  creates one invoice per passenger.
+* **Every ticket is a Sales Invoice.** Each ticket sold (a round trip's return ticket
+  included) gets its own Sales Invoice: the ticket's *Sales Invoice* field points to it and
+  the invoice's *Transport Ticket* field points back. One Payment Entry settles all the
+  invoices of a booking, and cancelling a ticket credits its own invoice only.
 * Invoices carry the net fare and add tax on top (`included_in_print_rate = 0`), with rounded
   totals disabled, so the invoice equals what the booking charged. Tax templates used for
   fares may only contain *On Net Total* rows. A booking cannot mix seats with different tax
@@ -226,6 +228,16 @@ Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and ra
   see the ID number masked (`•••••3445`). Staff signed in to the desk (Booking Agent, Ticketing
   Officer, Transport Manager and above) see it in full and get a **Confirm boarding** button.
   The ticket then shows as already used to anyone who scans it again.
+* **Ticket scanner** at `/travel/scan` (also **Scan Tickets** in the workspace, and in the website
+  menu for staff). It works in any browser on a phone, tablet or computer: **Start the camera**
+  reads the QR code live (the browser's own reader where there is one, otherwise the bundled jsQR
+  decoder, so no internet service is used), or **Take or choose a photo** decodes a picture of the
+  code. The ticket's verification page then opens, with **Confirm boarding** for signed-in staff
+  and **Scan next ticket**. The live camera needs HTTPS (or localhost); over plain HTTP the photo
+  button still works. Staff can also type a ticket number when a QR code is damaged; the page then
+  asks them to check the passenger's ID document.
+* **Bus number.** The ticket's stub shows the bus number and registration plate between the
+  price and the seat, on the website and on the printed boarding pass.
   The links use the site's address: set `host_name` in the site config (for example
   `bench --site <site> set-config host_name https://booking.example.cm`) so they point at your
   public domain. Tickets issued before this release keep their old code; the app still accepts
@@ -445,3 +457,7 @@ difference for a dearer return seat, is done by cancelling and rebooking.
 ## License
 
 MIT
+
+The ticket scanner bundles [jsQR](https://github.com/cozmo/jsQR) 1.4.0
+(`ednix_transport/public/js/vendor/jsQR.js`), under the Apache License 2.0; see
+`jsQR.LICENSE.txt` next to it.

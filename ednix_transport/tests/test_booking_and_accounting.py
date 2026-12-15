@@ -56,7 +56,12 @@ class TestBookingAndAccounting(TransportTestCase):
 		self.assertEqual(res["booking_status"], "Confirmed")
 		self.assertEqual(res["payment_status"], "Paid")
 		self.assertEqual(len(res["tickets"]), 2)
-		self.assertEqual(len(res["sales_invoices"]), 1)
+		# One Sales Invoice per ticket, each linked both ways to its ticket.
+		self.assertEqual(len(res["sales_invoices"]), 2)
+		for si_name in res["sales_invoices"]:
+			ticket = frappe.db.get_value("Sales Invoice", si_name, "custom_transport_ticket")
+			self.assertIn(ticket, res["tickets"])
+			self.assertEqual(frappe.db.get_value("Transport Ticket", ticket, "sales_invoice"), si_name)
 
 		# Idempotent on a repeated provider callback.
 		res_repeat = confirm_booking_and_post_accounting(booking.name, payment_transaction_name=tx.name)
@@ -64,12 +69,15 @@ class TestBookingAndAccounting(TransportTestCase):
 		self.assertEqual(res_repeat["sales_invoices"], res["sales_invoices"])
 		self.assertEqual(sorted(res_repeat["tickets"]), sorted(res["tickets"]))
 
-		si_name = res["sales_invoices"][0]
-		debit, credit = self._gl_totals(si_name)
-		self.assertEqual(debit, 16000.0)
-		self.assertEqual(credit, 16000.0)
-		self.assertEqual(self._gl_totals(si_name, self.revenue_account)[1], 16000.0)
-		self.assertEqual(flt(frappe.db.get_value("Sales Invoice", si_name, "outstanding_amount")), 0.0)
+		for si_name in res["sales_invoices"]:
+			debit, credit = self._gl_totals(si_name)
+			self.assertEqual(debit, 8000.0)
+			self.assertEqual(credit, 8000.0)
+			self.assertEqual(self._gl_totals(si_name, self.revenue_account)[1], 8000.0)
+			self.assertEqual(flt(frappe.db.get_value("Sales Invoice", si_name, "outstanding_amount")), 0.0)
+		# One Payment Entry settles all the booking's invoices.
+		pe = frappe.get_doc("Payment Entry", res["payment_entry"])
+		self.assertEqual(sorted(r.reference_name for r in pe.references), sorted(res["sales_invoices"]))
 
 		sched.reload()
 		self.assertEqual(sched.available_seats, 2)
@@ -101,7 +109,7 @@ class TestBookingAndAccounting(TransportTestCase):
 		summary = run_confirm_race(booking.name, tx.name, workers=4)
 		self.assertEqual([r[0] for r in summary["results"]], ["ok"] * 4)
 		self.assertEqual(len(summary["payment_entries"]), 1)
-		self.assertEqual(len(summary["sales_invoices"]), 1)
+		self.assertEqual(len(summary["sales_invoices"]), 2)
 		self.assertEqual(len(summary["tickets"]), 2)
 		self.assertEqual(frappe.db.get_value("Transport Booking", booking.name, "payment_status"), "Paid")
 
@@ -158,10 +166,15 @@ class TestBookingAndAccounting(TransportTestCase):
 
 		tx = self._pay(booking)
 		res = confirm_booking_and_post_accounting(booking.name, payment_transaction_name=tx.name)
-		si = frappe.get_doc("Sales Invoice", res["sales_invoices"][0])
-		self.assertAlmostEqual(flt(si.grand_total), flt(booking.grand_total), places=2)
-		self.assertAlmostEqual(flt(si.total_taxes_and_charges), flt(booking.tax_amount), places=2)
-		self.assertEqual(flt(si.outstanding_amount), 0.0)
+		invoices = [frappe.get_doc("Sales Invoice", n) for n in res["sales_invoices"]]
+		self.assertAlmostEqual(
+			sum(flt(si.grand_total) for si in invoices), flt(booking.grand_total), places=2
+		)
+		self.assertAlmostEqual(
+			sum(flt(si.total_taxes_and_charges) for si in invoices), flt(booking.tax_amount), places=2
+		)
+		for si in invoices:
+			self.assertEqual(flt(si.outstanding_amount), 0.0)
 		self.assertEqual(res["payment_status"], "Paid")
 
 	def test_underpayment_is_rejected(self):
@@ -172,7 +185,7 @@ class TestBookingAndAccounting(TransportTestCase):
 			confirm_booking_and_post_accounting(booking.name, payment_transaction_name=tx.name)
 
 	def test_per_ticket_invoices_and_trip_completion_revenue(self):
-		self._set_settings(revenue_recognition_method="On Trip Completion", invoice_mode="Per Ticket")
+		self._set_settings(revenue_recognition_method="On Trip Completion")
 		try:
 			sched = self._create_schedule()
 			_hold, booking = self._book(sched, seats=("1A", "1B"), phone="+237690000005")
@@ -194,7 +207,7 @@ class TestBookingAndAccounting(TransportTestCase):
 			for t in res["tickets"]:
 				self.assertEqual(frappe.db.get_value("Transport Ticket", t, "revenue_journal_entry"), je)
 		finally:
-			self._set_settings(revenue_recognition_method="At Confirmed Sale", invoice_mode="Per Booking")
+			self._set_settings(revenue_recognition_method="At Confirmed Sale")
 
 	def test_payment_entry_cancel_reverts_booking_payment(self):
 		sched = self._create_schedule()
