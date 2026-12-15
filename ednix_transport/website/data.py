@@ -181,6 +181,33 @@ def get_public_schedule(name: str) -> dict | None:
 	return rows[0] if rows else None
 
 
+def unavailable_trip(name: str | None, limit: int = 3) -> dict:
+	"""For the "trip not available" page: the trip's cities (whatever its state) and the next
+	trips still on sale on the same route, so the customer can book another one in a tap."""
+	info = {"from_city": None, "to_city": None, "alternatives": []}
+	if not name or not isinstance(name, str) or len(name) > 140:
+		return info
+	row = frappe.db.get_value(
+		"Transport Schedule", name, ["departure_terminal", "destination_terminal"], as_dict=True
+	)
+	if not row:
+		return info
+	info["from_city"] = frappe.db.get_value("Bus Terminal", row.departure_terminal, "city")
+	info["to_city"] = frappe.db.get_value("Bus Terminal", row.destination_terminal, "city")
+	if info["from_city"] and info["to_city"]:
+		schedule, query = _schedule_query()
+		dep = frappe.qb.DocType("Bus Terminal").as_("dep")
+		dest = frappe.qb.DocType("Bus Terminal").as_("dest")
+		query = (
+			query.where(dep.city == info["from_city"])
+			.where(dest.city == info["to_city"])
+			.where(schedule.name != name)
+			.where(schedule.available_seats > 0)
+		)
+		info["alternatives"] = _decorate(query.limit(limit).run(as_dict=True))
+	return info
+
+
 # --------------------------------------------------------------------------- round trips
 
 

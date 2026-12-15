@@ -91,7 +91,7 @@
 		}
 	}
 
-	function extractMessage(body, fallback) {
+	function extractMessage(body, fallback, status) {
 		try {
 			if (body && body._server_messages) {
 				const msgs = JSON.parse(body._server_messages).map((m) => {
@@ -104,7 +104,9 @@
 				const text = msgs.filter(Boolean).join(" ");
 				if (text) return text.replace(/<[^>]+>/g, "");
 			}
-			if (body && body.exception) return String(body.exception).split(":").slice(1).join(":").trim() || fallback;
+			// Unexpected server errors (500) never show their technical text to customers.
+			if (body && body.exception && status < 500)
+				return String(body.exception).split(":").slice(1).join(":").trim() || fallback;
 		} catch (e) {
 			/* fall through */
 		}
@@ -141,10 +143,19 @@
 		if (!res.ok) {
 			const fallback =
 				res.status === 429 ? t("Too many attempts. Please wait a minute.") : t("Something went wrong. Please try again.");
-			throw new ApiError(extractMessage(body, fallback), res.status);
+			throw new ApiError(extractMessage(body, fallback, res.status), res.status);
 		}
 		const msg = body && body.message;
 		return msg && Object.prototype.hasOwnProperty.call(msg, "data") ? msg.data : msg;
+	}
+
+	// 410: the trip is no longer on sale. Reloading shows the "no available trip" page,
+	// with the next departures on the same route.
+	function tripGone(e) {
+		if (!e || e.status !== 410) return false;
+		toast(t("This trip is no longer available."), "error");
+		setTimeout(() => location.reload(), 1200);
+		return true;
 	}
 
 	function toast(message, type = "info", ms = 4500) {
@@ -199,7 +210,56 @@
 
 	// ------------------------------------------------------------------ common UI
 
+	// Header that firms up on scroll, sections that reveal as they come into view,
+	// and a floating "back to top" button.
+	function initMotion() {
+		const header = $(".site-header");
+		const toTop = document.createElement("button");
+		toTop.type = "button";
+		toTop.className = "to-top";
+		toTop.setAttribute("aria-label", t("Back to top"));
+		toTop.innerHTML = ICONS.arrow;
+		toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+		document.body.appendChild(toTop);
+		let ticking = false;
+		const onScroll = () => {
+			if (ticking) return;
+			ticking = true;
+			requestAnimationFrame(() => {
+				const y = window.scrollY;
+				if (header) header.classList.toggle("scrolled", y > 8);
+				toTop.classList.toggle("show", y > window.innerHeight * 1.2);
+				ticking = false;
+			});
+		};
+		window.addEventListener("scroll", onScroll, { passive: true });
+		onScroll();
+
+		if (!("IntersectionObserver" in window)) return;
+		const targets = $$(
+			".section-head, .route-card, .steps li, .two-col > *, .faq details, .agency-card, .cta-inner, .policy-table, .pay-options-showcase, .contact-actions"
+		).filter((el) => !el.closest(".hero"));
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					entry.target.classList.add("in");
+					io.unobserve(entry.target);
+				}
+			},
+			{ rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
+		);
+		targets.forEach((el) => {
+			const siblings = el.parentElement ? [...el.parentElement.children].filter((c) => targets.includes(c)) : [];
+			const i = Math.max(0, siblings.indexOf(el));
+			el.style.setProperty("--reveal-delay", `${Math.min(i, 5) * 0.07}s`);
+			el.classList.add("reveal");
+			io.observe(el);
+		});
+	}
+
 	function initCommon() {
+		initMotion();
 		const toggle = $(".nav-toggle");
 		const nav = $("#site-nav");
 		if (toggle && nav) {
@@ -297,14 +357,13 @@
 			const round = isRound();
 			retField.hidden = !round;
 			form.classList.toggle("is-round", round);
+			const sw = $("[data-trip-switch]", form);
+			if (sw) sw.classList.toggle("is-round", round);
 			retDate.min = date.value || isoDay(0);
 			if (retDate.value && retDate.value < retDate.min) retDate.value = retDate.min;
 			retDate.disabled = !!(retOpen && retOpen.checked);
 		}
-		$$('[name="trip"]', form).forEach((r) => r.addEventListener("change", () => {
-			syncReturn();
-			if (isRound() && !retDate.value && !(retOpen && retOpen.checked)) retDate.focus();
-		}));
+		$$('[name="trip"]', form).forEach((r) => r.addEventListener("change", syncReturn));
 		if (retOpen) retOpen.addEventListener("change", syncReturn);
 		date.addEventListener("change", syncReturn);
 		syncReturn();
@@ -400,7 +459,10 @@
 			</article>`;
 		}
 
-		function renderResults() {
+		function renderResults(quiet = false) {
+			// A quiet refresh must not replay the cards' entrance animation.
+			if (quiet) results.dataset.quiet = "1";
+			else delete results.dataset.quiet;
 			let trips = (state.trips || []).slice();
 			if (state.filters.period) trips = trips.filter((tr) => periodOf(tr.departure_time) === state.filters.period);
 			if (state.filters.cls) trips = trips.filter((tr) => tr.classes.some((c) => c.travel_class === state.filters.cls));
@@ -435,9 +497,10 @@
 				history.replaceState(null, "", `${location.pathname}?${params}`);
 				const dateInput = $("#sf-date");
 				if (dateInput) dateInput.value = state.date;
+				syncJourney(false);
 				renderStrip();
 				renderClasses();
-				renderResults();
+				renderResults(silent);
 			} catch (e) {
 				if (!silent) results.innerHTML = `<div class="notice notice-error">${esc(e.message)}</div>`;
 			}
@@ -464,6 +527,48 @@
 			state.sort = e.target.value;
 			renderResults();
 		});
+
+		// Trip type, chosen before the departure time: every "Select seats" link carries it.
+		const journey = $("[data-journey]");
+		function syncJourney(rerender) {
+			if (!journey) return;
+			const round = $('[name="journey"]:checked', journey).value === "round";
+			const retBox = $("[data-journey-return]", journey);
+			const retInput = $("[data-journey-ret]", journey);
+			const retOpen = $("[data-journey-open]", journey);
+			$("[data-trip-switch]", journey).classList.toggle("is-round", round);
+			retBox.hidden = !round;
+			retInput.min = state.date || isoDay(0);
+			if (retInput.value && retInput.value < retInput.min) retInput.value = retInput.min;
+			retInput.disabled = !!(retOpen && retOpen.checked);
+			state.trip = round ? "round" : "oneway";
+			state.ret = !round ? "" : retOpen && retOpen.checked ? "open" : retInput.value || "";
+			if (round) {
+				params.set("trip", "round");
+				if (state.ret) params.set("ret", state.ret);
+				else params.delete("ret");
+			} else {
+				params.delete("trip");
+				params.delete("ret");
+			}
+			history.replaceState(null, "", `${location.pathname}?${params}`);
+			$("[data-journey-hint]", journey).textContent = round
+				? t("Step 1 of 2: choose your outbound departure. The return comes next.")
+				: t("Choose your departure time, then your seats.");
+			// Keep the "Modify search" form in step.
+			const formRadio = $(`#modify-search [name="trip"][value="${state.trip}"]`);
+			if (formRadio && !formRadio.checked) {
+				formRadio.checked = true;
+				formRadio.dispatchEvent(new Event("change", { bubbles: true }));
+			}
+			const formRet = $("#modify-search [data-ret-date]");
+			if (formRet && state.ret && state.ret !== "open") formRet.value = state.ret;
+			const formOpen = $("#modify-search [data-ret-open]");
+			if (formOpen) formOpen.checked = state.ret === "open";
+			if (rerender) renderResults();
+		}
+		if (journey) journey.addEventListener("change", () => syncJourney(true));
+		syncJourney(false);
 
 		renderStrip();
 		renderClasses();
@@ -722,9 +827,14 @@
 			booking: saved.booking || null,
 			contact: saved.contact || {},
 			step: "seats",
-			// Round trip: "Dated" (pick the return now), "Open" (date later) or "" (one way after all).
+			// Trip type is chosen before the departure: one way, or a round trip whose return is
+			// "Dated" (picked now) or "Open" (date chosen later).
 			round: B.trip_type === "round",
-			retMode: saved.retMode !== undefined ? saved.retMode : B.trip_type !== "round" ? "" : B.ret === "open" ? "Open" : "Dated",
+			retMode: B.trip_type !== "round"
+				? ""
+				: ["Dated", "Open"].includes(saved.retMode) && (saved.retMode === "Dated" || RT.allow_open)
+					? saved.retMode
+					: B.ret === "open" && RT.allow_open ? "Open" : "Dated",
 			retDate: saved.retDate || (B.ret && B.ret !== "open" ? B.ret : trip.date),
 			retSearch: null,
 			retTrip: saved.retTrip || null,
@@ -806,6 +916,7 @@
 			try {
 				data = await api(API.seatMap, { schedule: trip.name });
 			} catch (e) {
+				if (tripGone(e)) return;
 				if (!silent) mapEl.innerHTML = `<div class="notice notice-error">${esc(e.message)}</div>`;
 				return;
 			}
@@ -843,6 +954,10 @@
 				b.classList.toggle("selected", on);
 				b.setAttribute("aria-pressed", String(on));
 			});
+			if (state.selected.has(s)) {
+				btn.classList.add("pop");
+				btn.addEventListener("animationend", () => btn.classList.remove("pop"), { once: true });
+			}
 			renderSummary();
 		});
 
@@ -873,6 +988,7 @@
 					save();
 				} catch (e) {
 					setLoading(continueBtn, false);
+					if (tripGone(e)) return;
 					toast(e.status === 409 ? t("Sorry, one of these seats was just taken. Please choose again.") : e.message, "error", 6000);
 					loadSeats(true);
 					return;
@@ -913,7 +1029,6 @@
 		function renderReturnModes() {
 			const modes = [["Dated", t("Choose the return date"), t("Pick the trip and seats now.")]];
 			if (RT.allow_open) modes.push(["Open", t("Open return"), t("Pay now, choose the date later (valid until {0}).", fmt.date(`${openValidUntil(trip.date)} 12:00:00`, { day: "numeric", month: "long", year: "numeric" }))]);
-			modes.push(["", t("One way only"), t("No return ticket.")]);
 			$("[data-return-modes]", retPanel).innerHTML = modes
 				.map(([v, title, sub]) => `<label class="mode-card ${state.retMode === v ? "active" : ""}"><input type="radio" name="ret_mode" value="${v}" ${state.retMode === v ? "checked" : ""}><span><strong>${esc(title)}</strong><small>${esc(sub)}</small></span></label>`)
 				.join("");
@@ -1239,6 +1354,13 @@
 				rememberBooking(bk.booking_reference, normalized, trip);
 				showPayment();
 			} catch (err) {
+				if (err.status === 410) {
+					state.hold = null;
+					state.retHold = null;
+					save();
+					tripGone(err);
+					return;
+				}
 				toast(err.message, "error", 7000);
 				if (err.status === 409) {
 					state.hold = null;

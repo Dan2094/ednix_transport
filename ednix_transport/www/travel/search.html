@@ -24,6 +24,27 @@
 </section>
 
 <section class="container results-layout">
+	{%- if round_trip.enabled %}
+	{%- set is_round = search_values.trip == "round" %}
+	<div class="journey-bar" data-journey>
+		<div class="journey-type">
+			<span class="trip-step-label">{{ _("Trip type") }}</span>
+			{{ ui.trip_switch(is_round, round_trip, name="journey") }}
+		</div>
+		<div class="journey-return" data-journey-return {{ '' if is_round else 'hidden' }}>
+			<label class="journey-ret-date">
+				<span class="trip-step-label">{{ _("Return date") }}</span>
+				<span class="input-icon">{{ ui.icon("calendar") }}<input type="date" data-journey-ret
+					value="{{ (search_values.ret if search_values.ret and search_values.ret != 'open' else '') | e }}"
+					{{ 'disabled' if search_values.ret == 'open' else '' }}></span>
+			</label>
+			{%- if round_trip.allow_open %}
+			<label class="checkbox small"><input type="checkbox" data-journey-open {{ 'checked' if search_values.ret == 'open' else '' }}> {{ _("Open return: date later") }}</label>
+			{%- endif %}
+		</div>
+		<p class="journey-hint" data-journey-hint aria-live="polite"></p>
+	</div>
+	{%- endif %}
 	<div class="date-strip" role="tablist" aria-label="{{ _('Departure date') }}" data-date-strip></div>
 
 	<div class="results-toolbar">

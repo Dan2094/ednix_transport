@@ -70,8 +70,10 @@ rules (see below) also returns HTTP 409 (`ReturnNotAllowed`).
 
 ## Round trips
 
-A round trip is one booking, paid once, with one ticket per passenger for each leg. Customers
-choose **Round trip** in the search form and then either:
+A round trip is one booking, paid once, with one ticket per passenger for each leg. There are two
+trip types, **One way** and **Round trip**, and customers choose one before the dates: it is the
+first control of the search form, and the results page repeats it above the departures, so the
+type is settled before a departure time is picked. For a round trip the customer then chooses either:
 
 * **a return date**: after the outbound seats they pick the return trip and seats. Both sets of
   seats are held together and sold when the booking is paid; or
@@ -289,8 +291,27 @@ seat sold at an agency disappears from the online seat map within seconds.
 | Help | `/travel/help` | Full FAQ, refund table, contact details |
 
 The site works in French and English. It opens in the **Default Language** of Transport Settings,
-and visitors switch language with the FR/EN buttons. The translations are in
-`translations/fr.csv`.
+and visitors switch language with the FR/EN buttons. The choice applies to everyone, including
+people signed in to the desk or with a customer account (Frappe on its own would ignore it and use
+their profile language), and to the messages returned by the website's API calls. The translations
+are in `translations/fr.csv`; after changing that file without a migrate, run
+`bench --site <site> clear-cache` so the new rows are picked up.
+
+**Trips that are not available.** Customers never see Frappe's error screen under `/travel`:
+
+- a trip that has departed, been cancelled, is full or closed for booking shows a **No available
+  trip** page (HTTP 410) listing the next departures on the same route;
+- an unknown address shows the site's own **Page not found** (404);
+- any other failure is written to Error Log and shows a friendly error page (500).
+
+If a trip closes while a customer is on its booking page, the page switches to the same
+"no available trip" view.
+
+**Look and feel.** Cards float above the page and lift on hover. Pages fade into each other where
+the browser supports view transitions, sections reveal as they scroll into view, and each booking
+step glides in. The header turns to frosted glass, and a back-to-top button appears on long pages.
+On phones the booking summary floats as a rounded bar. Visitors who ask their device for reduced
+motion get no animation.
 
 ### Settings
 

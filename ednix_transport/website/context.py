@@ -15,7 +15,7 @@ from frappe import _
 from frappe.utils import cint, escape_html, now_datetime
 
 from ednix_transport.website.data import round_trip_config
-from ednix_transport.website.i18n import js_strings
+from ednix_transport.website.i18n import js_strings, website_language
 
 WEBSITE_ROUTE = "travel"
 SUPPORTED_LANGUAGES = (("fr", "Français"), ("en", "English"))
@@ -27,12 +27,8 @@ def _colour(value: str | None, fallback: str) -> str:
 
 
 def apply_default_language():
-	"""Visitors who never chose a language see the company's default (French by default)."""
-	if frappe.form_dict.get("_lang") or frappe.request and frappe.request.cookies.get("preferred_language"):
-		return
-	default = frappe.db.get_single_value("Transport Settings", "default_language") or "fr"
-	if default != frappe.local.lang:
-		frappe.local.lang = default
+	"""Use the language the visitor picked (see ``website_language``)."""
+	frappe.local.lang = website_language()
 
 
 def get_brand() -> frappe._dict:

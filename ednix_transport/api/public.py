@@ -15,7 +15,12 @@ from frappe.utils import get_datetime, getdate, now_datetime
 from ednix_transport.booking import round_trip
 from ednix_transport.booking.fare_engine import calculate_seat_pricing
 from ednix_transport.booking.reservation_engine import create_booking_from_holds
-from ednix_transport.booking.seat_locking import create_seat_holds, release_seat_holds_by_token
+from ednix_transport.booking.seat_locking import (
+	TripUnavailableError,
+	assert_schedule_bookable,
+	create_seat_holds,
+	release_seat_holds_by_token,
+)
 
 PUBLIC_SCHEDULE_STATUSES = ("Open for Booking", "Scheduled")
 
@@ -43,9 +48,20 @@ def _assert_guest_checkout_allowed():
 
 
 def _get_public_schedule(schedule: str):
-	if not schedule or not frappe.db.exists("Transport Schedule", schedule):
-		frappe.throw(_("Schedule not found."), frappe.DoesNotExistError)
-	return frappe.get_doc("Transport Schedule", schedule)
+	"""A trip customers can still book; anything else raises TripUnavailableError."""
+	if not schedule or not isinstance(schedule, str) or not frappe.db.exists("Transport Schedule", schedule):
+		frappe.throw(trip_unavailable_message(), TripUnavailableError)
+	sched = frappe.get_doc("Transport Schedule", schedule)
+	try:
+		assert_schedule_bookable(sched)
+	except TripUnavailableError:
+		frappe.clear_last_message()
+		frappe.throw(trip_unavailable_message(), TripUnavailableError)
+	return sched
+
+
+def trip_unavailable_message() -> str:
+	return _("This trip is no longer available. It may have departed, be fully booked or closed for booking.")
 
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])

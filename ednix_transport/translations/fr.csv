@@ -324,3 +324,66 @@ Ticket {0} has already been used ({1}) and cannot be cancelled.,Le billet {0} a 
 Trip {0} has already departed and cannot be cancelled.,Le voyage {0} est déjà parti et ne peut pas être annulé.
 The booking is not paid yet; cancelling releases the seats.,La réservation n'est pas encore payée ; l'annulation libère les places.
 A mobile money payment for this booking is still in progress. Try again in a few minutes.,Un paiement mobile money est en cours pour cette réservation. Réessayez dans quelques minutes.
+Please log in to book.,Veuillez vous connecter pour réserver.
+Seats held temporarily.,Sièges réservés temporairement.
+Seat hold released.,Sièges libérés.
+Booking created successfully.,Réservation créée avec succès.
+No booking found matching the supplied reference and phone number.,Aucune réservation ne correspond à cette référence et à ce numéro de téléphone.
+Phone number is required.,Le numéro de téléphone est obligatoire.
+Payment request sent. Approve it on your phone.,Demande de paiement envoyée. Validez-la sur votre téléphone.
+Payment not found.,Paiement introuvable.
+You are not allowed to do this.,Vous n'êtes pas autorisé à effectuer cette action.
+At least one passenger is required.,Au moins un passager est requis.
+Passenger #{0} is malformed.,Les informations du passager n°{0} sont invalides.
+Passenger #{0}: Full Name is required.,Passager n°{0} : le nom complet est obligatoire.
+Passenger #{0}: Seat Number is required.,Passager n°{0} : le numéro de siège est obligatoire.
+Customer name and phone are required.,Le nom et le téléphone du client sont obligatoires.
+Seat reservation hold is invalid or has expired.,La réservation temporaire des sièges est invalide ou a expiré.
+This seat hold has already been used for a booking.,Ces sièges ont déjà été utilisés pour une réservation.
+Seat hold for seat {0} has expired.,La réservation temporaire du siège {0} a expiré.
+Passenger seat assignments must match the held seats ({0}).,Les sièges des passagers doivent correspondre aux sièges réservés ({0}).
+Seats with different tax treatments cannot be combined in one booking. Book them separately.,Ces sièges ne peuvent pas être réunis dans une même réservation. Réservez-les séparément.
+Booking {0} not found.,Réservation {0} introuvable.
+Seat {0} was already sold to another booking.,Le siège {0} a déjà été vendu.
+Seat {0} has been blocked.,Le siège {0} est bloqué.
+Seat {0} is held under a different reservation.,Le siège {0} est réservé par une autre réservation.
+Schedule {0} not found.,Voyage {0} introuvable.
+Schedule {0} is not open for booking.,Le voyage {0} n'est pas ouvert à la réservation.
+Schedule {0} has already departed.,Le voyage {0} est déjà parti.
+Booking for schedule {0} is closed.,Les réservations pour le voyage {0} sont closes.
+At least one seat must be selected.,Sélectionnez au moins un siège.
+Seat numbers cannot be blank.,Les numéros de siège ne peuvent pas être vides.
+Duplicate seat numbers are not allowed in the same request.,Le même siège ne peut pas être choisi deux fois.
+You can hold at most {0} seats at a time.,Vous pouvez réserver au maximum {0} sièges à la fois.
+Invalid seat number(s) for schedule {0}: {1},Numéro(s) de siège invalide(s) pour le voyage {0} : {1}
+Seat {0} is temporarily held by another customer.,Le siège {0} est temporairement réservé par un autre client.
+Seat {0} is no longer available (status: {1}).,Le siège {0} n'est plus disponible (statut : {1}).
+Tickets {0} are not active tickets of booking {1}.,Les billets {0} ne sont pas des billets actifs de la réservation {1}.
+Booking {0} is {1} and cannot be cancelled.,La réservation {0} est {1} et ne peut pas être annulée.
+Trip {0} has already departed.,Le voyage {0} est déjà parti.
+Booking {0} is not awaiting payment.,La réservation {0} n'est pas en attente de paiement.
+The payment deadline for booking {0} has passed.,Le délai de paiement de la réservation {0} est dépassé.
+Booking {0} has nothing left to pay.,La réservation {0} est déjà entièrement payée.
+A payment request is already in progress for this booking. Approve or decline it on the phone first.,Une demande de paiement est déjà en cours pour cette réservation. Validez-la ou refusez-la d'abord sur le téléphone.
+The payment request could not be sent: {0},La demande de paiement n'a pas pu être envoyée : {0}
+Waiting for confirmation from the provider.,En attente de confirmation de l'opérateur.
+No confirmation before the payment request timed out.,Aucune confirmation reçue avant l'expiration de la demande de paiement.
+Payment received but the booking could not be confirmed: {0},"Paiement reçu, mais la réservation n'a pas pu être confirmée : {0}"
+{0} is not a supported mobile money method.,{0} n'est pas un moyen de paiement mobile pris en charge.
+No available trip,Aucun voyage disponible
+Page not found,Page introuvable
+The page you are looking for does not exist or has moved.,La page que vous cherchez n'existe pas ou a été déplacée.
+Something went wrong on our side,Un problème est survenu de notre côté
+Something went wrong,Une erreur est survenue
+"Please try again in a moment. If it keeps happening, contact us.","Veuillez réessayer dans un instant. Si le problème persiste, contactez-nous."
+"This trip is no longer available. It may have departed, be fully booked or closed for booking.","Ce voyage n'est plus disponible. Il est peut-être déjà parti, complet ou fermé à la réservation."
+This trip is no longer available.,Ce voyage n'est plus disponible.
+Next departures {0} → {1},Prochains départs {0} → {1}
+seats left,places restantes
+See all trips {0} → {1},Voir tous les voyages {0} → {1}
+New search,Nouvelle recherche
+Search a trip,Rechercher un voyage
+Back to top,Retour en haut
+Step 1 of 2: choose your outbound departure. The return comes next.,Étape 1 sur 2 : choisissez votre départ aller. Le retour vient ensuite.
+"Choose your departure time, then your seats.","Choisissez l'heure de départ, puis vos places."
+Return date,Date de retour

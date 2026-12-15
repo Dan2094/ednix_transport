@@ -44,14 +44,29 @@
 </svg>
 {%- endmacro -%}
 
+{#- One way / Round trip, chosen before the dates (search form and results page). -#}
+{%- macro trip_switch(round, rt, name="trip") -%}
+<div class="trip-switch{{ ' is-round' if round else '' }}" role="radiogroup" aria-label="{{ _('Trip type') }}" data-trip-switch>
+	<span class="trip-switch-thumb" aria-hidden="true"></span>
+	<label class="trip-opt">
+		<input type="radio" name="{{ name }}" value="oneway" {{ '' if round else 'checked' }}>
+		<span>{{ icon("arrow-right") }}<strong>{{ _("One way") }}</strong></span>
+	</label>
+	<label class="trip-opt">
+		<input type="radio" name="{{ name }}" value="round" {{ 'checked' if round else '' }}>
+		<span>{{ icon("swap") }}<strong>{{ _("Round trip") }}</strong>
+			{%- if rt.discount_percent %}<em class="trip-save">−{{ rt.discount_percent }}%</em>{% endif %}</span>
+	</label>
+</div>
+{%- endmacro -%}
+
 {%- macro search_form(cities, values={}, compact=False, rt=None) -%}
 {%- set round = rt and rt.enabled and values.trip == "round" -%}
 <form class="search-form {{ 'compact' if compact else '' }}{{ ' is-round' if round else '' }}" action="{{ base }}/search" method="get" data-search-form>
 	{%- if rt and rt.enabled %}
-	<div class="trip-type" role="radiogroup" aria-label="{{ _('Trip type') }}">
-		<label><input type="radio" name="trip" value="oneway" {{ '' if round else 'checked' }}> {{ _("One way") }}</label>
-		<label><input type="radio" name="trip" value="round" {{ 'checked' if round else '' }}> {{ _("Round trip") }}</label>
-		{%- if rt.discount_percent %}<span class="tag tag-ok">{{ _("Return {0}% off").format(rt.discount_percent) }}</span>{% endif %}
+	<div class="trip-step">
+		<span class="trip-step-label">{{ _("Trip type") }}</span>
+		{{ trip_switch(round, rt) }}
 	</div>
 	{%- endif %}
 	<div class="field field-city">
@@ -72,7 +87,7 @@
 		</div>
 	</div>
 	<div class="field field-date">
-		<label for="sf-date">{{ _("Date") }}</label>
+		<label for="sf-date">{{ _("Departure date") if rt and rt.enabled else _("Date") }}</label>
 		<div class="input-icon">
 			{{ icon("calendar") }}
 			<input id="sf-date" name="date" type="date" required value="{{ (values.date or '') | e }}" data-min-today>
@@ -84,7 +99,7 @@
 	</div>
 	{%- if rt and rt.enabled %}
 	<div class="field field-return" data-return-field {{ '' if round else 'hidden' }}>
-		<label for="sf-ret">{{ _("Return") }}</label>
+		<label for="sf-ret">{{ _("Return date") }}</label>
 		<div class="input-icon">
 			{{ icon("calendar") }}
 			<input id="sf-ret" type="date" data-ret-date value="{{ (values.ret if values.ret and values.ret != 'open' else '') | e }}"
@@ -118,4 +133,55 @@
 {%- if amount is not none -%}
 {{ "{:,.0f}".format(amount|float).replace(",", " ") }} {{ "FCFA" if currency in ("XAF", None, "") else currency }}
 {%- endif -%}
+{%- endmacro -%}
+
+{#- "Not available" state: kind is "trip" (gone, departed, closed), "page" (unknown address) or "error". -#}
+{%- macro unavailable(kind="trip", info={}) -%}
+{%- set from_city = (info.from_city or "") | e -%}
+{%- set to_city = (info.to_city or "") | e -%}
+<section class="section unavailable">
+	<div class="container narrow">
+		<div class="unavailable-card">
+			<div class="unavailable-icon" aria-hidden="true">{{ icon("bus" if kind == "trip" else ("search" if kind == "page" else "refresh")) }}</div>
+			{%- if kind == "page" %}
+			<h1>{{ _("Page not found") }}</h1>
+			<p class="muted">{{ _("The page you are looking for does not exist or has moved.") }}</p>
+			{%- elif kind == "error" %}
+			<h1>{{ _("Something went wrong on our side") }}</h1>
+			<p class="muted">{{ _("Please try again in a moment. If it keeps happening, contact us.") }}</p>
+			{%- else %}
+			<h1>{{ _("No available trip") }}</h1>
+			<p class="muted">{{ _("This trip is no longer available. It may have departed, be fully booked or closed for booking.") }}</p>
+			{%- endif %}
+
+			{%- if info.alternatives %}
+			<div class="unavailable-alt">
+				<h2>{{ _("Next departures {0} → {1}").format(from_city, to_city) }}</h2>
+				<ul class="alt-list">
+					{%- for t in info.alternatives %}
+					<li>
+						<a class="alt-trip" href="{{ base }}/book/{{ t.name | urlencode }}">
+							<span class="alt-when"><strong>{{ t.departure_time }}</strong> <span data-date="{{ t.date }}">{{ t.date }}</span></span>
+							<span class="alt-meta">{{ t.seats_left }} {{ _("seats left") }}</span>
+							<span class="alt-price">{{ money(t.price_from, t.currency) }}</span>
+							{{ icon("arrow-right", "alt-go") }}
+						</a>
+					</li>
+					{%- endfor %}
+				</ul>
+			</div>
+			{%- endif %}
+
+			<div class="unavailable-actions">
+				{%- if from_city and to_city %}
+				<a class="btn btn-primary" href="{{ base }}/search?from={{ info.from_city | urlencode }}&amp;to={{ info.to_city | urlencode }}">{{ _("See all trips {0} → {1}").format(from_city, to_city) }}</a>
+				<a class="btn btn-ghost" href="{{ base }}">{{ _("New search") }}</a>
+				{%- else %}
+				<a class="btn btn-primary" href="{{ base }}">{{ _("Search a trip") }}</a>
+				<a class="btn btn-ghost" href="{{ base }}/help">{{ _("Help centre") }}</a>
+				{%- endif %}
+			</div>
+		</div>
+	</div>
+</section>
 {%- endmacro -%}

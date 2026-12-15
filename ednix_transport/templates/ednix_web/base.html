@@ -3,6 +3,7 @@
 <html lang="{{ lang }}">
 <head>
 	<meta charset="utf-8">
+	<script>document.documentElement.classList.add("js");</script>
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 	<title>{{ title }}</title>
 	<meta name="description" content="{{ meta_description or brand.tagline }}">
@@ -15,6 +16,7 @@
 	<style>
 		:root { --primary: {{ brand.primary }}; --accent: {{ brand.accent }}; }
 	</style>
+	{% block head_extra %}{% endblock %}
 </head>
 <body data-page="{{ page }}">
 	<a class="skip-link" href="#main">{{ _("Skip to content") }}</a>

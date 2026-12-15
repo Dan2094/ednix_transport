@@ -30,6 +30,13 @@ class SeatUnavailableError(frappe.ValidationError):
 	http_status_code = 409
 
 
+class TripUnavailableError(SeatUnavailableError):
+	"""The trip itself can no longer be booked: departed, cancelled or closed for booking.
+	The website shows its "trip not available" page when it gets this error."""
+
+	http_status_code = 410
+
+
 def hash_token(raw_token: str) -> str:
 	return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
@@ -82,12 +89,12 @@ def lock_inventory_rows(schedule: str, seat_numbers: list[str]) -> list[dict]:
 
 def assert_schedule_bookable(sched):
 	if not sched.booking_open or sched.status not in ("Open for Booking", "Scheduled"):
-		frappe.throw(_("Schedule {0} is not open for booking.").format(sched.name), SeatUnavailableError)
+		frappe.throw(_("Schedule {0} is not open for booking.").format(sched.name), TripUnavailableError)
 	now = now_datetime()
 	if get_datetime(sched.departure_datetime) <= now:
-		frappe.throw(_("Schedule {0} has already departed.").format(sched.name), SeatUnavailableError)
+		frappe.throw(_("Schedule {0} has already departed.").format(sched.name), TripUnavailableError)
 	if sched.booking_close_datetime and get_datetime(sched.booking_close_datetime) <= now:
-		frappe.throw(_("Booking for schedule {0} is closed.").format(sched.name), SeatUnavailableError)
+		frappe.throw(_("Booking for schedule {0} is closed.").format(sched.name), TripUnavailableError)
 
 
 def create_seat_holds(schedule: str, seat_numbers: list[str], session_id: str | None = None) -> dict:

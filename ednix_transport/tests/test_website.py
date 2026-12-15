@@ -1,14 +1,19 @@
+from unittest.mock import patch
+
 import frappe
-from frappe.utils import add_days, getdate, set_request
+from frappe.utils import add_days, add_to_date, getdate, set_request
 from frappe.website.serve import get_response
 
 from ednix_transport.api.cancellations import cancel_my_booking
 from ednix_transport.api.payments import _get_booking_for_customer, _phone_variants
+from ednix_transport.api.public import get_seat_map
 from ednix_transport.api.website import booking_details
 from ednix_transport.booking.reservation_engine import confirm_booking_and_post_accounting
+from ednix_transport.booking.seat_locking import TripUnavailableError
 from ednix_transport.tests.utils import TransportTestCase
 from ednix_transport.website import data
 from ednix_transport.website.context import build_context, safe_json
+from ednix_transport.website.i18n import set_website_language
 
 PHONE = "+237677554433"
 
@@ -130,10 +135,61 @@ class TestWebsite(TransportTestCase):
 			self.assertEqual(status, 200, path)
 			self.assertIn(marker, html, path)
 
-	def test_unknown_trip_shows_friendly_empty_state(self):
+	def test_unknown_trip_shows_no_available_trip_page(self):
 		status, html = self._render("travel/book/SCH-DOES-NOT-EXIST")
-		self.assertEqual(status, 200)
-		self.assertIn("empty-state", html)
+		self.assertEqual(status, 410)
+		self.assertIn("unavailable-card", html)
+		self.assertNotIn("Traceback", html)
+
+	def test_trip_no_longer_on_sale_suggests_next_departures(self):
+		gone = self._create_schedule()
+		later = add_to_date(gone.departure_datetime, days=3)
+		frappe.db.set_value(
+			"Transport Schedule",
+			gone.name,
+			{"departure_datetime": later, "estimated_arrival_datetime": add_to_date(later, hours=4)},
+		)
+		other = self._create_schedule()
+		frappe.db.set_value("Transport Schedule", gone.name, "status", "Cancelled")
+		status, html = self._render(f"travel/book/{gone.name}")
+		self.assertEqual(status, 410)
+		self.assertIn("unavailable-card", html)
+		self.assertIn('class="alt-trip"', html)
+		self.assertNotIn(f"/travel/book/{gone.name}", html)
+		alternatives = [t.name for t in data.unavailable_trip(gone.name, limit=500)["alternatives"]]
+		self.assertIn(other.name, alternatives)
+		self.assertNotIn(gone.name, alternatives)
+		# The live views refuse it too, so the booking script can show the same state.
+		with self.assertRaises(TripUnavailableError):
+			get_seat_map(gone.name)
+
+	def test_unknown_address_shows_the_sites_own_not_found_page(self):
+		status, html = self._render("travel/no-such-page")
+		self.assertEqual(status, 404)
+		self.assertIn('data-page="unavailable"', html)
+
+	def test_page_failure_shows_friendly_error_not_a_traceback(self):
+		with patch.object(data, "search_schedules", side_effect=RuntimeError("boom")):
+			status, html = self._render("travel/search?from=Yaounde&to=Douala")
+		self.assertEqual(status, 500)
+		self.assertIn('data-page="unavailable"', html)
+		self.assertNotIn("boom", html)
+		self.assertNotIn("Traceback", html)
+
+	def test_language_switch_applies_to_signed_in_visitors(self):
+		frappe.local.request_ip = "127.0.0.1"
+		for lang, text in (("fr", "Réserver"), ("en", "Book a trip")):
+			set_request(method="GET", path="travel", headers={"Cookie": f"preferred_language={lang}"})
+			frappe.set_user("Administrator")
+			frappe.local.lang = "en" if lang == "fr" else "fr"  # the profile's language
+			set_website_language()
+			try:
+				response = get_response()
+				html = response.get_data(as_text=True)
+			finally:
+				frappe.local.request = None
+			self.assertIn(f'<html lang="{lang}">', html)
+			self.assertIn(text, html)
 
 	def test_disabling_the_website_hides_it(self):
 		frappe.db.set_single_value("Transport Settings", "website_enabled", 0)

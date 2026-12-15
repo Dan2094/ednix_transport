@@ -3,14 +3,7 @@
 
 {% block content %}
 {%- if not trip %}
-<section class="section">
-	<div class="container narrow empty-state">
-		{{ ui.icon("bus", "empty-icon") }}
-		<h1>{{ _("This trip is no longer available") }}</h1>
-		<p class="muted">{{ _("It may have departed, be fully booked or closed for booking.") }}</p>
-		<a class="btn btn-primary" href="{{ base }}">{{ _("Search another trip") }}</a>
-	</div>
-</section>
+{{ ui.unavailable("trip") }}
 {%- else %}
 <section class="page-head page-head-tight">
 	<div class="container">

@@ -7,7 +7,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 
 from ednix_transport.api.payments import _get_booking_for_customer, _ok
-from ednix_transport.api.public import seat_map_data
+from ednix_transport.api.public import _get_public_schedule, seat_map_data
 from ednix_transport.booking import round_trip
 from ednix_transport.website import data
 
@@ -38,8 +38,7 @@ def booking_details(booking_reference: str, customer_phone: str):
 @rate_limit(limit=120, seconds=60)
 def return_trips(outbound: str, date: str | None = None):
 	"""Return trips for a new round trip, priced as return legs (discount applied)."""
-	if not outbound or not frappe.db.exists("Transport Schedule", outbound):
-		frappe.throw(_("Schedule not found."), frappe.DoesNotExistError)
+	_get_public_schedule(outbound)
 	if not round_trip.get_settings().enabled:
 		raise round_trip.ReturnNotAllowed(_("Round trips are not sold online at the moment."))
 	return _ok(data.search_return_trips(outbound, date))

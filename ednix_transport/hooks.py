@@ -25,6 +25,13 @@ website_route_rules = [
 	{"from_route": "/travel/my-booking", "to_route": "travel/manage"},
 ]
 
+# The website's FR/EN switch also applies to signed-in visitors and to the website's API calls.
+before_request = ["ednix_transport.website.i18n.set_website_language"]
+
+# /travel never shows Frappe's error screen: unknown addresses, trips that are no longer on
+# sale and page failures get the website's own "not available" page.
+page_renderer = ["ednix_transport.website.renderer.TravelPageRenderer"]
+
 after_install = "ednix_transport.setup.install.after_install"
 after_migrate = "ednix_transport.setup.install.after_migrate"
 
