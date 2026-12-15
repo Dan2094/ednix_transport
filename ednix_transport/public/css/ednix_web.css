@@ -669,6 +669,20 @@ main > *:nth-child(n + 4) { animation-delay: .18s; }
 .trip-opt input:focus-visible + span { outline: 3px solid color-mix(in srgb, var(--accent) 70%, white); outline-offset: 1px; }
 .trip-save { font-style: normal; font-size: .72rem; font-weight: 800; padding: .1rem .45rem; border-radius: 999px; background: var(--success-soft); color: var(--success); }
 .search-form .field-return:not([hidden]) { animation: field-in .45s var(--ease-out) both; }
+
+/* All the boxes of the search form sit on one line: every label has the same height and
+   the form aligns from the top, so the chips under the date (and the open-return box)
+   only add space below instead of pushing their box up. */
+.search-form { --label-h: 1.25rem; --label-gap: .3rem; align-items: start; }
+.search-form .field > label:first-child {
+	height: var(--label-h); line-height: var(--label-h); margin: 0 0 var(--label-gap) .2rem;
+	white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.search-form .input-icon > input, .search-form .input-icon > select { height: 50px; }
+.search-form .swap-btn { margin: calc(var(--label-h) + var(--label-gap) + 3px) 0 0; }
+.search-form .btn-search { margin-top: calc(var(--label-h) + var(--label-gap)); height: 50px; }
+@media (max-width: 980px) { .search-form .btn-search { margin-top: 0; } }
+@media (max-width: 560px) { .search-form .swap-btn { margin: 0; } }
 @keyframes field-in { from { opacity: 0; transform: translateX(-10px); } }
 @media (max-width: 560px) {
 	.trip-step .trip-step-label { display: none; }
