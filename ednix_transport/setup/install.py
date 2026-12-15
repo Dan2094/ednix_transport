@@ -2,6 +2,8 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.utils.nestedset import get_root_of
 
+from ednix_transport.accounting.price_list import setup_ticket_price_lists
+
 CUSTOM_FIELDS = {
 	"Sales Invoice": [
 		{
@@ -141,6 +143,7 @@ def after_install():
 	setup_cancellation_defaults()
 	setup_website_defaults()
 	setup_round_trip_defaults()
+	setup_ticket_price_lists()
 	frappe.db.commit()
 
 
@@ -152,6 +155,7 @@ def after_migrate():
 	setup_cancellation_defaults()
 	setup_website_defaults()
 	setup_round_trip_defaults()
+	setup_ticket_price_lists()
 	sync_workspace()
 
 

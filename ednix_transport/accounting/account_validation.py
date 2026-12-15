@@ -105,6 +105,10 @@ def validate_accounting_settings_doc(doc):
 			_("Cost Center '{0}' is a group. Select a non-group cost center.").format(doc.default_cost_center)
 		)
 
+	from ednix_transport.accounting.price_list import validate_selling_price_list
+
+	validate_selling_price_list(doc.get("selling_price_list"), company)
+
 	if doc.default_ticket_item:
 		is_stock = frappe.db.get_value("Item", doc.default_ticket_item, "is_stock_item")
 		if is_stock:

@@ -133,6 +133,14 @@ same rules apply). Website endpoints under `/api/method/ednix_transport.api.webs
   templates.
 * Payment status on the booking is recomputed from submitted Payment Entries, so cancelling a
   Payment Entry reverts it.
+* **Selling Price List** (Transport Accounting Settings): ERPNext requires a price list on
+  every invoice and normally takes it from the customer, the customer group or Selling
+  Settings. Ticket invoices take it from this setting instead, so they work on sites where
+  ERPNext has no default. Fares still come from the schedules, so its item prices are not
+  used; it must be an enabled selling price list in the company's currency. `migrate` fills
+  it for existing companies with the Selling Settings default, *Standard Selling* or another
+  selling price list in the company currency, or creates *Ednix Transport <currency>*.
+  ERPNext pricing rules are ignored on ticket invoices.
 
 ## Mobile money (MTN MoMo and Orange Money)
 

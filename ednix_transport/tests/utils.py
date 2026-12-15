@@ -2,6 +2,7 @@ import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, add_to_date, flt, now_datetime
 
+from ednix_transport.accounting.price_list import default_selling_price_list
 from ednix_transport.booking.reservation_engine import create_booking_from_holds
 from ednix_transport.booking.seat_locking import create_seat_holds
 from ednix_transport.setup.install import after_install
@@ -89,6 +90,7 @@ class TransportTestCase(FrappeTestCase):
 		tas.default_ticket_item = "BUS-TICKET"
 		tas.default_cost_center = cls.cost_center
 		tas.default_tax_template = None
+		tas.selling_price_list = default_selling_price_list(c, create=True)
 		tas.revenue_recognition_method = "At Confirmed Sale"
 		tas.invoice_mode = "Per Booking"
 		tas.receivable_account = receivable

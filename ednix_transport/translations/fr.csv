@@ -387,3 +387,10 @@ Back to top,Retour en haut
 Step 1 of 2: choose your outbound departure. The return comes next.,Étape 1 sur 2 : choisissez votre départ aller. Le retour vient ensuite.
 "Choose your departure time, then your seats.","Choisissez l'heure de départ, puis vos places."
 Return date,Date de retour
+Selling Price List is required: ERPNext needs one on every invoice.,La liste de prix de vente est obligatoire : ERPNext en exige une sur chaque facture.
+Price List {0} does not exist.,La liste de prix {0} n'existe pas.
+Price List {0} is disabled.,La liste de prix {0} est désactivée.
+Price List {0} is not a selling price list.,La liste de prix {0} n'est pas une liste de prix de vente.
+Price List {0} is in {1}; choose one in the company's currency {2}.,"La liste de prix {0} est en {1} ; choisissez-en une dans la devise de la société, {2}."
+Set a Selling Price List in Transport Accounting Settings for company {0}.,Renseignez une liste de prix de vente dans Transport Accounting Settings pour la société {0}.
+Selling Price List,Liste de prix de vente

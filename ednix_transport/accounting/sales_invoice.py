@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils import flt, nowdate
 
 from ednix_transport.accounting.account_validation import validate_company_accounting_settings
+from ednix_transport.accounting.price_list import apply_selling_price_list
 from ednix_transport.booking.fare_engine import get_currency_precision
 
 
@@ -81,6 +82,7 @@ def _build_base_sales_invoice(booking_doc, sched, settings, cost_center: str):
 	si.debit_to = settings.receivable_account
 	si.cost_center = cost_center
 	si.update_stock = 0
+	apply_selling_price_list(si, settings)
 	# Keep the invoice total identical to what the customer is charged: no
 	# cash rounding on top of the server-side fare calculation.
 	si.disable_rounded_total = 1

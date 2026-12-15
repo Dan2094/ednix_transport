@@ -9,6 +9,7 @@
   "default_ticket_item",
   "default_cost_center",
   "default_tax_template",
+  "selling_price_list",
   "revenue_recognition_method",
   "invoice_mode",
   "syscohada_accounts_section",
@@ -53,6 +54,15 @@
    "label": "Default Tax Template",
    "fieldtype": "Link",
    "options": "Sales Taxes and Charges Template"
+  },
+  {
+   "fieldname": "selling_price_list",
+   "fieldtype": "Link",
+   "label": "Selling Price List",
+   "options": "Price List",
+   "reqd": 1,
+   "link_filters": "[[\"Price List\",\"selling\",\"=\",1],[\"Price List\",\"enabled\",\"=\",1]]",
+   "description": "Put on every ticket invoice (ERPNext requires one). Fares come from the schedules, so its item prices are not used. Must be a selling price list in the company's currency."
   },
   {
    "fieldname": "revenue_recognition_method",
@@ -150,7 +160,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-15 09:55:41.624341",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Accounting Settings",
