@@ -10,15 +10,10 @@ import re
 
 import frappe
 
+# Kept importable from here for existing callers.
+from ednix_transport.website.language import set_website_language, website_language  # noqa: F401
+
 JS_FILE = ("public", "js", "ednix_web.js")
-SUPPORTED = ("fr", "en")
-# Requests that belong to the public website: its pages and the APIs its script calls.
-WEBSITE_PATHS = (
-	"/api/method/ednix_transport.api.public.",
-	"/api/method/ednix_transport.api.website.",
-	"/api/method/ednix_transport.api.payments.",
-	"/api/method/ednix_transport.api.cancellations.",
-)
 CALL = re.compile(r"""\bt\(\s*"((?:[^"\\]|\\.)*)\"""")
 # Strings passed to t() through a variable.
 EXTRA = (
@@ -29,38 +24,6 @@ EXTRA = (
 	"Expired",
 	"Completed",
 )
-
-
-def _supported(code: str | None) -> str | None:
-	code = (code or "").strip().lower().replace("_", "-")
-	if code in SUPPORTED:
-		return code
-	parent = code.split("-")[0]
-	return parent if parent in SUPPORTED else None
-
-
-def website_language() -> str:
-	"""The language the visitor picked on the website: ?_lang=, then the language
-	switch's cookie, then the company default. Applies to everyone, signed in or not:
-	Frappe itself ignores the cookie for signed-in users, which made the switch look
-	broken for staff and customers with an account."""
-	request = getattr(frappe.local, "request", None)
-	chosen = _supported(frappe.form_dict.get("_lang"))
-	if not chosen and request is not None:
-		chosen = _supported(request.cookies.get("preferred_language"))
-	if not chosen:
-		chosen = _supported(frappe.db.get_single_value("Transport Settings", "default_language")) or "fr"
-	return chosen
-
-
-def set_website_language():
-	"""before_request hook: website pages and their API calls use the visitor's choice."""
-	request = getattr(frappe.local, "request", None)
-	if request is None:
-		return
-	path = request.path
-	if path == "/travel" or path.startswith(("/travel/", *WEBSITE_PATHS)):
-		frappe.local.lang = website_language()
 
 
 def _source_strings() -> list[str]:

@@ -373,6 +373,10 @@ bench build --app ednix_transport
 bench restart
 ```
 
+Always finish with `bench restart` (on production, `sudo supervisorctl restart all` does the same).
+`migrate` loads the new hooks into Redis, but web workers that were already running keep the
+old Python code in memory until they restart.
+
 The pages use their own stylesheet and script (`public/css/ednix_web.css` and
 `public/js/ednix_web.js`), so nothing from the desk bundles is needed. The asset URLs change
 whenever the files change, so browsers never keep a stale copy.

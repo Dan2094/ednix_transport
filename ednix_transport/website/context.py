@@ -15,7 +15,8 @@ from frappe import _
 from frappe.utils import cint, escape_html, now_datetime
 
 from ednix_transport.website.data import round_trip_config
-from ednix_transport.website.i18n import js_strings, website_language
+from ednix_transport.website.i18n import js_strings
+from ednix_transport.website.language import website_language
 
 WEBSITE_ROUTE = "travel"
 SUPPORTED_LANGUAGES = (("fr", "Français"), ("en", "English"))

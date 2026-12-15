@@ -13,7 +13,7 @@ from ednix_transport.booking.seat_locking import TripUnavailableError
 from ednix_transport.tests.utils import TransportTestCase
 from ednix_transport.website import data
 from ednix_transport.website.context import build_context, safe_json
-from ednix_transport.website.i18n import set_website_language
+from ednix_transport.website.language import set_website_language
 
 PHONE = "+237677554433"
 
