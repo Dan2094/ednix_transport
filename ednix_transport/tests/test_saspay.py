@@ -92,6 +92,23 @@ class FakeSasPay:
 					"code": 200,
 				},
 			)
+		if path.startswith("/transactions/") and method == "GET":
+			pid = path.split("/")[2]
+			return FakeResponse(
+				200,
+				{
+					"success": True,
+					"data": {
+						"id": pid,
+						"status": self.status,
+						"attempts": [
+							{"status": "FAILED", "error_code": "", "error_message": "Solde insuffisant"},
+						],
+						"status_logs": [{"to_status": "FAILED", "reason": "Refusé par l'opérateur"}],
+					},
+					"code": 200,
+				},
+			)
 		if path == "/payouts/initialize/" and method == "POST":
 			if key in self.by_key:
 				pid = self.by_key[key]
@@ -269,6 +286,7 @@ class TestSasPay(TransportTestCase):
 		self.fake.status = "FAILED"
 		after = gateway.refresh_status(self._tx(result).name)
 		self.assertEqual(after["payment_status"], "Failed")
+		self.assertEqual(after["message"], "FAILED: Solde insuffisant")
 		self.assertIsNone(after["checkout_url"])
 		self.assertEqual(
 			frappe.db.get_value("Transport Booking", booking.name, "booking_status"), "Pending Payment"
@@ -368,6 +386,28 @@ class TestSasPay(TransportTestCase):
 		self.assertEqual(refund.payout_reference, f"OUT-{summary['saspay_payout_id'][:8]}")
 		pe = frappe.get_doc("Payment Entry", refund.payment_entry)
 		self.assertEqual(pe.paid_from, self.saspay_account)
+
+	def test_urls_use_the_site_address_only(self):
+		from ednix_transport.payments.providers import site_origin
+
+		self.assertEqual(site_origin("https://maly.example.cm/travel/"), "https://maly.example.cm")
+		self.assertEqual(site_origin("https://maly.example.cm:8443/x/y"), "https://maly.example.cm:8443")
+		self._configure(callback_base_url="https://booking.example.test/travel")
+		try:
+			s = frappe.get_single("Mobile Money Settings")
+			self.assertEqual(s.callback_base_url, "https://booking.example.test")
+			self.assertEqual(
+				s.saspay_webhook_url,
+				"https://booking.example.test/api/method/ednix_transport.api.payments.saspay_webhook",
+			)
+			booking = self._pending_booking(phone="+237670000007")
+			gateway.initiate_payment(booking.name, "MTN Mobile Money", "+237670000007")
+			self.assertEqual(
+				self.fake.last("POST", "/softpay/")["json"]["return_url"],
+				f"https://booking.example.test/travel/manage?ref={booking.name}",
+			)
+		finally:
+			self._configure()
 
 	def test_signature_helper_matches_the_documented_scheme(self):
 		body = b'{"event":"webhook.test","data":{}}'

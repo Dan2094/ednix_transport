@@ -167,6 +167,7 @@ def after_migrate():
 	setup_website_defaults()
 	setup_round_trip_defaults()
 	setup_terms_defaults()
+	fix_public_site_url()
 	setup_ticket_price_lists()
 	sync_workspace()
 
@@ -228,6 +229,24 @@ def setup_terms_defaults():
 	)
 	if not stored:
 		frappe.db.set_single_value("Transport Settings", "require_terms_acceptance", 1)
+
+
+def fix_public_site_url():
+	"""Public Site URL must be the bare site address: a path such as /travel broke the
+	callback, return and SasPay webhook URLs built from it."""
+	from ednix_transport.payments.providers import site_origin
+
+	if not frappe.db.exists("DocType", "Mobile Money Settings"):
+		return
+	stored = frappe.db.get_single_value("Mobile Money Settings", "callback_base_url")
+	if stored and site_origin(stored) != stored:
+		frappe.db.set_single_value("Mobile Money Settings", "callback_base_url", site_origin(stored))
+	if frappe.get_meta("Mobile Money Settings").has_field("saspay_webhook_url"):
+		frappe.db.set_single_value(
+			"Mobile Money Settings",
+			"saspay_webhook_url",
+			f"{site_origin(stored or None)}/api/method/ednix_transport.api.payments.saspay_webhook",
+		)
 
 
 ROUND_TRIP_DEFAULTS = {

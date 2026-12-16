@@ -24,7 +24,7 @@ import uuid
 
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, cint, flt, get_datetime, get_url, now_datetime
+from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime
 
 from ednix_transport.booking.seat_locking import hash_token, verify_token
 from ednix_transport.payments.phone import normalize_cm_msisdn
@@ -35,6 +35,7 @@ from ednix_transport.payments.providers import (
 	gateway_for,
 	get_provider,
 	get_settings,
+	site_origin,
 )
 from ednix_transport.payments.providers.base import EXPIRED, FAILED, PENDING, SUCCESSFUL, StatusResult
 
@@ -67,7 +68,7 @@ def _dump(data) -> str:
 
 
 def build_callback_url(payment_method: str, transaction_reference: str, raw_token: str) -> str:
-	base = (get_settings().callback_base_url or get_url()).rstrip("/")
+	base = site_origin()
 	return f"{base}/api/method/{CALLBACK_ENDPOINTS[payment_method]}?ref={transaction_reference}&token={raw_token}"
 
 
@@ -79,7 +80,13 @@ def serialize_transaction(tx) -> dict:
 		"payment_status": tx.payment_status,
 		"amount": tx.amount,
 		"currency": tx.currency,
-		"message": tx.provider_message or tx.failure_reason or "",
+		# Open: the provider's instructions. Closed: why it failed.
+		"message": (
+			(tx.provider_message or tx.failure_reason)
+			if open_
+			else (tx.failure_reason or tx.provider_message)
+		)
+		or "",
 		"expires_at": str(tx.expires_at) if tx.expires_at else None,
 		"booking": tx.booking,
 		"gateway": tx.get("gateway") or DIRECT,
@@ -209,7 +216,7 @@ def initiate_payment(
 
 
 def _return_url(booking_name: str) -> str:
-	base = (get_settings().callback_base_url or get_url()).rstrip("/")
+	base = site_origin()
 	return f"{base}/travel/manage?ref={booking_name}"
 
 

@@ -208,15 +208,41 @@ class SasPayProvider(PaymentProvider):
 		data = self._call("GET", f"/payments/{tx.provider_reference}/verify/", "status lookup")
 		provider_status = (data.get("status") or "").upper()
 		requested = data.get("requested_amount")
+		status = STATUS_MAP.get(provider_status, PENDING)
+		message = provider_status
+		if status == FAILED:
+			reason = self.failure_reason(tx.provider_reference)
+			if reason:
+				message = f"{provider_status}: {reason}"
 		return StatusResult(
-			status=STATUS_MAP.get(provider_status, PENDING),
+			status=status,
 			provider_transaction_id=data.get("external_reference") or data.get("reference"),
 			amount=flt(requested) if requested not in (None, "") else None,
 			currency=data.get("currency"),
-			message=provider_status,
+			message=message,
 			raw=data,
 			fee=_fee(data),
 		)
+
+	def failure_reason(self, transaction_id: str) -> str:
+		"""Why SasPay says a payment failed: the last attempt's error message, or the reason
+		logged with the move to FAILED. Best effort: an error here never hides the status."""
+		try:
+			data = self._call("GET", f"/transactions/{transaction_id}/", "transaction detail")
+		except ProviderError:
+			return ""
+		for attempt in reversed(data.get("attempts") or []):
+			if isinstance(attempt, dict) and attempt.get("error_message"):
+				code = attempt.get("error_code") or ""
+				return f"{attempt['error_message']}{f' ({code})' if code else ''}"[:300]
+		for log in reversed(data.get("status_logs") or []):
+			if (
+				isinstance(log, dict)
+				and log.get("reason")
+				and (log.get("to_status") or "").upper() != "SUCCESS"
+			):
+				return str(log["reason"])[:300]
+		return ""
 
 	# ------------------------------------------------------------------ payout (refunds)
 

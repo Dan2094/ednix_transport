@@ -8,7 +8,18 @@ from ednix_transport.payments.phone import local_msisdn
 class MobileMoneySettings(Document):
 	def validate(self):
 		if self.callback_base_url:
-			self.callback_base_url = self.callback_base_url.strip().rstrip("/")
+			from ednix_transport.payments.providers import site_origin
+
+			entered = self.callback_base_url.strip().rstrip("/")
+			self.callback_base_url = site_origin(entered)
+			if self.callback_base_url != entered:
+				frappe.msgprint(
+					_("Public Site URL is the site's address only: {0} was changed to {1}.").format(
+						entered, self.callback_base_url
+					),
+					indicator="orange",
+					alert=True,
+				)
 			if not self.callback_base_url.startswith("https://"):
 				frappe.throw(
 					_("Public Site URL must start with https:// (providers will not call plain HTTP).")
@@ -29,8 +40,9 @@ class MobileMoneySettings(Document):
 	def validate_saspay(self):
 		from frappe.utils import get_url
 
-		base = (self.callback_base_url or get_url()).rstrip("/")
-		self.saspay_webhook_url = f"{base}/api/method/ednix_transport.api.payments.saspay_webhook"
+		from ednix_transport.payments.providers import site_origin
+
+		self.saspay_webhook_url = f"{site_origin(self.callback_base_url or get_url())}/api/method/ednix_transport.api.payments.saspay_webhook"
 		if not self.enable_saspay:
 			return
 		if not self.get_password("saspay_secret_key", raise_exception=False):

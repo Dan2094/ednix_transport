@@ -162,7 +162,7 @@ Open **Mobile Money Settings** (Ednix Transport workspace, Settings card).
 
 | Field | Notes |
 |---|---|
-| Callback Base URL | Public `https://` address of this site, e.g. `https://dancorp.io`. |
+| Callback Base URL (Public Site URL) | Public `https://` address of this site, e.g. `https://dancorp.io`: the address only, without `/travel` or any other path (a path is removed on save). |
 | Payment Timeout (minutes) | How long a request stays open. The booking's seats are held until then plus 5 minutes. |
 | MTN: Environment, Base URL, Target Environment | Sandbox: `https://sandbox.momodeveloper.mtn.com`, target `sandbox`. **Production values come from MTN** when your account goes live. |
 | MTN: Subscription Key, API User, API Key | From the MTN MoMo partner portal (Collection product). |
@@ -235,7 +235,7 @@ integrations above, or carry only one of the two methods.
 |---|---|
 | Environment | `Sandbox` calls `sandbox-api.saspay.me` (test numbers, no real money); `Live` calls `api.saspay.me`. The key prefix (`sk_test_` / `sk_live_`) does not decide this. |
 | Secret API Key | `sk_test_…` or `sk_live_…`. Used from the server only, stored as a Password field. |
-| Webhook URL | Read only: `https://<site>/api/method/ednix_transport.api.payments.saspay_webhook`. |
+| Webhook URL | Read only: `https://<site>/api/method/ednix_transport.api.payments.saspay_webhook`. Copy it exactly: it is **not** under `/travel`. |
 | Webhook Signing Secret | Create a webhook in the SasPay dashboard with the URL above, subscribed to `transaction.success`, `transaction.failed` and `transaction.cancelled`. SasPay shows the secret **once**: paste it here. |
 | Default Customer Email | SasPay needs an email for every payer; used when the booking has none. Give your own payments address. |
 | Send MTN Mobile Money / Orange Money through SasPay | Ticked methods go through SasPay. An unticked method uses its direct API if that is enabled. |
@@ -259,6 +259,8 @@ nothing changes for them except the payment step.
   a button to open it again. After paying, SasPay sends them back to *My booking*, which finds the
   booking from this browser and shows the tickets once the payment is confirmed. From the desk,
   **Request Mobile Money** shows the link to give to the customer.
+* When SasPay reports a failure, its reason (from `GET /transactions/{id}/`) is saved in the
+  transaction's *Failure Reason* and shown to the customer.
 * The status is always read from `GET /payments/{id}/verify/`. A webhook only triggers that check:
   its `X-Webhook-Signature` (HMAC-SHA256 of `timestamp.body` with the signing secret) and
   `X-Webhook-Timestamp` (at most 5 minutes old) are checked first, and the body itself is never

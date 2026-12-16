@@ -12,6 +12,20 @@ def get_settings():
 	return frappe.get_cached_doc("Mobile Money Settings")
 
 
+def site_origin(url: str | None = None) -> str:
+	"""``https://host[:port]`` of the public site: any path (e.g. ``/travel``) is dropped,
+	because API endpoints and website pages are both served from the site's root."""
+	from urllib.parse import urlsplit
+
+	from frappe.utils import get_url
+
+	raw = (url if url is not None else get_settings().callback_base_url) or get_url()
+	parts = urlsplit(raw.strip())
+	if not parts.scheme or not parts.netloc:
+		return raw.strip().rstrip("/")
+	return f"{parts.scheme}://{parts.netloc}"
+
+
 def saspay_routes(payment_method: str, settings=None) -> bool:
 	"""True when new payments for this method go through SasPay."""
 	settings = settings or get_settings()
