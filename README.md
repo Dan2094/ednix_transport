@@ -199,6 +199,20 @@ filter *Needs Review = 1* on Transport Payment Transaction.
 Bookings with an open mobile-money request are not expired. From the desk, use **Request Mobile
 Money** on a booking and **Check Status with Provider** on a transaction.
 
+**Confirmed automatically.** As soon as a payment is verified as successful (webhook, callback,
+the website's status check or the 2-minute poller, whichever comes first) the booking is
+confirmed: seats sold, tickets issued, Sales Invoice(s) and Payment Entry submitted. The SasPay
+webhook does this right away, without waiting for a background worker; the website's status
+check and the poller also confirm any booking that was paid but not yet confirmed.
+
+**What the customer is told when a payment fails.** The operator's raw reason stays on the
+transaction (*Failure Reason*) for staff. The website shows a plain message instead:
+*Insufficient balance* when the operator reports a low balance ("Solde insuffisant",
+`LOW_BALANCE…`, `NOT_ENOUGH_FUNDS`…), or *Payment not completed* when it was declined, cancelled
+or not confirmed on the phone (operators often report a low balance this way too). Both texts
+can be changed in **Mobile Money Settings › Customer Messages for Failed Payments**, with
+`{amount}` and `{method}` as placeholders; empty fields use the built-in French/English texts.
+
 ### Mobile money API
 
 Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and rate-limited:
@@ -482,11 +496,20 @@ motion get no animation.
 - **Use as Website Home Page**: points Website Settings → Home Page at `/travel`, or back again.
 - **Title**, **Tagline** and **Announcement**: the announcement is a bar shown on every page.
 - **Hero Image**.
+- **Favicon**: the browser-tab icon. When empty, one is made from the Transport Company's logo:
+  its symbol (the part left of the name) on a white rounded square, 192×192, saved once under
+  `/files/edx-favicon-….png` and made again when the logo changes. The footer shows the same logo
+  as the header.
 - **Primary Colour** and **Accent Colour**.
 - **Phone**, **WhatsApp** and **Email**: when empty, the Transport Company's values are used.
 - **FAQ**: the questions you list replace the built-in answers. Rows can be limited to one language.
 
-Online payment options follow Mobile Money Settings (MTN / Orange enabled directly or through SasPay). The seat hold time,
+**Search form.** Each field offers every city except the one chosen in the other field. When both
+cities are chosen, the departure date jumps to the closest day with a trip that still has free
+seats, and the quick-date buttons under it show the next three such days (on any route until a
+route is chosen). "Today" and "Tomorrow" are used as labels when they are among them.
+
+Online payment options follow Mobile Money Settings (MTN / Orange enabled directly or through SasPay), shown with the MTN MoMo and Orange Money logos. The seat hold time,
 payment deadline, maximum seats per booking and refund table come from the existing settings.
 
 ### How it connects to the app

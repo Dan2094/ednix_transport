@@ -81,7 +81,7 @@
 			<p class="muted">{{ _("Secure payment confirmed directly with the operator. No card needed.") }}</p>
 			<div class="pay-options-showcase">
 				{%- for opt in payment_options %}
-				<div class="pay-tile pay-{{ opt.brand }}">{{ ui.icon("phone-pay") }} {{ opt.label }}</div>
+				<div class="pay-tile pay-{{ opt.brand }}"><img src="{{ opt.icon }}" alt="" class="pay-logo" width="40" height="40"> {{ opt.label }}</div>
 				{%- endfor %}
 				<div class="pay-tile pay-cash">{{ ui.icon("pin") }} {{ _("Cash at agency") }}</div>
 			</div>

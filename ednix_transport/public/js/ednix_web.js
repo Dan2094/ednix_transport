@@ -235,6 +235,7 @@
 	}
 
 	const ICONS = {
+		alert: '<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>',
 		arrow: '<svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 		check: '<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
 		phone: '<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4M9 9l2 2 4-4"/></svg>',
@@ -418,15 +419,101 @@
 		const retHidden = $('[name="ret"]', form);
 		date.min = isoDay(0);
 		if (!date.value || date.value < date.min) date.value = date.min;
+		// --- cities: the city chosen in one field is not offered in the other.
+		const fromList = $("#edx-cities-from", form);
+		const toList = $("#edx-cities-to", form);
+		const allCities = fromList ? $$("option", fromList).map((o) => o.value) : [];
+		const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+		const cityOf = (value) => allCities.find((c) => same(c, value)) || value.trim();
+		function fillList(list, exclude) {
+			if (!list) return;
+			list.innerHTML = allCities
+				.filter((c) => !exclude || !same(c, exclude))
+				.map((c) => `<option value="${esc(c)}"></option>`)
+				.join("");
+		}
+		function syncCities() {
+			fillList(toList, from.value);
+			fillList(fromList, to.value);
+		}
+
+		// --- dates: the next days with trips on the chosen route (or on any route).
+		const tripDates = C.trip_dates || { routes: {}, any: [] };
+		const chips = $("[data-date-chips]", form);
+		function routeDates() {
+			if (!from.value.trim() || !to.value.trim()) return null;
+			return tripDates.routes[`${cityOf(from.value)}|${cityOf(to.value)}`] || [];
+		}
+		function chipLabel(iso) {
+			if (iso === isoDay(0)) return t("Today");
+			if (iso === isoDay(1)) return t("Tomorrow");
+			const d = fmt.parse(`${iso} 12:00:00`);
+			const wd = d.toLocaleDateString(LOCALE, { weekday: "short" }).replace(".", "");
+			return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${fmt.dayMonth(d)}`;
+		}
+		function renderChips() {
+			if (!chips) return;
+			const route = routeDates();
+			const days = (route === null ? tripDates.any : route).filter((d) => d >= isoDay(0)).slice(0, 3);
+			if (!days.length) {
+				chips.innerHTML = route === null ? "" : `<span class="date-chips-none">${esc(t("No upcoming trips on this route"))}</span>`;
+				return;
+			}
+			chips.innerHTML = days
+				.map(
+					(d) =>
+						`<button type="button" data-date="${d}" class="${d === date.value ? "active" : ""}" aria-pressed="${d === date.value}" title="${esc(fmt.date(d + " 12:00:00"))}">${esc(chipLabel(d))}</button>`
+				)
+				.join("");
+		}
+		if (chips) {
+			chips.addEventListener("click", (e) => {
+				const b = e.target.closest("[data-date]");
+				if (!b) return;
+				date.value = b.dataset.date;
+				syncReturn();
+				renderChips();
+			});
+		}
+		/** On a route change, jump to the closest day that has a trip with free seats. */
+		function pickClosestDate() {
+			const route = routeDates();
+			const next = route && route.find((d) => d >= isoDay(0));
+			if (next && next !== date.value) {
+				date.value = next;
+				syncReturn();
+				date.classList.remove("flash");
+				void date.offsetWidth;
+				date.classList.add("flash");
+			}
+			renderChips();
+		}
+		let lastRoute = `${cityOf(from.value)}|${cityOf(to.value)}`;
+		function onCityChange() {
+			if (from.value.trim() && to.value.trim() && same(from.value, to.value)) {
+				to.setAttribute("aria-invalid", "true");
+			} else {
+				to.removeAttribute("aria-invalid");
+			}
+			syncCities();
+			const key = `${cityOf(from.value)}|${cityOf(to.value)}`;
+			if (key === lastRoute) return renderChips();
+			lastRoute = key;
+			pickClosestDate();
+		}
+		[from, to].forEach((input) => {
+			input.addEventListener("change", onCityChange);
+			// Choosing from the list fires "input" with the whole city name.
+			input.addEventListener("input", () => {
+				if (allCities.some((c) => same(c, input.value))) onCityChange();
+			});
+		});
 		$("[data-swap]", form).addEventListener("click", () => {
 			[from.value, to.value] = [to.value, from.value];
+			onCityChange();
 		});
-		$$("[data-day]", form).forEach((b) =>
-			b.addEventListener("click", () => {
-				date.value = isoDay(Number(b.dataset.day));
-				syncReturn();
-			})
-		);
+		syncCities();
+		renderChips();
 		const isRound = () => {
 			const r = $('[name="trip"]:checked', form);
 			return !!r && r.value === "round";
@@ -444,7 +531,10 @@
 		}
 		$$('[name="trip"]', form).forEach((r) => r.addEventListener("change", syncReturn));
 		if (retOpen) retOpen.addEventListener("change", syncReturn);
-		date.addEventListener("change", syncReturn);
+		date.addEventListener("change", () => {
+			syncReturn();
+			renderChips();
+		});
 		syncReturn();
 		form.addEventListener("submit", (e) => {
 			if (from.value.trim() && from.value.trim().toLowerCase() === to.value.trim().toLowerCase()) {
@@ -675,7 +765,7 @@
 						.map(
 							(o, i) => `<label class="pay-method ${o.brand}">
 								<input type="radio" name="pay-method" value="${o.value}" ${i === 0 ? "checked" : ""}>
-								<strong><i class="dot"></i>${esc(o.label)}</strong>
+								<strong>${o.icon ? `<img src="${esc(o.icon)}" alt="" class="pay-logo" width="32" height="32">` : '<i class="dot"></i>'}${esc(o.label)}</strong>
 								<small>${esc(t("Approve on your phone"))}</small>
 							</label>`
 						)
@@ -786,6 +876,7 @@
 			}
 			polling = true;
 			const started = Date.now();
+			let paidAt = 0;
 			while (polling) {
 				await sleep(4000);
 				if (document.visibilityState !== "visible" && Date.now() - started < 600000) continue;
@@ -801,6 +892,13 @@
 					onPaid && onPaid();
 					return;
 				}
+				if (st.payment_status === "Successful" && !st.needs_review) {
+					// Paid: the booking is being confirmed (tickets, invoice, payment entry).
+					paidAt = paidAt || Date.now();
+					const line = $("[data-pay-status]", root);
+					if (line) line.textContent = t("Payment received. Issuing your tickets…");
+					if (Date.now() - paidAt < 120000) continue;
+				}
 				if (st.payment_status === "Successful" || st.payment_status === "Under Review") {
 					polling = false;
 					root.innerHTML = `<div class="notice notice-info">${esc(t("We received your payment. Our team is confirming your booking and will contact you shortly."))}</div>`;
@@ -809,10 +907,19 @@
 				if (["Failed", "Expired", "Reversed"].includes(st.payment_status)) {
 					polling = false;
 					render();
+					// Keep the method that was tried, so "try again" is one click.
+					const tried = options.find((o) => o.label === tx.payment_method || o.label === st.payment_method);
+					const radio = tried && $(`[name=pay-method][value="${tried.value}"]`, root);
+					if (radio && !radio.checked) {
+						radio.checked = true;
+						renderBody();
+					}
 					const reason = st.message ? ` (${st.message})` : "";
+					const text = st.customer_message || t("The payment did not go through{0}. You can try again or choose another method.", reason);
+					const title = st.failure_kind === "insufficient_funds" ? t("Insufficient balance") : t("Payment not completed");
 					$("[data-pay-body]", root).insertAdjacentHTML(
 						"afterbegin",
-						`<div class="notice notice-error">${esc(t("The payment did not go through{0}. You can try again or choose another method.", reason))}</div>`
+						`<div class="notice notice-error pay-failed" role="alert">${ICONS.alert}<span><strong>${esc(title)}</strong><br>${esc(text)}</span></div>`
 					);
 					return;
 				}
@@ -903,7 +1010,7 @@
 			${(d.tickets || []).every((tk) => ["Cancelled", "Expired"].includes(tk.ticket_status)) ? "" : `<div class="ticket-actions">
 				<button type="button" class="btn btn-ghost" data-print>${esc(t("Print or save as PDF"))}</button>
 				<button type="button" class="btn btn-ghost" data-ics>${esc(t("Add to calendar"))}</button>
-				<a class="btn btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t("My bus booking {0}: {1} → {2}, {3}. {4}", d.booking_reference, trip.from_city, trip.to_city, fmt.dateTime(trip.departure_datetime), `${location.origin}${BASE}/my-booking?ref=${d.booking_reference}`))}">${esc(t("Share on WhatsApp"))}</a>
+				<a class="btn btn-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(t("My bus booking {0}: {1} → {2}, {3}. {4}", d.booking_reference, trip.from_city, trip.to_city, fmt.dateTime(trip.departure_datetime), `${location.origin}${BASE}/my-booking?ref=${d.booking_reference}`))}">${C.whatsapp_icon ? `<img src="${esc(C.whatsapp_icon)}" alt="" class="wa-logo" width="22" height="22">` : ""}${esc(t("Share on WhatsApp"))}</a>
 			</div>`}`;
 	}
 

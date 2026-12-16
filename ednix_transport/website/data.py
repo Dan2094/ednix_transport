@@ -24,6 +24,36 @@ def list_cities() -> list[str]:
 	)
 
 
+TRIP_DATES_WINDOW_DAYS = 90
+TRIP_DATES_PER_ROUTE = 6
+
+
+def upcoming_trip_dates() -> dict:
+	"""The next days with bookable seats, per city pair and over all routes.
+
+	``{"routes": {"Yaoundé|Douala": ["2026-12-16", ...]}, "any": [...]}``: the search
+	form picks the closest one when a route is chosen and shows them as quick dates."""
+	schedule, query = _schedule_query()
+	window_end = add_days(getdate(nowdate()), TRIP_DATES_WINDOW_DAYS)
+	rows = (
+		query.where(schedule.available_seats > 0)
+		.where(schedule.departure_datetime < get_datetime(f"{window_end} 00:00:00"))
+		.limit(2000)
+		.run(as_dict=True)
+	)
+	routes: dict[str, list[str]] = {}
+	any_route: list[str] = []
+	for r in rows:  # ordered by departure
+		day = str(get_datetime(r.departure_datetime).date())
+		key = f"{r.from_city}|{r.to_city}"
+		days = routes.setdefault(key, [])
+		if day not in days and len(days) < TRIP_DATES_PER_ROUTE:
+			days.append(day)
+		if day not in any_route and len(any_route) < TRIP_DATES_PER_ROUTE:
+			any_route.append(day)
+	return {"routes": routes, "any": any_route}
+
+
 def _gross_price(fare_row, company: str, precision: int) -> float:
 	template = ticket_tax_template(fare_row, company)
 	rate = get_tax_template_rate(template) if template else 0.0

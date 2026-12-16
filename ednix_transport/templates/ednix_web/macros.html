@@ -97,7 +97,7 @@
 		<label for="sf-from">{{ _("Leaving from") }}</label>
 		<div class="input-icon">
 			{{ icon("pin") }}
-			<input id="sf-from" name="from" list="edx-cities" required autocomplete="off"
+			<input id="sf-from" name="from" list="edx-cities-from" required autocomplete="off"
 				placeholder="{{ _('Departure city') }}" value="{{ (values.from or '') | e }}">
 		</div>
 	</div>
@@ -106,7 +106,7 @@
 		<label for="sf-to">{{ _("Going to") }}</label>
 		<div class="input-icon">
 			{{ icon("pin") }}
-			<input id="sf-to" name="to" list="edx-cities" required autocomplete="off"
+			<input id="sf-to" name="to" list="edx-cities-to" required autocomplete="off"
 				placeholder="{{ _('Destination city') }}" value="{{ (values.to or '') | e }}">
 		</div>
 	</div>
@@ -116,10 +116,8 @@
 			{{ icon("calendar") }}
 			<input id="sf-date" name="date" type="date" required value="{{ (values.date or '') | e }}" data-min-today>
 		</div>
-		<div class="date-chips">
-			<button type="button" data-day="0">{{ _("Today") }}</button>
-			<button type="button" data-day="1">{{ _("Tomorrow") }}</button>
-		</div>
+		{#- Filled by the script with the next days that have trips on the chosen route. #}
+		<div class="date-chips" data-date-chips aria-label="{{ _('Next departures') }}"></div>
 	</div>
 	{%- if rt and rt.enabled %}
 	<div class="field field-return" data-return-field {{ '' if round else 'hidden' }}>
@@ -147,9 +145,12 @@
 		</div>
 	</div>
 	<button class="btn btn-primary btn-search" type="submit">{{ icon("search") }}<span>{{ _("Search") }}</span></button>
-	<datalist id="edx-cities">
+	{#- One list per field, so the city chosen in one is left out of the other. #}
+	{%- for list_id in ("edx-cities-from", "edx-cities-to") %}
+	<datalist id="{{ list_id }}" data-cities>
 		{%- for city in cities %}<option value="{{ city | e }}"></option>{% endfor %}
 	</datalist>
+	{%- endfor %}
 </form>
 {%- endmacro -%}
 

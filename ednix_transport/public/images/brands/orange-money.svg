@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Orange Money">
+  <rect width="100" height="100" rx="18" fill="#000"/>
+  <g fill="none" stroke-width="8.5" stroke-linejoin="miter" stroke-linecap="butt">
+    <path d="M20 12.5H45.5V38M45.5 12.5 17 41" stroke="#fff"/>
+    <path d="M54.5 16V45.5H80M54.5 45.5 83 17" stroke="#ff7900"/>
+  </g>
+  <text x="50" y="72" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="15.5" fill="#fff">Orange</text>
+  <text x="50" y="89" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="15.5" fill="#fff">Money</text>
+</svg>

@@ -8,6 +8,10 @@
   "callback_base_url",
   "payment_timeout_minutes",
   "request_timeout_seconds",
+  "customer_messages_section",
+  "insufficient_balance_message",
+  "column_break_messages",
+  "not_confirmed_message",
   "mtn_section",
   "enable_mtn",
   "mtn_environment",
@@ -292,11 +296,34 @@
    "default": "0",
    "depends_on": "enable_saspay",
    "description": "Adds a 'Send with SasPay' button to pending refunds. SasPay only accepts payouts from a whitelisted server IP: add this server's IP in the SasPay dashboard first."
+  },
+  {
+   "fieldname": "customer_messages_section",
+   "fieldtype": "Section Break",
+   "label": "Customer Messages for Failed Payments",
+   "collapsible": 1,
+   "description": "Shown to the customer on the website when a mobile money payment fails. Leave empty to use the built-in text (translated into French and English). You can use {amount} and {method}."
+  },
+  {
+   "fieldname": "insufficient_balance_message",
+   "fieldtype": "Small Text",
+   "label": "Insufficient Balance Message",
+   "description": "When the operator says the account balance is too low. Built-in text: Your {method} balance is not enough to pay {amount}. Top up your account, keeping a little extra for the operator fees, then try again or choose another payment method."
+  },
+  {
+   "fieldname": "column_break_messages",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "not_confirmed_message",
+   "fieldtype": "Small Text",
+   "label": "Payment Not Confirmed Message",
+   "description": "When the payment was declined, cancelled or not confirmed on the phone. Operators often report a low balance this way too. Built-in text: The payment of {amount} was not confirmed. Check that your {method} balance covers the amount plus the operator fees, then try again and approve the request on your phone."
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-16 05:55:32.038734",
+ "modified": "2026-12-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Mobile Money Settings",

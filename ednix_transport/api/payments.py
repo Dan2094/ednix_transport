@@ -84,7 +84,7 @@ def get_payment_status(booking_reference: str, customer_phone: str, transaction_
 	tx = frappe.db.get_value(
 		"Transport Payment Transaction",
 		{"transaction_reference": (transaction_reference or "").strip(), "booking": booking},
-		["name", "payment_status", "status_checked_at"],
+		["name", "payment_status", "status_checked_at", "needs_review"],
 		as_dict=True,
 	)
 	if not tx:
@@ -94,6 +94,15 @@ def get_payment_status(booking_reference: str, customer_phone: str, transaction_
 		not tx.status_checked_at
 		or get_datetime(tx.status_checked_at) < add_to_date(now_datetime(), seconds=-STATUS_REFRESH_SECONDS)
 	):
+		result = gateway.refresh_status(tx.name)
+	elif (
+		tx.payment_status == gateway.SUCCESSFUL
+		and not tx.needs_review
+		and frappe.db.get_value("Transport Booking", booking, "booking_status")
+		not in gateway.CONFIRMED_STATES
+	):
+		# Paid but not confirmed yet (the webhook's job has not run): confirm the booking,
+		# issue the tickets and post the invoice and payment entry now.
 		result = gateway.refresh_status(tx.name)
 	else:
 		result = gateway.serialize_transaction(frappe.get_doc("Transport Payment Transaction", tx.name))

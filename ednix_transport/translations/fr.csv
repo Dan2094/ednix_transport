@@ -676,3 +676,15 @@ Sent At,Envoyé le
 Last Checked At,Dernière vérification
 Payout Message,Message du versement
 Direct,Direct
+"Your {method} balance is not enough to pay {amount}. Top up your account, keeping a little extra for the operator fees, then try again or choose another payment method.","Votre solde {method} ne suffit pas pour payer {amount}. Rechargez votre compte, en gardant un peu plus pour les frais de l'opérateur, puis réessayez ou choisissez un autre moyen de paiement."
+"The payment of {amount} was not confirmed. Check that your {method} balance covers the amount plus the operator fees, then try again and approve the request on your phone.","Le paiement de {amount} n'a pas été confirmé. Vérifiez que votre solde {method} couvre le montant et les frais de l'opérateur, puis réessayez et validez la demande sur votre téléphone."
+Insufficient balance,Solde insuffisant
+Payment not completed,Paiement non abouti
+Payment received. Issuing your tickets…,Paiement reçu. Émission de vos billets…
+No upcoming trips on this route,Aucun départ prévu sur ce trajet
+Next departures,Prochains départs
+Customer Messages for Failed Payments,Messages client en cas d'échec de paiement
+Insufficient Balance Message,Message solde insuffisant
+Payment Not Confirmed Message,Message paiement non confirmé
+Favicon,Icône du site (favicon)
+Mobile Money,Mobile Money

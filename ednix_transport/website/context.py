@@ -15,12 +15,15 @@ from frappe import _
 from frappe.utils import cint, escape_html, now_datetime
 
 from ednix_transport.ticketing.verification import is_staff
-from ednix_transport.website.data import round_trip_config
+from ednix_transport.website.data import round_trip_config, upcoming_trip_dates
+from ednix_transport.website.favicon import brand_favicon
 from ednix_transport.website.i18n import js_strings
 from ednix_transport.website.language import website_language
 
 WEBSITE_ROUTE = "travel"
 SUPPORTED_LANGUAGES = (("fr", "Français"), ("en", "English"))
+BRAND_ICONS = "/assets/ednix_transport/images/brands"
+WHATSAPP_ICON = f"{BRAND_ICONS}/whatsapp.png"
 HEX_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -77,9 +80,23 @@ def get_payment_options() -> list[dict]:
 
 		mm = frappe.get_cached_doc("Mobile Money Settings")
 		if method_enabled("MTN Mobile Money", mm):
-			options.append({"value": "mtn", "label": "MTN Mobile Money", "brand": "mtn"})
+			options.append(
+				{
+					"value": "mtn",
+					"label": "MTN Mobile Money",
+					"brand": "mtn",
+					"icon": f"{BRAND_ICONS}/mtn-momo.png",
+				}
+			)
 		if method_enabled("Orange Money", mm):
-			options.append({"value": "orange", "label": "Orange Money", "brand": "orange"})
+			options.append(
+				{
+					"value": "orange",
+					"label": "Orange Money",
+					"brand": "orange",
+					"icon": f"{BRAND_ICONS}/orange-money.svg",
+				}
+			)
 	return options
 
 
@@ -125,6 +142,7 @@ def build_context(context, page: str, title: str | None = None):
 
 	apply_default_language()
 	brand = get_brand()
+	brand.favicon = brand_favicon(brand.logo)
 	lang = frappe.local.lang if frappe.local.lang in dict(SUPPORTED_LANGUAGES) else "fr"
 
 	context.no_cache = 1
@@ -135,6 +153,7 @@ def build_context(context, page: str, title: str | None = None):
 	context.base = f"/{WEBSITE_ROUTE}"
 	context.title = f"{title} · {brand.name}" if title else brand.name
 	context.whatsapp_url = whatsapp_link(brand.whatsapp)
+	context.whatsapp_icon = WHATSAPP_ICON
 	context.payment_options = get_payment_options()
 	context.round_trip = round_trip_config()
 	context.csrf_token = frappe.sessions.get_csrf_token() if frappe.session.user != "Guest" else ""
@@ -156,8 +175,10 @@ def build_context(context, page: str, title: str | None = None):
 			"currency": brand.currency,
 			"csrf": context.csrf_token,
 			"payment_options": context.payment_options,
+			"whatsapp_icon": WHATSAPP_ICON,
 			"round_trip": round_trip_config(),
 			"id_formats": id_formats_for_js(),
+			"trip_dates": upcoming_trip_dates(),
 			"i18n": js_strings(),
 		}
 	)

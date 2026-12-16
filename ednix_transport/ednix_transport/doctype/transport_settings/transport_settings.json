@@ -33,6 +33,7 @@
   "website_announcement",
   "column_break_website",
   "website_hero_image",
+  "website_favicon",
   "website_primary_color",
   "website_accent_color",
   "website_phone",
@@ -228,6 +229,12 @@
    "description": "Wide photo for the home page, about 1600x900."
   },
   {
+   "fieldname": "website_favicon",
+   "label": "Favicon",
+   "fieldtype": "Attach Image",
+   "description": "Square icon shown in the browser tab, at least 192x192. Leave empty to make one automatically from the transport company's logo (its symbol, without the text)."
+  },
+  {
    "fieldname": "website_primary_color",
    "label": "Primary Colour",
    "fieldtype": "Color",
@@ -315,7 +322,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-15 16:00:00.000000",
+ "modified": "2026-12-16 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Settings",

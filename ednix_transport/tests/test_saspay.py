@@ -292,6 +292,10 @@ class TestSasPay(TransportTestCase):
 		after = gateway.refresh_status(self._tx(result).name)
 		self.assertEqual(after["payment_status"], "Failed")
 		self.assertEqual(after["message"], "FAILED: Solde insuffisant")
+		# The customer gets a plain explanation; staff keep SasPay's reason on the transaction.
+		self.assertEqual(after["failure_kind"], "insufficient_funds")
+		self.assertIn("balance is not enough", after["customer_message"])
+		self.assertIn("Orange Money", after["customer_message"])
 		self.assertIsNone(after["checkout_url"])
 		self.assertEqual(
 			frappe.db.get_value("Transport Booking", booking.name, "booking_status"), "Pending Payment"
@@ -432,3 +436,91 @@ class TestSasPay(TransportTestCase):
 		self.assertEqual(live.charge_currency("XAF"), "XAF")
 		with self.assertRaises(ProviderError):
 			live.charge_currency("USD")
+
+	def test_customer_messages_for_failed_payments(self):
+		from ednix_transport.payments.customer_messages import customer_message, failure_kind
+
+		for reason, kind in (
+			("FAILED: Solde insuffisant", "insufficient_funds"),
+			("LOW_BALANCE_OR_PAYEE_LIMIT_REACHED_OR_NOT_ALLOWED", "insufficient_funds"),
+			("NOT_ENOUGH_FUNDS", "insufficient_funds"),
+			("FAILED: Transaction non confirmée par le client.", "not_confirmed"),
+			("APPROVAL_REJECTED", "not_confirmed"),
+			("The request was never sent to the provider.", None),
+		):
+			self.assertEqual(failure_kind(reason), kind, reason)
+
+		tx = frappe._dict(
+			payment_method="Orange Money",
+			amount=10000,
+			currency="XAF",
+			failure_reason="FAILED: Transaction non confirmée par le client.",
+		)
+		self.assertIn("was not confirmed", customer_message(tx))
+		settings = frappe._dict(
+			insufficient_balance_message="Solde trop bas pour {amount} via {method}.",
+			not_confirmed_message="Rechargez votre compte {method} ({amount}) puis réessayez. {x}",
+		)
+		self.assertTrue(customer_message(tx, settings).startswith("Rechargez votre compte Orange Money ("))
+		self.assertTrue(customer_message(tx, settings).endswith(") puis réessayez. {x}"))
+		tx.failure_reason = "Solde insuffisant"
+		self.assertTrue(customer_message(tx, settings).endswith("via Orange Money."))
+		tx.failure_reason = "Something else"
+		self.assertIsNone(customer_message(tx, settings))
+
+	def test_paid_booking_is_confirmed_by_the_status_check_and_the_poller(self):
+		from ednix_transport.api.payments import get_payment_status
+
+		sched = self._create_schedule()
+		for check in ("status", "poller"):
+			booking = self._pending_booking(seats=("1A",) if check == "status" else ("1B",), sched=sched)
+			result = gateway.initiate_payment(booking.name, "MTN Mobile Money", "670000001")
+			tx = self._tx(result)
+			# The money is recorded, but the process stops before the booking is confirmed.
+			self.fake.status = "SUCCESS"
+			with patch.object(gateway, "_ensure_booking_confirmed"):
+				gateway.refresh_status(tx.name)
+			self.assertEqual(
+				frappe.db.get_value("Transport Payment Transaction", tx.name, "payment_status"), "Successful"
+			)
+			self.assertEqual(
+				frappe.db.get_value("Transport Booking", booking.name, "booking_status"), "Pending Payment"
+			)
+
+			if check == "status":
+				st = get_payment_status(booking.name, booking.customer_phone, tx.transaction_reference)[
+					"data"
+				]
+				self.assertEqual(st["booking_status"], "Confirmed")
+				self.assertTrue(st["tickets"])
+			else:
+				gateway.poll_open_transactions()
+			tx.reload()
+			booking.reload()
+			self.assertEqual(booking.booking_status, "Confirmed")
+			self.assertEqual(booking.payment_status, "Paid")
+			self.assertTrue(tx.payment_entry)
+			self.assertEqual(frappe.db.get_value("Payment Entry", tx.payment_entry, "docstatus"), 1)
+			invoices = frappe.get_all(
+				"Sales Invoice", filters={"custom_transport_booking": booking.name, "docstatus": 1}
+			)
+			self.assertTrue(invoices)
+			self.fake.status = "PENDING"
+
+	def test_trip_dates_for_the_search_form(self):
+		from frappe.utils import add_days, getdate
+
+		from ednix_transport.website.data import upcoming_trip_dates
+
+		sched = self._create_schedule()
+		doc = frappe.get_doc("Transport Schedule", sched)
+		dates = upcoming_trip_dates()
+		from_city = frappe.db.get_value("Bus Terminal", doc.departure_terminal, "city")
+		to_city = frappe.db.get_value("Bus Terminal", doc.destination_terminal, "city")
+		day = str(getdate(doc.departure_datetime))
+		self.assertIn(day, dates["routes"][f"{from_city}|{to_city}"])
+		self.assertIn(day, dates["any"])
+		self.assertEqual(
+			dates["routes"][f"{from_city}|{to_city}"], sorted(dates["routes"][f"{from_city}|{to_city}"])
+		)
+		self.assertTrue(all(d >= str(add_days(getdate(), 0)) for d in dates["any"]))

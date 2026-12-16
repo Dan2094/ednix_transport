@@ -52,6 +52,9 @@ class PaymentNotAllowed(frappe.ValidationError):
 	http_status_code = 409
 
 
+CONFIRMED_STATES = ("Confirmed", "Partially Cancelled")
+
+
 def _now():
 	return now_datetime()
 
@@ -73,7 +76,10 @@ def build_callback_url(payment_method: str, transaction_reference: str, raw_toke
 
 
 def serialize_transaction(tx) -> dict:
+	from ednix_transport.payments.customer_messages import customer_message, failure_kind
+
 	open_ = tx.payment_status in OPEN_STATUSES
+	failed = tx.payment_status in (FAILED, EXPIRED, "Reversed")
 	return {
 		"transaction_reference": tx.transaction_reference,
 		"payment_method": tx.payment_method,
@@ -87,8 +93,12 @@ def serialize_transaction(tx) -> dict:
 			else (tx.failure_reason or tx.provider_message)
 		)
 		or "",
+		# Failed: a plain explanation for the customer (low balance, not confirmed...).
+		"failure_kind": (failure_kind(tx.failure_reason or tx.get("provider_status")) if failed else None),
+		"customer_message": (customer_message(tx) if failed else None),
 		"expires_at": str(tx.expires_at) if tx.expires_at else None,
 		"booking": tx.booking,
+		"needs_review": cint(tx.get("needs_review")),
 		"gateway": tx.get("gateway") or DIRECT,
 		# Only while the payment is open: the customer finishes it on this page.
 		"checkout_url": (tx.get("checkout_url") or None) if open_ else None,
@@ -436,8 +446,7 @@ def _ensure_booking_confirmed(tx_name: str):
 	if tx.needs_review:
 		return
 	if tx.payment_entry and frappe.db.get_value("Transport Booking", tx.booking, "booking_status") in (
-		"Confirmed",
-		"Partially Cancelled",
+		*CONFIRMED_STATES,
 		"Cancelled",
 	):
 		return
@@ -520,15 +529,22 @@ def handle_saspay_webhook(raw_body: bytes, signature: str | None, timestamp: str
 		"Transport Payment Transaction", {"provider_reference": object_id, "gateway": SASPAY}, "name"
 	)
 	if tx_name:
-		frappe.enqueue(
-			"ednix_transport.payments.gateway.refresh_status",
-			queue="short",
-			tx_name=tx_name,
-			job_id=f"ednix-payment-status-{tx_name}",
-			deduplicate=True,
-			enqueue_after_commit=True,
-			now=bool(frappe.flags.in_test),
-		)
+		# Verified right away, so a successful payment confirms the booking, issues the tickets
+		# and posts the invoice and payment entry even when the background workers are busy or
+		# down. If that fails here, a background job (and the poller) tries again.
+		try:
+			refresh_status(tx_name)
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title="SasPay webhook: status check failed", message=frappe.get_traceback())
+			frappe.enqueue(
+				"ednix_transport.payments.gateway.refresh_status",
+				queue="short",
+				tx_name=tx_name,
+				job_id=f"ednix-payment-status-{tx_name}",
+				deduplicate=True,
+				enqueue_after_commit=True,
+			)
 		return {"status": "received", "transaction": tx_name}
 
 	refund = frappe.db.get_value("Transport Refund", {"saspay_payout_id": object_id}, "name")
@@ -617,6 +633,28 @@ def poll_open_transactions() -> int:
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error(title="SasPay resend error", message=f"{name}\n{frappe.get_traceback()}")
+
+	# Paid but never confirmed (the process stopped between recording the money and confirming):
+	# confirm the booking and post the invoice and payment entry now.
+	for name in frappe.get_all(
+		"Transport Payment Transaction",
+		filters={
+			"payment_method": ["in", MOBILE_MONEY_METHODS],
+			"payment_status": SUCCESSFUL,
+			"payment_entry": ["is", "not set"],
+			"needs_review": 0,
+			"verified_at": [">", add_to_date(now, days=-2)],
+		},
+		pluck="name",
+		limit=20,
+	):
+		try:
+			_ensure_booking_confirmed(name)
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(
+				title="Paid booking confirmation error", message=f"{name}\n{frappe.get_traceback()}"
+			)
 
 	# Requests that never got a provider reference (crashed before sending) are dead.
 	stale = frappe.get_all(

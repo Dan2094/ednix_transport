@@ -11,7 +11,10 @@
 	<meta property="og:title" content="{{ title }}">
 	<meta property="og:description" content="{{ meta_description or brand.tagline }}">
 	{%- if brand.hero_image %}<meta property="og:image" content="{{ brand.hero_image }}">{% endif %}
-	{%- if brand.logo %}<link rel="icon" href="{{ brand.logo }}">{% endif %}
+	{%- if brand.favicon %}
+	<link rel="icon" type="image/png" sizes="192x192" href="{{ brand.favicon }}">
+	<link rel="apple-touch-icon" href="{{ brand.favicon }}">
+	{%- elif brand.logo %}<link rel="icon" href="{{ brand.logo }}">{% endif %}
 	<link rel="stylesheet" href="/assets/ednix_transport/css/ednix_web.css?v={{ asset_version }}">
 	<style>
 		:root { --primary: {{ brand.primary }}; --accent: {{ brand.accent }}; }
@@ -65,14 +68,18 @@
 	<footer class="site-footer">
 		<div class="container footer-grid">
 			<div>
-				<div class="brand brand-footer">
+				<a class="brand brand-footer" href="{{ base }}">
+					{%- if brand.logo %}
+					<span class="brand-logo-tile"><img src="{{ brand.logo }}" alt="" class="brand-logo"></span>
+					{%- else %}
 					<span class="brand-mark" aria-hidden="true">{{ ui.icon("bus") }}</span>
+					{%- endif %}
 					<span class="brand-name">{{ brand.name }}</span>
-				</div>
+				</a>
 				<p class="muted">{{ brand.tagline }}</p>
 				<div class="pay-badges">
 					{%- for opt in payment_options %}
-					<span class="pay-badge pay-{{ opt.brand }}">{{ opt.label }}</span>
+					<span class="pay-badge pay-{{ opt.brand }}"><img src="{{ opt.icon }}" alt="" class="pay-logo" width="28" height="28">{{ opt.label }}</span>
 					{%- endfor %}
 					<span class="pay-badge pay-cash">{{ _("Cash at agency") }}</span>
 				</div>
@@ -88,7 +95,7 @@
 				<h3>{{ _("Contact us") }}</h3>
 				<ul class="footer-links">
 					{%- if brand.phone %}<li><a href="tel:{{ brand.phone | replace(' ', '') }}">{{ ui.icon("phone") }} {{ brand.phone }}</a></li>{% endif %}
-					{%- if whatsapp_url %}<li><a href="{{ whatsapp_url }}" target="_blank" rel="noopener">{{ ui.icon("chat") }} WhatsApp</a></li>{% endif %}
+					{%- if whatsapp_url %}<li><a href="{{ whatsapp_url }}" target="_blank" rel="noopener"><img src="{{ whatsapp_icon }}" alt="" class="wa-logo" width="20" height="20"> WhatsApp</a></li>{% endif %}
 					{%- if brand.email %}<li><a href="mailto:{{ brand.email }}">{{ ui.icon("mail") }} {{ brand.email }}</a></li>{% endif %}
 				</ul>
 			</div>
@@ -100,7 +107,7 @@
 
 	{%- if whatsapp_url %}
 	<a class="fab-whatsapp" href="{{ whatsapp_url }}" target="_blank" rel="noopener" aria-label="{{ _('Chat with us on WhatsApp') }}">
-		{{ ui.icon("chat") }}
+		<img src="{{ whatsapp_icon }}" alt="" width="56" height="56">
 	</a>
 	{%- endif %}
 
