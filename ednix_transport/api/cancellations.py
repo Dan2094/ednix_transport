@@ -114,3 +114,21 @@ def mark_refund_paid(refund: str, payout_method: str, payout_reference: str, pos
 	frappe.has_permission("Transport Refund", "write", refund, throw=True)
 	_require_role(PAYOUT_ROLES)
 	return cancellation.mark_refund_paid(refund, payout_method, payout_reference, posting_date)
+
+
+@frappe.whitelist(methods=["POST"])
+def send_refund_with_saspay(refund: str, payout_method: str | None = None, phone: str | None = None):
+	"""Pays a pending refund to the customer's MTN or Orange number from the SasPay wallet."""
+	from ednix_transport.payments import payouts
+
+	frappe.has_permission("Transport Refund", "write", refund, throw=True)
+	_require_role(PAYOUT_ROLES)
+	return payouts.send_refund(refund, payout_method, phone)
+
+
+@frappe.whitelist(methods=["POST"])
+def check_saspay_payout(refund: str):
+	from ednix_transport.payments import payouts
+
+	frappe.has_permission("Transport Refund", "read", refund, throw=True)
+	return payouts.refresh_payout(refund)

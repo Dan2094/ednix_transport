@@ -150,6 +150,8 @@ same rules apply). Website endpoints under `/api/method/ednix_transport.api.webs
 
 ## Mobile money (MTN MoMo and Orange Money)
 
+The operators can be reached directly (this section) or through SasPay (next section).
+
 Customers pay a Pending Payment booking from their phone. The app sends a payment request to
 the operator, the customer approves it on the handset with their PIN, and the booking is
 confirmed (invoice, payment entry, tickets) once the operator reports success.
@@ -216,6 +218,78 @@ Under `/api/method/ednix_transport.api.payments.<name>`, guest-accessible and ra
   [orangemoney-go](https://github.com/NdoleStudio/orangemoney-go) client. Check them against
   the documentation Orange gives you with your merchant account, and do a small real payment
   before opening sales.
+
+## SasPay
+
+[SasPay](https://saspay.me) collects MTN Mobile Money and Orange Money Cameroon through one
+account and one API (docs: <https://docs.saspay.me>). It can replace the direct MTN and Orange
+integrations above, or carry only one of the two methods.
+
+### Setting it up
+
+1. Create a SasPay account at `app.saspay.me` (a separate **sandbox** account for testing, no
+   KYC). In **Developer**, create a secret API key with scope `PAYIN` (or `BOTH` to pay refunds).
+2. In **Mobile Money Settings › SasPay**, tick **Enable SasPay** and fill in:
+
+| Field | Notes |
+|---|---|
+| Environment | `Sandbox` calls `sandbox-api.saspay.me` (test numbers, no real money); `Live` calls `api.saspay.me`. The key prefix (`sk_test_` / `sk_live_`) does not decide this. |
+| Secret API Key | `sk_test_…` or `sk_live_…`. Used from the server only, stored as a Password field. |
+| Webhook URL | Read only: `https://<site>/api/method/ednix_transport.api.payments.saspay_webhook`. |
+| Webhook Signing Secret | Create a webhook in the SasPay dashboard with the URL above, subscribed to `transaction.success`, `transaction.failed` and `transaction.cancelled`. SasPay shows the secret **once**: paste it here. |
+| Default Customer Email | SasPay needs an email for every payer; used when the booking has none. Give your own payments address. |
+| Send MTN Mobile Money / Orange Money through SasPay | Ticked methods go through SasPay. An unticked method uses its direct API if that is enabled. |
+| Who Pays the SasPay Fee | *Account Default*, *Customer Pays Fees* (added to what the customer pays) or *Company Pays Fees* (taken from what you receive). SasPay applies it only if "allow the API to choose the fee mode" is on in your SasPay account. |
+| Pay Refunds through SasPay | Adds **Send with SasPay** to pending refunds (see below). |
+
+3. In **Transport Accounting Settings**, set **SasPay Clearing Account**: a Bank-type ledger for
+   the SasPay wallet. Payments collected and refunds paid through SasPay post there (the Mobile
+   Money Clearing Account is used if it is empty). Set the **Gateway Fee Account** if the company
+   pays the fees.
+
+On the website and in the desk the customer still picks *MTN Mobile Money* or *Orange Money*:
+nothing changes for them except the payment step.
+
+### How a payment works
+
+* The app calls `POST /payments/softpay/` with the network (`mtn_cm` or `orange_cm`), the payer's
+  number, the amount as a decimal string and an **Idempotency-Key** (the transaction's key).
+* Either the customer gets a prompt on the phone (usually MTN), or SasPay returns a payment page
+  (`checkout_url`, normal for Orange Money). The website then sends the customer to that page, with
+  a button to open it again. After paying, SasPay sends them back to *My booking*, which finds the
+  booking from this browser and shows the tickets once the payment is confirmed. From the desk,
+  **Request Mobile Money** shows the link to give to the customer.
+* The status is always read from `GET /payments/{id}/verify/`. A webhook only triggers that check:
+  its `X-Webhook-Signature` (HMAC-SHA256 of `timestamp.body` with the signing secret) and
+  `X-Webhook-Timestamp` (at most 5 minutes old) are checked first, and the body itself is never
+  recorded. The 2-minute poller also checks open SasPay payments, so a lost webhook only delays
+  the confirmation.
+* If SasPay's answer is lost (timeout), the request is sent again with the **same**
+  Idempotency-Key: SasPay returns the payment it already created instead of pushing a second prompt.
+* With *Company Pays Fees*, the fee SasPay keeps is stored on the transaction (*Gateway Fee*) and
+  a Journal Entry moves it from the SasPay clearing account to the Gateway Fee Account.
+* Transactions show their **Gateway** (`Direct` or `SasPay`); a transaction keeps its gateway even if
+  the settings change later.
+
+Bookings are charged in XAF. In **Live**, a booking in another currency is refused; the sandbox
+accepts other currencies (SasPay converts them), so a test company in EUR or USD can be tried.
+
+### Testing in the sandbox
+
+In the sandbox, the **last digit** of the phone number decides the result: `0` success, `1`
+failure, `2` insufficient balance, `9` stays pending, any other digit success. Use a full number,
+e.g. `670000010`. Sandbox payment pages are on `sandbox-checkout.saspay.me`. The sandbox has no
+payouts.
+
+### Refunds through SasPay
+
+With **Pay Refunds through SasPay** ticked, a pending Transport Refund has **Send with SasPay**:
+choose MTN or Orange and the number, and the refund is sent from the SasPay wallet
+(`POST /payouts/initialize/`, with an Idempotency-Key saved before the call). The refund shows
+*Payout Status* Pending; when SasPay confirms (webhook or poller), the refund is recorded as paid
+with a Payment Entry from the SasPay clearing account. A failed payout can be sent again.
+**SasPay only accepts payouts from a whitelisted server IP**: add this server's public IP in the
+SasPay dashboard first, or the call is refused with `ip_not_whitelisted`.
 
 ## Tickets, boarding and trip manifests
 
@@ -335,8 +409,9 @@ clearing, cash or bank account against the credit note, and sets the booking to 
 *Partially Refunded*. Cancelling that Payment Entry puts the refund back to Pending. The
 workspace shortcut **Refunds Due** counts refunds still to pay.
 
-Automatic payouts through the operators' APIs are not included: MTN needs a separate
-Disbursement subscription, and Orange Cameroon's cash-in API is not publicly documented.
+Automatic payouts are available through SasPay (see *Refunds through SasPay*). Payouts through
+the operators' own APIs are not included: MTN needs a separate Disbursement subscription, and
+Orange Cameroon's cash-in API is not publicly documented.
 
 ### Desk actions and API
 
@@ -405,7 +480,7 @@ motion get no animation.
 - **Phone**, **WhatsApp** and **Email**: when empty, the Transport Company's values are used.
 - **FAQ**: the questions you list replace the built-in answers. Rows can be limited to one language.
 
-Online payment options follow Mobile Money Settings (MTN / Orange enabled). The seat hold time,
+Online payment options follow Mobile Money Settings (MTN / Orange enabled directly or through SasPay). The seat hold time,
 payment deadline, maximum seats per booking and refund table come from the existing settings.
 
 ### How it connects to the app
@@ -476,12 +551,13 @@ bench --site <site> execute erpnext.setup.utils.before_tests
 ```
 
 The tests create their own accounts, tax template and master data, prefixed `EDX`. Mobile money
-tests replace the operators' HTTP APIs with a fake, so no network access or credentials are needed.
+and SasPay tests replace the HTTP APIs with fakes, so no network access or credentials are needed.
 
 ## Not in this release
 
-Automatic refund payouts through the mobile money APIs, discounts and service charges (the fields exist; service charge
-must be 0), boarding/validation UI, ticket PDFs. Changing the class of a return, or paying a
+Automatic refund payouts through the operators' own APIs (they are available through SasPay),
+card and crypto payments through SasPay (SasPay charges those in USD only), discounts and service
+charges (the fields exist; service charge must be 0). Changing the class of a return, or paying a
 difference for a dearer return seat, is done by cancelling and rebooking.
 
 ## License

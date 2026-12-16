@@ -24,6 +24,31 @@ class MobileMoneySettings(Document):
 			if not self.orange_username or not self.orange_channel_msisdn:
 				frappe.throw(_("Orange Money: Username and Merchant MSISDN are required."))
 			self.orange_channel_msisdn = local_msisdn(self.orange_channel_msisdn)
+		self.validate_saspay()
+
+	def validate_saspay(self):
+		from frappe.utils import get_url
+
+		base = (self.callback_base_url or get_url()).rstrip("/")
+		self.saspay_webhook_url = f"{base}/api/method/ednix_transport.api.payments.saspay_webhook"
+		if not self.enable_saspay:
+			return
+		if not self.get_password("saspay_secret_key", raise_exception=False):
+			frappe.throw(_("SasPay: the Secret API Key is required."))
+		if not self.saspay_default_email:
+			frappe.throw(_("SasPay: the Default Customer Email is required."))
+		if not (self.saspay_route_mtn or self.saspay_route_orange):
+			frappe.throw(_("SasPay: choose at least one method to send through SasPay."))
+		if self.saspay_environment == "Live" and not self.get_password(
+			"saspay_webhook_secret", raise_exception=False
+		):
+			frappe.msgprint(
+				_(
+					"SasPay: no webhook signing secret. Payments are still confirmed by polling, but more slowly."
+				),
+				indicator="orange",
+				alert=True,
+			)
 
 	def on_update(self):
 		# Credentials may have changed: drop cached OAuth tokens.

@@ -151,6 +151,7 @@ class TestMobileMoney(TransportTestCase):
 		s.orange_x_auth_token = "x-auth"
 		s.orange_channel_msisdn = "699000000"
 		s.orange_channel_pin = "1234"
+		s.enable_saspay = 0  # these tests use the operators' direct APIs
 		s.update(overrides)
 		s.save(ignore_permissions=True)
 		frappe.db.commit()

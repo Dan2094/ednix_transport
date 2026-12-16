@@ -466,7 +466,15 @@ def get_booking_details(booking_name: str) -> dict:
 	open_tx = frappe.db.get_value(
 		"Transport Payment Transaction",
 		{"booking": bk.name, "payment_status": ["in", OPEN_STATUSES]},
-		["transaction_reference", "payment_method", "payment_status", "payer_phone"],
+		[
+			"transaction_reference",
+			"payment_method",
+			"payment_status",
+			"payer_phone",
+			"checkout_url",
+			"amount",
+			"currency",
+		],
 		as_dict=True,
 		order_by="creation desc",
 	)

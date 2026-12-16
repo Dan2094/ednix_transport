@@ -88,6 +88,7 @@ def validate_accounting_settings_doc(doc):
 		("mobile_money_clearing_account", _("Mobile Money Clearing Account")),
 		("orange_money_clearing_account", _("Orange Money Clearing Account")),
 		("mtn_money_clearing_account", _("MTN Mobile Money Clearing Account")),
+		("saspay_clearing_account", _("SasPay Clearing Account")),
 	):
 		check_account(doc.get(fieldname), company, "Asset", TREASURY_ACCOUNT_TYPES, label)
 

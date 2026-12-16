@@ -1,4 +1,4 @@
-"""Mobile money payment orchestration (MTN MoMo, Orange Money).
+"""Mobile money payment orchestration (MTN MoMo, Orange Money, directly or through SasPay).
 
 Rules this module follows:
 
@@ -11,6 +11,8 @@ Rules this module follows:
 * No database lock is held during an HTTP call. Recording a verified status takes
   the same schedule -> booking locks as booking confirmation, so callbacks, polling
   and manual checks are serialised and idempotent.
+* A SasPay webhook is handled the same way: its HMAC signature and age are checked,
+  then the status is fetched from SasPay's verify endpoint.
 * If money arrives but the booking cannot be confirmed (seat taken after expiry,
   amount mismatch), the transaction is flagged ``needs_review`` for a refund or a
   manual confirmation instead of failing silently.
@@ -26,7 +28,14 @@ from frappe.utils import add_to_date, cint, flt, get_datetime, get_url, now_date
 
 from ednix_transport.booking.seat_locking import hash_token, verify_token
 from ednix_transport.payments.phone import normalize_cm_msisdn
-from ednix_transport.payments.providers import ProviderError, get_provider, get_settings
+from ednix_transport.payments.providers import (
+	DIRECT,
+	SASPAY,
+	ProviderError,
+	gateway_for,
+	get_provider,
+	get_settings,
+)
 from ednix_transport.payments.providers.base import EXPIRED, FAILED, PENDING, SUCCESSFUL, StatusResult
 
 MOBILE_MONEY_METHODS = ("MTN Mobile Money", "Orange Money")
@@ -63,6 +72,7 @@ def build_callback_url(payment_method: str, transaction_reference: str, raw_toke
 
 
 def serialize_transaction(tx) -> dict:
+	open_ = tx.payment_status in OPEN_STATUSES
 	return {
 		"transaction_reference": tx.transaction_reference,
 		"payment_method": tx.payment_method,
@@ -72,6 +82,9 @@ def serialize_transaction(tx) -> dict:
 		"message": tx.provider_message or tx.failure_reason or "",
 		"expires_at": str(tx.expires_at) if tx.expires_at else None,
 		"booking": tx.booking,
+		"gateway": tx.get("gateway") or DIRECT,
+		# Only while the payment is open: the customer finishes it on this page.
+		"checkout_url": (tx.get("checkout_url") or None) if open_ else None,
 	}
 
 
@@ -87,6 +100,7 @@ def initiate_payment(
 	if payment_method not in MOBILE_MONEY_METHODS:
 		frappe.throw(_("{0} is not a supported mobile money method.").format(payment_method))
 	payer = normalize_cm_msisdn(payer_phone)
+	gateway = gateway_for(payment_method)
 	provider = get_provider(payment_method)  # throws if the method is disabled
 	idempotency_key = (idempotency_key or "").strip()[:140] or None
 
@@ -144,6 +158,7 @@ def initiate_payment(
 	tx.transaction_reference = f"EDX{uuid.uuid4().hex[:20].upper()}"
 	tx.idempotency_key = idempotency_key or uuid.uuid4().hex
 	tx.payment_method = payment_method
+	tx.gateway = gateway
 	tx.amount = amount
 	tx.currency = booking.currency
 	tx.payer_phone = payer
@@ -161,10 +176,14 @@ def initiate_payment(
 		tx.db_set({"provider_reference": reference, "payment_status": PENDING}, update_modified=False)
 		frappe.db.commit()
 
+	# Where a hosted payment page sends the customer back (SasPay, Orange Money).
+	tx.return_url = _return_url(booking.name)
 	try:
 		result = provider.initiate(
 			tx,
-			build_callback_url(payment_method, tx.transaction_reference, raw_callback_token),
+			build_callback_url(payment_method, tx.transaction_reference, raw_callback_token)
+			if gateway == DIRECT
+			else None,
 			save_reference,
 		)
 	except ProviderError as exc:
@@ -181,11 +200,17 @@ def initiate_payment(
 			"payment_status": PENDING,
 			"provider_message": (result.message or "")[:1000],
 			"verification_response": _dump(result.raw),
+			"checkout_url": (result.checkout_url or "")[:2000] or None,
 		},
 		update_modified=False,
 	)
 	frappe.db.commit()
 	return serialize_transaction(tx)
+
+
+def _return_url(booking_name: str) -> str:
+	base = (get_settings().callback_base_url or get_url()).rstrip("/")
+	return f"{base}/travel/manage?ref={booking_name}"
 
 
 def _extend_reservation(booking, expires_at):
@@ -210,6 +235,10 @@ def _record_initiation_error(tx, exc: ProviderError):
 			"payment_status": PENDING,
 			"provider_message": _("Waiting for confirmation from the provider."),
 		}
+	elif exc.retryable and (tx.get("gateway") or DIRECT) == SASPAY:
+		# SasPay gives its id only in the answer. Resending with the same Idempotency-Key
+		# returns the original payment if it was created, so the poller resends it.
+		values = {"provider_message": _("Waiting for confirmation from the provider.")}
 	else:
 		values = {"payment_status": FAILED, "failure_reason": str(exc)[:1000]}
 	values["verification_response"] = (exc.response or "")[:10000]
@@ -232,11 +261,13 @@ def refresh_status(tx_name: str) -> dict:
 	if tx.payment_status == SUCCESSFUL:
 		_ensure_booking_confirmed(tx.name)
 		return serialize_transaction(frappe.get_doc("Transport Payment Transaction", tx.name))
+	if tx.payment_status == "Initiated" and not tx.provider_reference and tx.get("gateway") == SASPAY:
+		return _resume_saspay_initiation(tx)
 	if tx.payment_status not in (*OPEN_STATUSES, EXPIRED) or not tx.provider_reference:
 		return serialize_transaction(tx)
 
 	try:
-		result = get_provider(tx.payment_method).get_status(tx)
+		result = get_provider(tx.payment_method, tx.get("gateway") or DIRECT).get_status(tx)
 	except ProviderError as exc:
 		frappe.db.set_value(
 			"Transport Payment Transaction",
@@ -252,6 +283,53 @@ def refresh_status(tx_name: str) -> dict:
 		return serialize_transaction(frappe.get_doc("Transport Payment Transaction", tx.name))
 
 	return apply_status(tx.name, result)
+
+
+def _resume_saspay_initiation(tx) -> dict:
+	"""Resends a SasPay payment whose first answer was lost, with the same Idempotency-Key."""
+	if tx.expires_at and _now() > get_datetime(tx.expires_at):
+		frappe.db.set_value(
+			"Transport Payment Transaction",
+			tx.name,
+			{"payment_status": FAILED, "failure_reason": _("The request was never confirmed by SasPay.")},
+			update_modified=False,
+		)
+		frappe.db.commit()
+		return serialize_transaction(frappe.get_doc("Transport Payment Transaction", tx.name))
+	if tx.status_checked_at and get_datetime(tx.status_checked_at) > add_to_date(_now(), seconds=-20):
+		return serialize_transaction(tx)
+	frappe.db.set_value(
+		"Transport Payment Transaction",
+		tx.name,
+		{"status_checked_at": _now(), "status_check_count": cint(tx.status_check_count) + 1},
+		update_modified=False,
+	)
+	frappe.db.commit()
+
+	def save_reference(reference: str):
+		tx.db_set({"provider_reference": reference, "payment_status": PENDING}, update_modified=False)
+		frappe.db.commit()
+
+	tx.return_url = _return_url(tx.booking)
+	try:
+		result = get_provider(tx.payment_method, SASPAY).initiate(tx, None, save_reference)
+	except ProviderError as exc:
+		frappe.db.rollback()
+		if not exc.retryable:
+			_record_initiation_error(tx, exc)
+		return serialize_transaction(frappe.get_doc("Transport Payment Transaction", tx.name))
+	tx.db_set(
+		{
+			"provider_reference": result.provider_reference,
+			"payment_status": PENDING,
+			"provider_message": (result.message or "")[:1000],
+			"verification_response": _dump(result.raw),
+			"checkout_url": (result.checkout_url or "")[:2000] or None,
+		},
+		update_modified=False,
+	)
+	frappe.db.commit()
+	return serialize_transaction(tx)
 
 
 def apply_status(tx_name: str, result: StatusResult) -> dict:
@@ -318,6 +396,8 @@ def apply_status(tx_name: str, result: StatusResult) -> dict:
 		return serialize_transaction(tx)
 
 	updates.update({"payment_status": SUCCESSFUL, "verified_at": now, "failure_reason": None})
+	if result.fee:
+		updates["gateway_fee"] = flt(result.fee)
 	tx.db_set(updates, update_modified=False)
 	frappe.db.commit()  # the money is recorded even if confirmation below fails
 	_ensure_booking_confirmed(tx.name)
@@ -327,6 +407,8 @@ def apply_status(tx_name: str, result: StatusResult) -> dict:
 def _currency_matches(tx, provider_currency: str) -> bool:
 	if provider_currency == tx.currency:
 		return True
+	if (tx.get("gateway") or DIRECT) == SASPAY:
+		return False  # we always charge in the booking's currency
 	settings = get_settings()
 	return (
 		tx.payment_method == "MTN Mobile Money"
@@ -399,6 +481,59 @@ def handle_callback(payment_method: str, transaction_reference: str | None, toke
 	return tx.name
 
 
+def handle_saspay_webhook(raw_body: bytes, signature: str | None, timestamp: str | None) -> dict:
+	"""Checks a SasPay webhook's signature and age, then verifies the status through the API.
+
+	The body only says *which* payment or payout changed; nothing in it is recorded."""
+	from ednix_transport.payments.providers.saspay import verify_webhook_signature
+
+	settings = get_settings()
+	secret = settings.get_password("saspay_webhook_secret", raise_exception=False) or ""
+	if not cint(settings.get("enable_saspay")) or not verify_webhook_signature(
+		secret, raw_body, signature, timestamp
+	):
+		raise frappe.PermissionError
+	try:
+		payload = json.loads(raw_body or b"{}")
+	except ValueError:
+		return {"status": "ignored"}
+	event = str(payload.get("event") or "")
+	data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+	object_id = str(data.get("id") or "").strip()
+	if not event.startswith("transaction.") or not object_id:
+		return {"status": "ignored"}
+
+	tx_name = frappe.db.get_value(
+		"Transport Payment Transaction", {"provider_reference": object_id, "gateway": SASPAY}, "name"
+	)
+	if tx_name:
+		frappe.enqueue(
+			"ednix_transport.payments.gateway.refresh_status",
+			queue="short",
+			tx_name=tx_name,
+			job_id=f"ednix-payment-status-{tx_name}",
+			deduplicate=True,
+			enqueue_after_commit=True,
+			now=bool(frappe.flags.in_test),
+		)
+		return {"status": "received", "transaction": tx_name}
+
+	refund = frappe.db.get_value("Transport Refund", {"saspay_payout_id": object_id}, "name")
+	if refund:
+		frappe.enqueue(
+			"ednix_transport.payments.payouts.refresh_payout",
+			queue="short",
+			refund_name=refund,
+			job_id=f"ednix-payout-status-{refund}",
+			deduplicate=True,
+			enqueue_after_commit=True,
+			now=bool(frappe.flags.in_test),
+		)
+		return {"status": "received", "refund": refund}
+	# Not ours (another shop on the same SasPay account): acknowledge, so SasPay stops retrying.
+	return {"status": "ignored"}
+
+
 def poll_open_transactions() -> int:
 	"""Scheduler job: callbacks get lost, so open requests are also checked by polling."""
 	now = _now()
@@ -432,6 +567,23 @@ def poll_open_transactions() -> int:
 			frappe.db.rollback()
 			frappe.log_error(title="Mobile money polling error", message=f"{name}\n{frappe.get_traceback()}")
 
+	# SasPay requests whose answer was lost are resent with the same idempotency key.
+	for name in frappe.get_all(
+		"Transport Payment Transaction",
+		filters={
+			"gateway": SASPAY,
+			"payment_status": "Initiated",
+			"provider_reference": ["is", "not set"],
+		},
+		pluck="name",
+		limit=20,
+	):
+		try:
+			refresh_status(name)
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title="SasPay resend error", message=f"{name}\n{frappe.get_traceback()}")
+
 	# Requests that never got a provider reference (crashed before sending) are dead.
 	stale = frappe.get_all(
 		"Transport Payment Transaction",
@@ -440,6 +592,7 @@ def poll_open_transactions() -> int:
 			"payment_status": "Initiated",
 			"provider_reference": ["is", "not set"],
 			"initiated_at": ["<", add_to_date(now, minutes=-5)],
+			"gateway": ["!=", SASPAY],
 		},
 		pluck="name",
 	)
@@ -451,6 +604,10 @@ def poll_open_transactions() -> int:
 			update_modified=False,
 		)
 	frappe.db.commit()
+
+	from ednix_transport.payments.payouts import poll_pending_payouts
+
+	poll_pending_payouts()
 	return len(names)
 
 

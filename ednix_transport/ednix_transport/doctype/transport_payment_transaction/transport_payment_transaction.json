@@ -13,6 +13,7 @@
   "provider_transaction_id",
   "idempotency_key",
   "payment_method",
+  "gateway",
   "amount",
   "currency",
   "payer_phone",
@@ -27,6 +28,9 @@
   "provider_message",
   "callback_token_hash",
   "expires_at",
+  "checkout_url",
+  "gateway_fee",
+  "fee_journal_entry",
   "column_break_provider",
   "status_checked_at",
   "status_check_count",
@@ -95,6 +99,16 @@
    "options": "MTN Mobile Money\nOrange Money\nAgency Cash\nBank Transfer\nBank Card",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "gateway",
+   "fieldtype": "Select",
+   "label": "Gateway",
+   "options": "Direct\nSasPay",
+   "default": "Direct",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "Direct: the operator's own API. SasPay: sent through SasPay."
   },
   {
    "fieldname": "amount",
@@ -190,6 +204,28 @@
    "search_index": 1
   },
   {
+   "fieldname": "checkout_url",
+   "fieldtype": "Small Text",
+   "label": "Payment Page URL",
+   "read_only": 1,
+   "description": "Set when the customer must finish the payment on the gateway's page."
+  },
+  {
+   "fieldname": "gateway_fee",
+   "fieldtype": "Currency",
+   "label": "Gateway Fee",
+   "options": "currency",
+   "read_only": 1,
+   "description": "Fee the gateway kept from the amount received (posted to the Gateway Fee Account)."
+  },
+  {
+   "fieldname": "fee_journal_entry",
+   "fieldtype": "Link",
+   "label": "Fee Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
    "fieldname": "column_break_provider",
    "label": "",
    "fieldtype": "Column Break"
@@ -246,7 +282,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-16 05:55:32.041675",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Payment Transaction",

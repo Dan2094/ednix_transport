@@ -73,10 +73,12 @@ def safe_json(value) -> str:
 def get_payment_options() -> list[dict]:
 	options = []
 	if frappe.db.exists("DocType", "Mobile Money Settings"):
+		from ednix_transport.payments.providers import method_enabled
+
 		mm = frappe.get_cached_doc("Mobile Money Settings")
-		if cint(mm.enable_mtn):
+		if method_enabled("MTN Mobile Money", mm):
 			options.append({"value": "mtn", "label": "MTN Mobile Money", "brand": "mtn"})
-		if cint(mm.enable_orange):
+		if method_enabled("Orange Money", mm):
 			options.append({"value": "orange", "label": "Orange Money", "brand": "orange"})
 	return options
 

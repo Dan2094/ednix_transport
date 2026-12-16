@@ -103,6 +103,14 @@ frappe.ui.form.on("Transport Booking", {
 								message: __("Payment {0}: {1}", [tx.transaction_reference, tx.payment_status]),
 								indicator: tx.payment_status === "Failed" ? "red" : "blue",
 							});
+							if (tx.checkout_url && /^https:\/\//.test(tx.checkout_url)) {
+								// SasPay sends some operators (Orange Money) to a payment page, not a phone prompt.
+								frappe.msgprint({
+									title: __("Payment page"),
+									message: `<p>${__("No prompt is sent to the phone for this payment. Send this link to the customer, or open it with them:")}</p>
+										<p><a href="${encodeURI(tx.checkout_url)}" target="_blank" rel="noopener">${frappe.utils.escape_html(tx.checkout_url)}</a></p>`,
+								});
+							}
 							frm.reload_doc();
 						});
 				},

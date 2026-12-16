@@ -679,8 +679,11 @@ def mark_refund_paid(
 	payout_method: str | None = None,
 	payout_reference: str | None = None,
 	posting_date: str | None = None,
+	gateway: str | None = None,
 ) -> str:
-	"""Records that the money was paid back: posts a 'Pay' Payment Entry against the credit notes."""
+	"""Records that the money was paid back: posts a 'Pay' Payment Entry against the credit notes.
+
+	``gateway="SasPay"`` when the payout went through SasPay: the money left the SasPay wallet."""
 	refund = frappe.get_doc("Transport Refund", refund_name, for_update=True)
 	if refund.status == "Paid" and refund.payment_entry:
 		return refund.payment_entry
@@ -706,7 +709,7 @@ def mark_refund_paid(
 	pe.mode_of_payment = payout_method if frappe.db.exists("Mode of Payment", payout_method) else None
 	pe.party_type = "Customer"
 	pe.party = booking.customer
-	pe.paid_from = resolve_receiving_account(payout_method, booking, settings)
+	pe.paid_from = resolve_receiving_account(payout_method, booking, settings, gateway)
 	pe.paid_to = settings.receivable_account
 	pe.paid_amount = flt(refund.refund_amount, precision)
 	pe.received_amount = flt(refund.refund_amount, precision)

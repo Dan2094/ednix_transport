@@ -6,7 +6,10 @@ from ednix_transport.accounting.account_validation import validate_company_accou
 from ednix_transport.booking.fare_engine import get_currency_precision
 
 
-def resolve_receiving_account(payment_method: str, booking_doc, settings) -> str:
+def resolve_receiving_account(payment_method: str, booking_doc, settings, gateway: str | None = None) -> str:
+	if gateway == "SasPay":
+		# The money sits in the SasPay wallet, not in the operator's merchant account.
+		return settings.get("saspay_clearing_account") or settings.mobile_money_clearing_account
 	if payment_method == "Orange Money":
 		return settings.orange_money_clearing_account or settings.mobile_money_clearing_account
 	if payment_method == "MTN Mobile Money":
@@ -54,7 +57,7 @@ def create_and_submit_payment_entry(
 		return existing_pe
 
 	settings = validate_company_accounting_settings(booking_doc.company)
-	paid_to_account = resolve_receiving_account(tx.payment_method, booking_doc, settings)
+	paid_to_account = resolve_receiving_account(tx.payment_method, booking_doc, settings, tx.get("gateway"))
 	cost_center = (
 		frappe.db.get_value("Transport Branch", booking_doc.branch, "cost_center")
 		if booking_doc.branch
@@ -101,8 +104,47 @@ def create_and_submit_payment_entry(
 		{"payment_entry": pe.name, "sales_invoice": invoice_names[0] if invoice_names else None},
 		update_modified=False,
 	)
+	_post_gateway_fee(tx, booking_doc, settings, paid_to_account, cost_center, posting_date, precision)
 	update_booking_payment_status(booking_doc.name)
 	return pe.name
+
+
+def _post_gateway_fee(tx, booking_doc, settings, clearing_account, cost_center, posting_date, precision):
+	"""When the gateway keeps its fee from the money received (SasPay 'Company Pays Fees'),
+	the clearing account holds less than the ticket price: move the fee to expense."""
+	fee = flt(tx.get("gateway_fee"), precision)
+	if fee <= 0 or tx.get("fee_journal_entry"):
+		return
+	if not settings.gateway_fee_account:
+		frappe.get_doc("Transport Booking", booking_doc.name).add_comment(
+			"Comment",
+			_(
+				"The gateway kept a fee of {0} on {1}, but no Gateway Fee Account is set: post it by hand."
+			).format(fee, tx.name),
+		)
+		return
+	je = frappe.new_doc("Journal Entry")
+	je.voucher_type = "Journal Entry"
+	je.company = booking_doc.company
+	je.posting_date = posting_date
+	je.cheque_no = tx.provider_transaction_id or tx.transaction_reference
+	je.cheque_date = posting_date
+	je.user_remark = _("Gateway fee on payment {0} (booking {1})").format(tx.name, booking_doc.name)
+	je.append(
+		"accounts",
+		{
+			"account": settings.gateway_fee_account,
+			"debit_in_account_currency": fee,
+			"cost_center": cost_center,
+		},
+	)
+	je.append(
+		"accounts",
+		{"account": clearing_account, "credit_in_account_currency": fee, "cost_center": cost_center},
+	)
+	je.insert(ignore_permissions=True)
+	je.submit()
+	tx.db_set("fee_journal_entry", je.name, update_modified=False)
 
 
 def update_booking_payment_status(booking_name: str):

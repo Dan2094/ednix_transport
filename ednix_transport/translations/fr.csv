@@ -613,3 +613,66 @@ Require Acceptance of the Terms at Checkout,Exiger l'acceptation des conditions 
 ID Number Formats,Formats des numéros de pièce
 Terms and Booking Policies,Conditions et règles de réservation
 Terms and Conditions,Conditions générales
+Finish your payment on the secure payment page,Finalisez votre paiement sur la page de paiement sécurisée
+Open the payment page and pay {0} with {1}.,Ouvrez la page de paiement et payez {0} avec {1}.
+You come back here automatically. Your tickets appear as soon as the payment is confirmed.,Vous revenez ici automatiquement. Vos billets apparaissent dès que le paiement est confirmé.
+Open the payment page,Ouvrir la page de paiement
+The request was never confirmed by SasPay.,La demande n'a jamais été confirmée par SasPay.
+Refund payouts through SasPay are not enabled in Mobile Money Settings.,Les remboursements via SasPay ne sont pas activés dans les paramètres Mobile Money.
+Refund {0} is {1}; nothing to pay.,Le remboursement {0} est {1} : rien à payer.
+A SasPay payout is already in progress for this refund.,Un versement SasPay est déjà en cours pour ce remboursement.
+SasPay can pay refunds to MTN Mobile Money or Orange Money only.,SasPay ne peut verser les remboursements que vers MTN Mobile Money ou Orange Money.
+Enter the number to pay the refund to.,Saisissez le numéro auquel verser le remboursement.
+No answer from SasPay yet ({0}). Send again: the same payout is reused.,Pas encore de réponse de SasPay ({0}). Renvoyez : le même versement est réutilisé.
+SasPay payout,Versement SasPay
+SasPay payout {0} failed ({1}).,Le versement SasPay {0} a échoué ({1}).
+SasPay paid this refund but the payment could not be posted. Use Mark as Paid.,SasPay a versé ce remboursement mais le paiement n'a pas pu être comptabilisé. Utilisez Marquer comme payé.
+{0} payments are not enabled.,Les paiements {0} ne sont pas activés.
+{0} is not a mobile money payment method.,{0} n'est pas un moyen de paiement mobile money.
+SasPay is not enabled in Mobile Money Settings.,SasPay n'est pas activé dans les paramètres Mobile Money.
+SasPay: the Secret API Key is required.,SasPay : la clé API secrète est obligatoire.
+SasPay: the Default Customer Email is required.,SasPay : l'e-mail client par défaut est obligatoire.
+SasPay: choose at least one method to send through SasPay.,SasPay : choisissez au moins un moyen de paiement à faire passer par SasPay.
+"SasPay: no webhook signing secret. Payments are still confirmed by polling, but more slowly.","SasPay : aucun secret de signature du webhook. Les paiements sont tout de même confirmés par interrogation, mais plus lentement."
+"The gateway kept a fee of {0} on {1}, but no Gateway Fee Account is set: post it by hand.","La passerelle a retenu des frais de {0} sur {1}, mais aucun compte de frais de passerelle n'est défini : comptabilisez-les manuellement."
+Gateway fee on payment {0} (booking {1}),Frais de passerelle sur le paiement {0} (réservation {1})
+SasPay Clearing Account,Compte d'attente SasPay
+Check SasPay Payout,Vérifier le versement SasPay
+Mobile Number,Numéro mobile
+"No prompt is sent to the phone for this payment. Send this link to the customer, or open it with them:","Aucune demande n'est envoyée sur le téléphone pour ce paiement. Envoyez ce lien au client, ou ouvrez-le avec lui :"
+Pay To,Verser vers
+Payment page,Page de paiement
+SasPay payout in progress. It is recorded here as soon as SasPay confirms it.,Versement SasPay en cours. Il est enregistré ici dès que SasPay le confirme.
+Send with SasPay,Envoyer avec SasPay
+Sending the refund through SasPay…,Envoi du remboursement via SasPay…
+Send {0} with SasPay,Envoyer {0} avec SasPay
+Mark as Paid,Marquer comme payé
+Record Refund Payout,Enregistrer le versement du remboursement
+Post Payment,Comptabiliser le paiement
+Paid Out By,Versé par
+Payout Reference,Référence du versement
+"Provider transaction ID, receipt number or bank reference.","ID de transaction de l'opérateur, numéro de reçu ou référence bancaire."
+SasPay,SasPay
+Enable SasPay,Activer SasPay
+Secret API Key,Clé API secrète
+Webhook Signing Secret,Secret de signature du webhook
+Webhook URL,URL du webhook
+Default Customer Email,E-mail client par défaut
+Send MTN Mobile Money through SasPay,Faire passer MTN Mobile Money par SasPay
+Send Orange Money through SasPay,Faire passer Orange Money par SasPay
+Who Pays the SasPay Fee,Qui paie les frais SasPay
+Account Default,Réglage du compte
+Customer Pays Fees,Le client paie les frais
+Company Pays Fees,L'entreprise paie les frais
+Pay Refunds through SasPay,Verser les remboursements via SasPay
+Gateway,Passerelle
+Payment Page URL,URL de la page de paiement
+Gateway Fee,Frais de passerelle
+Fee Journal Entry,Écriture des frais
+SasPay Payout,Versement SasPay
+Payout Status,Statut du versement
+SasPay Payout ID,ID du versement SasPay
+Sent At,Envoyé le
+Last Checked At,Dernière vérification
+Payout Message,Message du versement
+Direct,Direct

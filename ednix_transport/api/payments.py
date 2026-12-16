@@ -147,3 +147,16 @@ def check_transaction_status(transaction: str):
 	"""Desk: asks the provider for the latest status right now."""
 	frappe.has_permission("Transport Payment Transaction", "read", transaction, throw=True)
 	return gateway.refresh_status(transaction)
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=600, seconds=60)
+def saspay_webhook(**kwargs):
+	"""SasPay webhook. Authorised by its HMAC signature on the raw body, never by the body."""
+	request = frappe.request
+	result = gateway.handle_saspay_webhook(
+		request.get_data() if request else b"",
+		request.headers.get("X-Webhook-Signature") if request else None,
+		request.headers.get("X-Webhook-Timestamp") if request else None,
+	)
+	return result

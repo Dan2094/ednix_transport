@@ -28,7 +28,19 @@
   "column_break_orange",
   "orange_x_auth_token",
   "orange_channel_msisdn",
-  "orange_channel_pin"
+  "orange_channel_pin",
+  "saspay_section",
+  "enable_saspay",
+  "saspay_environment",
+  "saspay_secret_key",
+  "saspay_webhook_secret",
+  "saspay_webhook_url",
+  "saspay_default_email",
+  "column_break_saspay",
+  "saspay_route_mtn",
+  "saspay_route_orange",
+  "saspay_fee_mode",
+  "saspay_refund_payouts"
  ],
  "fields": [
   {
@@ -192,11 +204,99 @@
    "label": "Merchant PIN",
    "fieldtype": "Password",
    "depends_on": "enable_orange"
+  },
+  {
+   "fieldname": "saspay_section",
+   "fieldtype": "Section Break",
+   "label": "SasPay",
+   "description": "SasPay collects MTN Mobile Money and Orange Money through one account (saspay.me). Tick the methods to send through SasPay; the others keep using their direct API above."
+  },
+  {
+   "fieldname": "enable_saspay",
+   "fieldtype": "Check",
+   "label": "Enable SasPay",
+   "default": "0"
+  },
+  {
+   "fieldname": "saspay_environment",
+   "fieldtype": "Select",
+   "label": "Environment",
+   "options": "Sandbox\nLive",
+   "default": "Sandbox",
+   "depends_on": "enable_saspay",
+   "description": "Sandbox calls sandbox-api.saspay.me (test numbers, no real money). Live calls api.saspay.me. The key prefix does not decide this."
+  },
+  {
+   "fieldname": "saspay_secret_key",
+   "fieldtype": "Password",
+   "label": "Secret API Key",
+   "depends_on": "enable_saspay",
+   "mandatory_depends_on": "enable_saspay",
+   "description": "sk_test_… or sk_live_… from the SasPay dashboard, Developer section. Its scope must be PAYIN, or BOTH to pay refunds."
+  },
+  {
+   "fieldname": "saspay_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Webhook Signing Secret",
+   "depends_on": "enable_saspay",
+   "description": "Shown once when you create the webhook in the SasPay dashboard. Subscribe it to transaction.success, transaction.failed and transaction.cancelled."
+  },
+  {
+   "fieldname": "saspay_webhook_url",
+   "fieldtype": "Data",
+   "label": "Webhook URL",
+   "read_only": 1,
+   "depends_on": "enable_saspay",
+   "description": "Paste this URL in the SasPay dashboard (Webhooks)."
+  },
+  {
+   "fieldname": "saspay_default_email",
+   "fieldtype": "Data",
+   "options": "Email",
+   "label": "Default Customer Email",
+   "depends_on": "enable_saspay",
+   "mandatory_depends_on": "enable_saspay",
+   "description": "SasPay needs an email for every payer. Used when the booking has none: give your own payments address."
+  },
+  {
+   "fieldname": "column_break_saspay",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "saspay_route_mtn",
+   "fieldtype": "Check",
+   "label": "Send MTN Mobile Money through SasPay",
+   "default": "1",
+   "depends_on": "enable_saspay"
+  },
+  {
+   "fieldname": "saspay_route_orange",
+   "fieldtype": "Check",
+   "label": "Send Orange Money through SasPay",
+   "default": "1",
+   "depends_on": "enable_saspay"
+  },
+  {
+   "fieldname": "saspay_fee_mode",
+   "fieldtype": "Select",
+   "label": "Who Pays the SasPay Fee",
+   "options": "Account Default\nCustomer Pays Fees\nCompany Pays Fees",
+   "default": "Account Default",
+   "depends_on": "enable_saspay",
+   "description": "Customer Pays Fees: the fee is added to what the customer pays. Company Pays Fees: it is taken from what you receive and posted to the Gateway Fee Account. Works only if 'allow the API to choose the fee mode' is on in your SasPay account."
+  },
+  {
+   "fieldname": "saspay_refund_payouts",
+   "fieldtype": "Check",
+   "label": "Pay Refunds through SasPay",
+   "default": "0",
+   "depends_on": "enable_saspay",
+   "description": "Adds a 'Send with SasPay' button to pending refunds. SasPay only accepts payouts from a whitelisted server IP: add this server's IP in the SasPay dashboard first."
   }
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-16 05:55:32.038734",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Mobile Money Settings",

@@ -24,6 +24,7 @@ class InitiationResult:
 	status: str = PENDING
 	message: str = ""
 	raw: dict = field(default_factory=dict)
+	checkout_url: str | None = None  # set when the customer must finish on a hosted page
 
 
 @dataclass
@@ -34,12 +35,14 @@ class StatusResult:
 	currency: str | None = None
 	message: str = ""
 	raw: dict = field(default_factory=dict)
+	fee: float = 0.0  # fee the gateway kept from the merchant, if any
 
 
 class PaymentProvider:
 	"""Interface every mobile money provider implements."""
 
 	payment_method: str = ""
+	gateway: str = "Direct"
 
 	def __init__(self, settings):
 		self.settings = settings

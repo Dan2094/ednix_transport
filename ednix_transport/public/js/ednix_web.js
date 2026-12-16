@@ -737,7 +737,7 @@
 						{ booking_reference: booking.ref, customer_phone: booking.phone, payment_method: method, payer_phone: payer, idempotency_key: uid() },
 						{ post: true }
 					);
-					waitFor(tx, label);
+					waitFor(tx, label, { fresh: true });
 				} catch (err) {
 					setLoading(btn, false);
 					toast(err.message, "error", 7000);
@@ -745,18 +745,45 @@
 			});
 		}
 
-		async function waitFor(tx, label) {
-			root.innerHTML = `
-				<div class="pay-wait">
-					<div class="phone-anim">${ICONS.phone}</div>
-					<h3>${esc(t("Approve the payment on your phone"))}</h3>
-					<ol>
-						<li>${esc(t("A {0} prompt was sent to your phone.", label || tx.payment_method))}</li>
-						<li>${esc(t("Enter your PIN to approve {0}.", fmt.money(tx.amount, tx.currency)))}</li>
-						<li>${esc(t("Keep this page open. Your tickets appear automatically."))}</li>
-					</ol>
-					<p class="small muted" data-pay-status>${esc(t("Waiting for confirmation…"))}</p>
-				</div>`;
+		/** Only https pages may be opened (the gateway's hosted payment page). */
+		function safePageUrl(u) {
+			try {
+				const url = new URL(u);
+				return url.protocol === "https:" ? url.href : null;
+			} catch (e) {
+				return null;
+			}
+		}
+
+		async function waitFor(tx, label, { fresh = false } = {}) {
+			const pageUrl = tx.checkout_url ? safePageUrl(tx.checkout_url) : null;
+			if (pageUrl) {
+				// The gateway (SasPay) wants the customer on its payment page.
+				root.innerHTML = `
+					<div class="pay-wait">
+						<div class="phone-anim">${ICONS.phone}</div>
+						<h3>${esc(t("Finish your payment on the secure payment page"))}</h3>
+						<ol>
+							<li>${esc(t("Open the payment page and pay {0} with {1}.", fmt.money(tx.amount, tx.currency), label || tx.payment_method))}</li>
+							<li>${esc(t("You come back here automatically. Your tickets appear as soon as the payment is confirmed."))}</li>
+						</ol>
+						<div class="panel-actions"><span></span><a class="btn btn-primary" href="${esc(pageUrl)}" rel="noopener" data-pay-page>${esc(t("Open the payment page"))} ${ICONS.arrow}</a></div>
+						<p class="small muted" data-pay-status>${esc(t("Waiting for confirmation…"))}</p>
+					</div>`;
+				if (fresh) setTimeout(() => location.assign(pageUrl), 1200);
+			} else {
+				root.innerHTML = `
+					<div class="pay-wait">
+						<div class="phone-anim">${ICONS.phone}</div>
+						<h3>${esc(t("Approve the payment on your phone"))}</h3>
+						<ol>
+							<li>${esc(t("A {0} prompt was sent to your phone.", label || tx.payment_method))}</li>
+							<li>${esc(t("Enter your PIN to approve {0}.", fmt.money(tx.amount, tx.currency)))}</li>
+							<li>${esc(t("Keep this page open. Your tickets appear automatically."))}</li>
+						</ol>
+						<p class="small muted" data-pay-status>${esc(t("Waiting for confirmation…"))}</p>
+					</div>`;
+			}
 			polling = true;
 			const started = Date.now();
 			while (polling) {
@@ -1969,6 +1996,11 @@
 			}
 		});
 		renderRecent();
+		if (prefill.ref && !prefill.phone) {
+			// Back from a payment page: only the reference is in the URL; the phone is in this browser.
+			const known = store.get("localStorage", "edx-recent", []).find((r) => r.ref === String(prefill.ref).toUpperCase());
+			if (known) prefill.phone = known.phone;
+		}
 		if (prefill.ref) form.elements.ref.value = prefill.ref;
 		if (prefill.phone) form.elements.phone.value = prefill.phone;
 		if (prefill.ref && prefill.phone) lookup(prefill.ref, normalizePhone(prefill.phone) || prefill.phone);

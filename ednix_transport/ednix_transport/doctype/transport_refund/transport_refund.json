@@ -34,7 +34,15 @@
   "column_break_payout",
   "payout_reference",
   "paid_at",
-  "payment_entry"
+  "payment_entry",
+  "saspay_section",
+  "saspay_payout_status",
+  "saspay_payout_id",
+  "saspay_payout_key",
+  "column_break_saspay",
+  "saspay_payout_requested_at",
+  "saspay_payout_checked_at",
+  "saspay_payout_message"
  ],
  "fields": [
   {
@@ -242,10 +250,59 @@
    "fieldtype": "Link",
    "options": "Payment Entry",
    "read_only": 1
+  },
+  {
+   "fieldname": "saspay_section",
+   "fieldtype": "Section Break",
+   "label": "SasPay Payout",
+   "collapsible": 1,
+   "depends_on": "eval:doc.saspay_payout_status"
+  },
+  {
+   "fieldname": "saspay_payout_status",
+   "fieldtype": "Select",
+   "label": "Payout Status",
+   "options": "\nPending\nSuccessful\nFailed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "saspay_payout_id",
+   "fieldtype": "Data",
+   "label": "SasPay Payout ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "saspay_payout_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "column_break_saspay",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "saspay_payout_requested_at",
+   "fieldtype": "Datetime",
+   "label": "Sent At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "saspay_payout_checked_at",
+   "fieldtype": "Datetime",
+   "label": "Last Checked At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "saspay_payout_message",
+   "fieldtype": "Small Text",
+   "label": "Payout Message",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-16 05:55:32.042555",
  "modified_by": "Administrator",
  "module": "Ednix Transport",
  "name": "Transport Refund",
