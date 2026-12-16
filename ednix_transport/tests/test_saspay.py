@@ -199,6 +199,7 @@ class TestSasPay(TransportTestCase):
 		patcher = patch("requests.request", side_effect=self.fake)
 		patcher.start()
 		self.addCleanup(patcher.stop)
+		frappe.cache.delete_value("ednix_transport:saspay_bad_signature_logged")
 
 	def _pending_booking(self, seats=("1A",), phone="+237670000001", sched=None):
 		sched = sched or self._create_schedule()
@@ -238,7 +239,8 @@ class TestSasPay(TransportTestCase):
 		self.assertEqual(tx.gateway, "SasPay")
 		self.assertTrue(tx.provider_reference)
 
-		# Forged, stale and unsigned webhooks are refused without calling SasPay.
+		# Forged, stale and unsigned webhooks are ignored (HTTP 200, so SasPay's URL check
+		# passes) without calling SasPay or changing anything.
 		calls = len(self.fake.calls)
 		body_bytes = json.dumps(
 			{"event": "transaction.success", "data": {"id": tx.provider_reference}}
@@ -248,9 +250,12 @@ class TestSasPay(TransportTestCase):
 			(sign(body_bytes, timestamp=time.time() - 600)),
 			(None, None),
 		):
-			with self.assertRaises(frappe.PermissionError):
-				gateway.handle_saspay_webhook(body_bytes, signature, timestamp)
+			self.assertEqual(
+				gateway.handle_saspay_webhook(body_bytes, signature, timestamp), {"status": "ignored"}
+			)
 		self.assertEqual(len(self.fake.calls), calls)
+		self.assertEqual(self._tx(result).payment_status, "Pending")
+		self.assertTrue(frappe.db.exists("Error Log", {"method": "SasPay webhook signature does not match"}))
 		self.assertEqual(self._webhook(str(uuid.uuid4()))["status"], "ignored")
 
 		self.fake.status = "SUCCESS"

@@ -149,11 +149,15 @@ def check_transaction_status(transaction: str):
 	return gateway.refresh_status(transaction)
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
+@frappe.whitelist(allow_guest=True, methods=["GET", "HEAD", "POST"])
 @rate_limit(limit=600, seconds=60)
 def saspay_webhook(**kwargs):
-	"""SasPay webhook. Authorised by its HMAC signature on the raw body, never by the body."""
+	"""SasPay webhook. Authorised by its HMAC signature on the raw body, never by the body.
+
+	GET/HEAD answer OK so SasPay (or anyone) can check that the URL is reachable."""
 	request = frappe.request
+	if request and request.method != "POST":
+		return {"status": "ok"}
 	result = gateway.handle_saspay_webhook(
 		request.get_data() if request else b"",
 		request.headers.get("X-Webhook-Signature") if request else None,

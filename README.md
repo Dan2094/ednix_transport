@@ -261,6 +261,10 @@ nothing changes for them except the payment step.
   **Request Mobile Money** shows the link to give to the customer.
 * When SasPay reports a failure, its reason (from `GET /transactions/{id}/`) is saved in the
   transaction's *Failure Reason* and shown to the customer.
+* The webhook URL answers `200` to everything, so SasPay's check when you add the webhook passes
+  (it runs before the signing secret is known here). Only a correctly signed `transaction.*` event
+  does anything; anything else is answered `ignored`. A signed event with the wrong secret is
+  recorded in the **Error Log** ("SasPay webhook signature does not match"): copy the secret again.
 * The status is always read from `GET /payments/{id}/verify/`. A webhook only triggers that check:
   its `X-Webhook-Signature` (HMAC-SHA256 of `timestamp.body` with the signing secret) and
   `X-Webhook-Timestamp` (at most 5 minutes old) are checked first, and the body itself is never

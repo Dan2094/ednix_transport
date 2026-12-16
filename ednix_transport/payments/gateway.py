@@ -491,15 +491,21 @@ def handle_callback(payment_method: str, transaction_reference: str | None, toke
 def handle_saspay_webhook(raw_body: bytes, signature: str | None, timestamp: str | None) -> dict:
 	"""Checks a SasPay webhook's signature and age, then verifies the status through the API.
 
-	The body only says *which* payment or payout changed; nothing in it is recorded."""
+	The body only says *which* payment or payout changed; nothing in it is recorded.
+
+	Anything that is not a correctly signed event is answered ``ignored`` (HTTP 200) and
+	does nothing. SasPay checks that the URL answers when the webhook is added, before
+	the signing secret is known here, and a refusal made that check fail."""
 	from ednix_transport.payments.providers.saspay import verify_webhook_signature
 
 	settings = get_settings()
+	if not cint(settings.get("enable_saspay")):
+		return {"status": "ignored"}
 	secret = settings.get_password("saspay_webhook_secret", raise_exception=False) or ""
-	if not cint(settings.get("enable_saspay")) or not verify_webhook_signature(
-		secret, raw_body, signature, timestamp
-	):
-		raise frappe.PermissionError
+	if not verify_webhook_signature(secret, raw_body, signature, timestamp):
+		if signature:
+			_log_bad_webhook_signature(bool(secret))
+		return {"status": "ignored"}
 	try:
 		payload = json.loads(raw_body or b"{}")
 	except ValueError:
@@ -539,6 +545,27 @@ def handle_saspay_webhook(raw_body: bytes, signature: str | None, timestamp: str
 		return {"status": "received", "refund": refund}
 	# Not ours (another shop on the same SasPay account): acknowledge, so SasPay stops retrying.
 	return {"status": "ignored"}
+
+
+def _log_bad_webhook_signature(has_secret: bool):
+	"""A signed webhook that does not match: usually a different secret here and in SasPay.
+	Logged at most every 10 minutes, so a flood cannot fill the Error Log."""
+	key = "ednix_transport:saspay_bad_signature_logged"
+	if frappe.cache.get_value(key):
+		return
+	frappe.cache.set_value(key, 1, expires_in_sec=600)
+	frappe.log_error(
+		title="SasPay webhook signature does not match",
+		message=(
+			"A SasPay webhook arrived with a signature that does not match the Webhook Signing Secret "
+			"in Mobile Money Settings (or its timestamp is more than 5 minutes off this server's clock). "
+			"It was ignored. Copy the webhook's secret from the SasPay dashboard into Mobile Money Settings, "
+			"or set the same secret in SasPay with 'Changer le secret'."
+			if has_secret
+			else "A SasPay webhook arrived, but no Webhook Signing Secret is set in Mobile Money Settings. "
+			"It was ignored. Copy the webhook's secret from the SasPay dashboard."
+		),
+	)
 
 
 def poll_open_transactions() -> int:
