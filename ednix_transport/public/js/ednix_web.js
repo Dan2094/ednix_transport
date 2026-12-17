@@ -635,12 +635,44 @@
 					: `<li class="city-empty" aria-disabled="true">${esc(t("No matching city"))}</li>`;
 				if (active >= 0) input.setAttribute("aria-activedescendant", `${listId}-${active}`);
 				else input.removeAttribute("aria-activedescendant");
+				if (!menu.hidden) place();
+			}
+			// Keep the list fully visible: open it below the field when it fits,
+			// above when a clipping container (the home hero) would cut it off,
+			// and shorten it as a last resort.
+			function place() {
+				menu.classList.remove("drop-up");
+				menu.style.maxHeight = "";
+				const field = box.getBoundingClientRect();
+				let top = 0;
+				// The page can scroll, so only a clipping container limits the bottom.
+				let bottom = Infinity;
+				const header = $(".site-header");
+				if (header) top = Math.max(top, header.getBoundingClientRect().bottom);
+				for (let el = box.parentElement; el && el !== document.body; el = el.parentElement) {
+					const ov = getComputedStyle(el).overflowY;
+					if (ov !== "visible") {
+						const r = el.getBoundingClientRect();
+						top = Math.max(top, r.top);
+						bottom = Math.min(bottom, r.bottom);
+					}
+				}
+				const gap = 12;
+				const below = bottom - field.bottom - gap;
+				const above = field.top - top - gap;
+				const need = menu.scrollHeight + 2;
+				if (need <= below) return;
+				const up = need <= above || above > below;
+				if (up) menu.classList.add("drop-up");
+				const room = up ? above : below;
+				if (need > room) menu.style.maxHeight = `${Math.max(132, room)}px`;
 			}
 			function open() {
 				combos.forEach((c) => c !== self && c.close());
 				render();
 				menu.hidden = false;
 				box.classList.add("open");
+				place();
 				input.setAttribute("aria-expanded", "true");
 				const chosen = $('[aria-selected="true"]', menu);
 				if (chosen) chosen.scrollIntoView({ block: "nearest" });

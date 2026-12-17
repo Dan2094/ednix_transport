@@ -1061,6 +1061,13 @@ input.dmy::-webkit-datetime-edit { opacity: 0; }
 .city-menu .city-empty { color: var(--muted); cursor: default; font-weight: 500; }
 .city-menu .city-empty:hover { background: none; }
 .field-city:has(.city-combo.open) { position: relative; z-index: 5; }
+/* Desktop: the search card (and its open city list) sits above the steps strip. */
+.search-card { z-index: 3; }
+.search-card:has(.city-combo.open) { z-index: 50; }
+.hero-steps { position: relative; z-index: 1; }
+.page-head:has(.city-combo.open) { position: relative; z-index: 30; }
+.city-menu.drop-up { top: auto; bottom: calc(100% + 6px); animation-name: menu-up; }
+@keyframes menu-up { from { opacity: 0; transform: translateY(4px); } }
 
 /* ==========================================================================
    Seat selection: the cabin
