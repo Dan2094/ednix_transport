@@ -28,16 +28,8 @@
 				<h2>{{ _("Choose your seats") }}</h2>
 				<p class="muted" data-seat-hint></p>
 			</div>
-			<div class="seat-legend">
-				<span><i class="seat-swatch available"></i>{{ _("Available") }}</span>
-				<span><i class="seat-swatch selected"></i>{{ _("Your choice") }}</span>
-				<span><i class="seat-swatch taken"></i>{{ _("Taken") }}</span>
-			</div>
-			<div class="bus-frame">
-				<div class="bus-front"><span class="steering" aria-hidden="true">◎</span>{{ _("Front") }}</div>
-				<div class="seat-map" data-seat-map role="group" aria-label="{{ _('Seat map') }}">
-					<div class="skeleton skeleton-map"></div>
-				</div>
+			<div class="seat-map" data-seat-map role="group" aria-label="{{ _('Seat map') }}">
+				<div class="skeleton skeleton-map"></div>
 			</div>
 			<p class="small muted center">{{ ui.icon("refresh") }} {{ _("Availability refreshes automatically.") }}</p>
 		</div>
@@ -126,9 +118,10 @@
 				</div>
 			</div>
 			<p class="summary-date" data-date="{{ trip.departure_datetime }}"></p>
+			<h3 class="summary-title" data-summary-title>{{ _("Your selection") }}</h3>
 			<dl class="summary-rows" data-summary-rows></dl>
 			<div class="summary-total">
-				<span>{{ _("Total") }}</span>
+				<span><span class="summary-total-label">{{ _("Total") }}</span><span class="summary-count" data-summary-count></span></span>
 				<strong data-summary-total>—</strong>
 			</div>
 			<button type="button" class="btn btn-primary btn-block" data-seats-continue disabled>{{ _("Continue") }}</button>

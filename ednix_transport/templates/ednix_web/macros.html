@@ -86,7 +86,8 @@
 
 {%- macro search_form(cities, values={}, compact=False, rt=None) -%}
 {%- set round = rt and rt.enabled and values.trip == "round" -%}
-<form class="search-form {{ 'compact' if compact else '' }}{{ ' is-round' if round else '' }}" action="{{ base }}/search" method="get" data-search-form>
+<form class="search-form {{ 'compact' if compact else '' }}{{ ' is-round' if round else '' }}" action="{{ base }}/search" method="get" data-search-form
+	data-cities='{{ (cities or []) | tojson }}'>
 	{%- if rt and rt.enabled %}
 	<div class="trip-step">
 		<span class="trip-step-label">{{ _("Trip type") }}</span>
@@ -97,7 +98,7 @@
 		<label for="sf-from">{{ _("Leaving from") }}</label>
 		<div class="input-icon">
 			{{ icon("pin") }}
-			<input id="sf-from" name="from" list="edx-cities-from" required autocomplete="off"
+			<input id="sf-from" name="from" required autocomplete="off"
 				placeholder="{{ _('Departure city') }}" value="{{ (values.from or '') | e }}">
 		</div>
 	</div>
@@ -106,7 +107,7 @@
 		<label for="sf-to">{{ _("Going to") }}</label>
 		<div class="input-icon">
 			{{ icon("pin") }}
-			<input id="sf-to" name="to" list="edx-cities-to" required autocomplete="off"
+			<input id="sf-to" name="to" required autocomplete="off"
 				placeholder="{{ _('Destination city') }}" value="{{ (values.to or '') | e }}">
 		</div>
 	</div>
@@ -145,12 +146,6 @@
 		</div>
 	</div>
 	<button class="btn btn-primary btn-search" type="submit">{{ icon("search") }}<span>{{ _("Search") }}</span></button>
-	{#- One list per field, so the city chosen in one is left out of the other. #}
-	{%- for list_id in ("edx-cities-from", "edx-cities-to") %}
-	<datalist id="{{ list_id }}" data-cities>
-		{%- for city in cities %}<option value="{{ city | e }}"></option>{% endfor %}
-	</datalist>
-	{%- endfor %}
 </form>
 {%- endmacro -%}
 

@@ -370,6 +370,7 @@
 			});
 		});
 		$$("[data-search-form]").forEach(initSearchForm);
+		initCabins();
 	}
 
 	function isoDay(offset = 0) {
@@ -387,26 +388,181 @@
 	/** "Valid until" of an open return bought for an outbound trip on `iso`. */
 	const openValidUntil = (iso) => addDaysIso(String(iso).slice(0, 10), Number(RT.validity_days) || 90);
 
-	/** Seat grid of a bus. `selected` is a Map/Set of seat numbers; `mine` seats stay selectable. */
-	function seatGridHTML(data, selected, mine, currency, { showPrice = true } = {}) {
-		const byPos = new Map(data.seats.map((s) => [`${s.row_number}-${s.column_number}`, s]));
-		let html = "";
-		for (let r = 1; r <= data.rows; r++) {
-			for (let c = 1; c <= data.columns; c++) {
-				const s = byPos.get(`${r}-${c}`);
-				if (!s) {
-					html += '<span class="seat-gap" aria-hidden="true"></span>';
-					continue;
-				}
-				const free = s.status === "Available" || mine.has(s.seat_number);
-				const sel = selected.has(s.seat_number);
-				const premium = s.seat_type && s.seat_type !== "Standard";
-				const label = `${t("Seat {0}", s.seat_number)}${s.is_window ? `, ${t("window")}` : ""}${s.is_aisle ? `, ${t("aisle")}` : ""}${showPrice ? `, ${fmt.money(s.price, currency)}` : ""}${free ? "" : `, ${t("taken")}`}`;
-				html += `<button type="button" class="seat ${sel ? "selected" : ""} ${premium ? "premium" : ""}" data-seat="${esc(s.seat_number)}" data-price="${s.price}"
-					aria-pressed="${sel}" aria-label="${esc(label)}" title="${esc(label)}" ${free ? "" : "disabled"}>${esc(s.seat_number)}</button>`;
+	// ------------------------------------------------------------------ seat cabin
+	// A bus seen from above: driver and front door at the top, windows down both sides, the
+	// aisle in the middle. Seats are chairs; taken ones show a person, chosen ones turn orange
+	// with a tick. Filters (window, aisle, front) dim the other seats; a tooltip names each seat.
+
+	const CHAIR = '<svg class="seat-chair" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect class="seat-arm" x="1.5" y="15" width="5" height="18" rx="2.5"/><rect class="seat-arm" x="33.5" y="15" width="5" height="18" rx="2.5"/><rect class="seat-back" x="6" y="2" width="28" height="25" rx="7"/><rect class="seat-cushion" x="5" y="24" width="30" height="12" rx="5"/></svg>';
+	const SEAT_BADGE = {
+		check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.4 2.6 2.6L12 5.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		person: '<svg class="seat-person" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4.5 20.5c.8-4 3.8-6 7.5-6s6.7 2 7.5 6z" fill="currentColor"/></svg>',
+		access: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.2" r="2" fill="currentColor"/><path d="M11 7.5v5.5h5l2.5 5M11 10h4.5M9 10.5a5.5 5.5 0 1 0 7 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor"/></svg>',
+	};
+	const WHEEL = '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="24" cy="24" r="5" fill="currentColor"/><path d="M5.5 21c6-3.5 11-4.5 18.5-4.5S36.5 17.5 42.5 21M24 29v13.5M19.5 27.5 9 37M28.5 27.5 39 37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+
+	/** "Seat 4 (Window)": the seat and where it is. */
+	function seatName(seat) {
+		const where = cint(seat.is_window) ? t("Window") : cint(seat.is_aisle) ? t("Aisle") : "";
+		return where ? t("Seat {0} ({1})", seat.seat_number, where) : t("Seat {0}", seat.seat_number);
+	}
+	const cint = (v) => Number(v) || 0;
+	const isPriority = (seat) => seat.seat_type === "Special";
+	const isPremium = (seat) => seat.seat_type === "VIP" || seat.seat_type === "Premium";
+	const seatBlocked = (btn) => btn.getAttribute("aria-disabled") === "true";
+
+	/** Fills `mapEl` with the cabin. `selected` is a Map/Set of seat numbers; `mine` seats stay selectable. */
+	function renderCabin(mapEl, data, selected, mine, currency, { showPrice = true } = {}) {
+		const previous = $(".cabin", mapEl);
+		const filter = previous ? previous.dataset.filter : "all";
+		const rows = Number(data.rows) || Math.max(...data.seats.map((x) => x.row_number));
+		const cols = Number(data.columns) || Math.max(...data.seats.map((x) => x.column_number));
+		const frontRows = Math.max(1, Math.ceil(rows / 4));
+		const taken = (seat) => !(seat.status === "Available" || mine.has(seat.seat_number));
+
+		// Aisles: columns with no seat, except perhaps a bench across the back.
+		let aisles = "";
+		const aisleCols = new Set();
+		for (let c = 1; c <= cols; c++) {
+			const inCol = data.seats.filter((x) => x.column_number === c).map((x) => x.row_number);
+			const firstSeat = inCol.length ? Math.min(...inCol) : rows + 1;
+			if (firstSeat > Math.max(2, rows - 1)) {
+				aisleCols.add(c);
+				aisles += `<div class="cabin-aisle" style="grid-column:${c};grid-row:1 / ${firstSeat}" aria-hidden="true"><span>${esc(t("Aisle"))}</span></div>`;
 			}
 		}
-		return html;
+		// Layouts that do not mark window and aisle seats: read them from the plan (outer
+		// columns are by the windows, seats next to an aisle are aisle seats).
+		if (!data.seats.some((x) => cint(x.is_window) || cint(x.is_aisle))) {
+			for (const seat of data.seats) {
+				seat.is_window = seat.column_number === 1 || seat.column_number === cols ? 1 : 0;
+				seat.is_aisle = !seat.is_window && (aisleCols.has(seat.column_number - 1) || aisleCols.has(seat.column_number + 1)) ? 1 : 0;
+			}
+		}
+
+		const prices = data.seats.filter((x) => !taken(x)).map((x) => Number(x.price || 0));
+		const low = prices.length ? Math.min(...prices) : null;
+		const high = prices.length ? Math.max(...prices) : null;
+		const freeLabel = showPrice && low != null
+			? t("Free ({0})", low === high ? fmt.money(low, currency) : t("from {0}", fmt.money(low, currency)))
+			: t("Free");
+
+		const seats = data.seats
+			.map((seat) => {
+				const busy = taken(seat);
+				const sel = selected.has(seat.seat_number);
+				const classes = ["seat"];
+				if (sel) classes.push("selected");
+				if (busy) classes.push("taken");
+				if (cint(seat.is_window)) classes.push("is-window");
+				if (cint(seat.is_aisle)) classes.push("is-aisle");
+				if (seat.row_number <= frontRows) classes.push("is-front");
+				if (isPriority(seat)) classes.push("priority");
+				if (isPremium(seat)) classes.push("premium");
+				const status = busy ? t("Taken") : sel ? t("Selected") : t("Free");
+				const price = showPrice ? fmt.money(seat.price, currency) : "";
+				const label = [seatName(seat), price, status].filter(Boolean).join(", ");
+				const badge = isPriority(seat)
+					? `<i class="seat-badge seat-badge-access">${SEAT_BADGE.access}</i>`
+					: isPremium(seat) ? `<i class="seat-badge seat-badge-star">${SEAT_BADGE.star}</i>` : "";
+				return `<button type="button" class="${classes.join(" ")}" style="grid-row:${seat.row_number};grid-column:${seat.column_number}"
+					data-seat="${esc(seat.seat_number)}" data-price="${seat.price}" data-name="${esc(seatName(seat))}" data-price-label="${esc(price)}"
+					aria-pressed="${sel}" aria-label="${esc(label)}"${busy ? ' aria-disabled="true"' : ""}>${CHAIR}<span class="seat-no">${busy ? SEAT_BADGE.person : esc(seat.seat_number)}</span>${badge}<i class="seat-tick">${SEAT_BADGE.check}</i></button>`;
+			})
+			.join("");
+
+		const anyPriority = data.seats.some(isPriority);
+		const anyPremium = data.seats.some(isPremium);
+		const chip = (key, label) => `<button type="button" data-seat-filter="${key}" aria-pressed="${filter === key}">${esc(label)}</button>`;
+		const right = data.driver_position === "Front-Right";
+
+		mapEl.innerHTML = `
+			<div class="cabin ${right ? "driver-right" : ""}" data-filter="${esc(filter || "all")}" style="--cols:${cols}">
+				<div class="cabin-tools">
+					<div class="cabin-filters" role="group" aria-label="${esc(t("Show seats"))}">
+						${chip("all", t("All seats"))}${chip("window", t("Window"))}${chip("aisle", t("Aisle"))}${chip("front", t("Front seats"))}
+					</div>
+					<div class="cabin-legend">
+						<span class="lg lg-free"><i></i>${esc(freeLabel)}</span>
+						<span class="lg lg-sel"><i></i>${esc(t("Selected"))}</span>
+						<span class="lg lg-taken"><i></i>${esc(t("Taken"))}</span>
+						${anyPriority ? `<span class="lg lg-prio"><i>${SEAT_BADGE.access}</i>${esc(t("Priority / reduced mobility"))}</span>` : ""}
+						${anyPremium ? `<span class="lg lg-vip"><i>${SEAT_BADGE.star}</i>${esc(t("VIP / Premium"))}</span>` : ""}
+					</div>
+				</div>
+				<div class="cabin-bus">
+					<div class="cabin-front">
+						<span class="cabin-wheel" title="${esc(t("Driver"))}">${WHEEL}</span>
+						<span class="cabin-dir">${esc(t("Front"))} · ${esc(t("Direction of travel"))} <b aria-hidden="true">↑</b></span>
+					</div>
+					<span class="cabin-door cabin-door-front" aria-hidden="true"></span>
+					<span class="cabin-door cabin-door-rear" aria-hidden="true"></span>
+					<div class="cabin-body">
+						<span class="cabin-side" aria-hidden="true"><span>${esc(t("Window"))}</span></span>
+						<div class="cabin-grid" style="--cols:${cols};--rows:${rows}">${aisles}${seats}</div>
+						<span class="cabin-side" aria-hidden="true"><span>${esc(t("Window"))}</span></span>
+					</div>
+				</div>
+				<div class="seat-tip" role="tooltip" hidden></div>
+			</div>`;
+	}
+
+	/** Filters, tooltip and its updates for every cabin on the page (wired once). */
+	function initCabins() {
+		document.addEventListener("click", (e) => {
+			const chip = e.target.closest("[data-seat-filter]");
+			if (!chip) return;
+			const cabin = chip.closest(".cabin");
+			cabin.dataset.filter = chip.dataset.seatFilter;
+			$$("[data-seat-filter]", cabin).forEach((b) => b.setAttribute("aria-pressed", String(b === chip)));
+		});
+		let tipFor = null;
+		function showTip(seat) {
+			const cabin = seat.closest(".cabin");
+			const tip = cabin && $(".seat-tip", cabin);
+			if (!tip || !seat.isConnected) return;
+			tipFor = seat;
+			const kind = seat.classList.contains("taken") ? "taken" : seat.classList.contains("selected") ? "sel" : "free";
+			const status = { taken: t("Taken"), sel: t("Selected"), free: t("Free") }[kind];
+			tip.innerHTML = `<strong>${esc(seat.dataset.name)}</strong>${seat.dataset.priceLabel ? `<span>${esc(seat.dataset.priceLabel)}</span>` : ""}<em class="tip-${kind}">${esc(status)}</em>`;
+			tip.hidden = false;
+			const c = cabin.getBoundingClientRect();
+			const r = seat.getBoundingClientRect();
+			const w = tip.offsetWidth;
+			const left = Math.max(4, Math.min(r.left - c.left + r.width / 2 - w / 2, c.width - w - 4));
+			tip.style.left = `${left}px`;
+			tip.style.top = `${r.top - c.top - tip.offsetHeight - 8}px`;
+		}
+		const hideTip = () => {
+			tipFor = null;
+			$$(".seat-tip").forEach((x) => (x.hidden = true));
+		};
+		let tipTimer = null;
+		document.addEventListener("pointerover", (e) => {
+			// On touch screens the tooltip only follows a tap (below), then fades.
+			if (e.pointerType === "touch") return;
+			const seat = e.target.closest && e.target.closest(".cabin .seat");
+			if (seat) {
+				if (seat !== tipFor) showTip(seat);
+			} else if (tipFor) hideTip();
+		});
+		document.addEventListener("focusin", (e) => {
+			const seat = e.target.closest && e.target.closest(".cabin .seat");
+			if (seat && lastPointer !== "touch") showTip(seat);
+			else if (!seat && tipFor) hideTip();
+		});
+		// After a click the seat changed state: show the new one.
+		document.addEventListener("click", (e) => {
+			const seat = e.target.closest(".cabin .seat");
+			if (!seat) return;
+			requestAnimationFrame(() => showTip(seat));
+			clearTimeout(tipTimer);
+			if (lastPointer === "touch") tipTimer = setTimeout(hideTip, 1600);
+		});
+		let lastPointer = "mouse";
+		document.addEventListener("pointerdown", (e) => (lastPointer = e.pointerType), { passive: true });
+		window.addEventListener("scroll", () => tipFor && hideTip(), { passive: true });
 	}
 
 	function initSearchForm(form) {
@@ -419,22 +575,156 @@
 		const retHidden = $('[name="ret"]', form);
 		date.min = isoDay(0);
 		if (!date.value || date.value < date.min) date.value = date.min;
-		// --- cities: the city chosen in one field is not offered in the other.
-		const fromList = $("#edx-cities-from", form);
-		const toList = $("#edx-cities-to", form);
-		const allCities = fromList ? $$("option", fromList).map((o) => o.value) : [];
-		const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-		const cityOf = (value) => allCities.find((c) => same(c, value)) || value.trim();
-		function fillList(list, exclude) {
-			if (!list) return;
-			list.innerHTML = allCities
-				.filter((c) => !exclude || !same(c, exclude))
-				.map((c) => `<option value="${esc(c)}"></option>`)
-				.join("");
+		// --- cities: a drop-down list under each field (a datalist only shows as a keyboard
+		// suggestion on phones). The city chosen in one field is not offered in the other.
+		let allCities = [];
+		try {
+			allCities = JSON.parse(form.dataset.cities || "[]");
+		} catch (e) {
+			allCities = [];
 		}
+		const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+		const fold = (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+		const cityOf = (value) => allCities.find((c) => same(c, value)) || value.trim();
+		const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+		const combos = [];
+
+		function cityCombo(input, other, role) {
+			const box = input.closest(".input-icon");
+			box.classList.add("city-combo");
+			const listId = `${input.id}-list`;
+			input.setAttribute("role", "combobox");
+			input.setAttribute("aria-autocomplete", "list");
+			input.setAttribute("aria-expanded", "false");
+			input.setAttribute("aria-controls", listId);
+			// Phones: tapping opens the list without the keyboard covering it.
+			if (touch) input.setAttribute("inputmode", "none");
+			box.insertAdjacentHTML(
+				"beforeend",
+				`<button type="button" class="combo-toggle" tabindex="-1" aria-label="${esc(t("Show cities"))}" aria-controls="${listId}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+				<ul class="city-menu" id="${listId}" role="listbox" aria-label="${esc(role === "from" ? t("Departure city") : t("Destination city"))}" hidden></ul>`
+			);
+			const menu = $(".city-menu", box);
+			const toggle = $(".combo-toggle", box);
+			let active = -1;
+			let filtering = false;
+
+			function nextTrip(city) {
+				if (!other.value.trim()) return "";
+				const key = role === "to" ? `${cityOf(other.value)}|${city}` : `${city}|${cityOf(other.value)}`;
+				const days = (C.trip_dates && C.trip_dates.routes[key]) || [];
+				const next = days.find((d) => d >= isoDay(0));
+				return next ? t("Next: {0}", chipLabel(next)) : t("No trip planned");
+			}
+			function options() {
+				const q = filtering ? fold(input.value) : "";
+				return allCities.filter((c) => !(other.value.trim() && same(c, other.value)) && (!q || fold(c).includes(q)));
+			}
+			function render() {
+				const list = options();
+				active = Math.min(active, list.length - 1);
+				menu.innerHTML = list.length
+					? list
+						.map((c, i) => {
+							const hint = nextTrip(c);
+							const none = hint === t("No trip planned");
+							return `<li role="option" id="${listId}-${i}" data-city="${esc(c)}" aria-selected="${same(c, input.value)}" class="${i === active ? "active" : ""} ${none ? "no-trip" : ""}">
+								<span>${esc(c)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</li>`;
+						})
+						.join("")
+					: `<li class="city-empty" aria-disabled="true">${esc(t("No matching city"))}</li>`;
+				if (active >= 0) input.setAttribute("aria-activedescendant", `${listId}-${active}`);
+				else input.removeAttribute("aria-activedescendant");
+			}
+			function open() {
+				combos.forEach((c) => c !== self && c.close());
+				render();
+				menu.hidden = false;
+				box.classList.add("open");
+				input.setAttribute("aria-expanded", "true");
+				const chosen = $('[aria-selected="true"]', menu);
+				if (chosen) chosen.scrollIntoView({ block: "nearest" });
+			}
+			function close() {
+				menu.hidden = true;
+				box.classList.remove("open");
+				input.setAttribute("aria-expanded", "false");
+				input.removeAttribute("aria-activedescendant");
+				active = -1;
+				filtering = false;
+			}
+			function choose(city) {
+				input.value = city;
+				input.removeAttribute("aria-invalid");
+				close();
+				input.dispatchEvent(new Event("change", { bubbles: true }));
+				// Go straight to the next empty field.
+				if (role === "from" && !other.value.trim()) setTimeout(() => other.focus(), 0);
+			}
+			input.addEventListener("focus", open);
+			input.addEventListener("click", () => menu.hidden && open());
+			input.addEventListener("input", () => {
+				filtering = true;
+				active = 0;
+				if (menu.hidden) open();
+				else render();
+			});
+			input.addEventListener("keydown", (e) => {
+				const items = $$("[data-city]", menu);
+				if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+					e.preventDefault();
+					if (menu.hidden) return open();
+					active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(items.length, 1);
+					render();
+					const el = $(".active", menu);
+					if (el) el.scrollIntoView({ block: "nearest" });
+				} else if (e.key === "Enter" && !menu.hidden && items[active]) {
+					e.preventDefault();
+					choose(items[active].dataset.city);
+				} else if (e.key === "Escape" && !menu.hidden) {
+					e.preventDefault();
+					close();
+				} else if (e.key === "Tab" && !menu.hidden) {
+					// Typed a city in full: keep it as written in the list.
+					const match = allCities.find((c) => same(c, input.value));
+					if (match && match !== input.value) input.value = match;
+					close();
+				}
+			});
+			// pointerdown + preventDefault keeps the focus in the field while choosing.
+			menu.addEventListener("pointerdown", (e) => e.preventDefault());
+			menu.addEventListener("click", (e) => {
+				const li = e.target.closest("[data-city]");
+				if (li) choose(li.dataset.city);
+			});
+			toggle.addEventListener("pointerdown", (e) => e.preventDefault());
+			toggle.addEventListener("click", () => {
+				if (menu.hidden) {
+					input.focus();
+					open();
+				} else close();
+			});
+			input.addEventListener("blur", () => setTimeout(() => {
+				if (document.activeElement !== input) {
+					const match = allCities.find((c) => same(c, input.value));
+					if (match && match !== input.value) {
+						input.value = match;
+						input.dispatchEvent(new Event("change", { bubbles: true }));
+					}
+					close();
+				}
+			}, 120));
+			const self = { close, input };
+			combos.push(self);
+			return self;
+		}
+		cityCombo(from, to, "from");
+		cityCombo(to, from, "to");
+		document.addEventListener("pointerdown", (e) => {
+			if (!form.contains(e.target)) combos.forEach((c) => c.close());
+		});
 		function syncCities() {
-			fillList(toList, from.value);
-			fillList(fromList, to.value);
+			/* the lists are built when they open */
 		}
 
 		// --- dates: the next days with trips on the chosen route (or on any route).
@@ -1138,8 +1428,10 @@
 			const retTitle = state.round && state.retMode
 				? `<div class="summary-sub"><dt>${esc(state.retMode === "Open" ? t("Open return") : state.retTrip ? t("Return · {0}", fmt.dateTime(state.retTrip.departure_datetime)) : t("Return"))}</dt><dd></dd></div>`
 				: "";
+			const seatInfo = new Map(state.seats.map((x) => [x.seat_number, x]));
+			const tick = `<i class="sel-tick" aria-hidden="true">${SEAT_BADGE.check}</i>`;
 			rows.innerHTML = (seats.length
-				? seats.map(([s, price]) => `<div><dt>${esc(t("Seat {0}", s))}</dt><dd>${esc(fmt.money(price, trip.currency))}</dd></div>`).join("")
+				? seats.map(([s, price]) => `<div class="sel-row"><dt>${tick}<span>${esc(seatInfo.has(s) ? seatName(seatInfo.get(s)) : t("Seat {0}", s))}<small>${esc(fmt.money(price, trip.currency))}</small></span></dt><dd>${esc(fmt.money(price, trip.currency))}</dd></div>`).join("")
 				: `<div><dt>${esc(t("No seat selected yet"))}</dt><dd></dd></div>`) +
 				(ret.length || retTitle ? retTitle + ret.map(([label, price]) => `<div><dt>${esc(label)}</dt><dd>${esc(fmt.money(price, trip.currency))}</dd></div>`).join("") : "");
 			const total = state.booking
@@ -1147,7 +1439,14 @@
 				: seats.reduce((a, [, p]) => a + Number(p || 0), 0) + ret.reduce((a, [, p]) => a + p, 0);
 			$("[data-summary-total]").textContent = total ? fmt.money(total, trip.currency) : "—";
 			continueBtn.disabled = !seats.length;
-			continueBtn.textContent = seats.length ? t("Continue with {0} seat(s)", seats.length) : t("Select your seats");
+			continueBtn.innerHTML = seats.length
+				? `<span class="btn-long">${esc(t("Confirm and continue"))}</span><span class="btn-short">${esc(t("Continue"))}</span>`
+				: esc(t("Select your seats"));
+			const count = seats.length === 1 ? t("1 seat") : t("{0} seats", seats.length);
+			const title = $("[data-summary-title]");
+			if (title) title.textContent = seats.length ? t("Your selection ({0})", count) : t("Your selection");
+			const countEl = $("[data-summary-count]");
+			if (countEl) countEl.textContent = seats.length ? count : "";
 			const hint = $("[data-seat-hint]");
 			if (hint) {
 				const left = Math.max(0, state.pax - seats.length);
@@ -1175,15 +1474,13 @@
 					toast(t("Seat {0} was just taken by another traveller.", seat.seat_number), "error");
 				}
 			}
-			$(".bus-frame").classList.toggle("driver-right", data.driver_position === "Front-Right");
-			mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
-			mapEl.innerHTML = seatGridHTML(data, state.selected, mine, trip.currency);
+			renderCabin(mapEl, data, state.selected, mine, trip.currency);
 			renderSummary();
 		}
 
 		$("[data-seat-map]").addEventListener("click", (e) => {
 			const btn = e.target.closest(".seat");
-			if (!btn || btn.disabled) return;
+			if (!btn || seatBlocked(btn)) return;
 			const s = btn.dataset.seat;
 			if (state.selected.has(s)) {
 				state.selected.delete(s);
@@ -1314,8 +1611,7 @@
 					<div class="return-list">${list}</div>
 					${state.retTrip ? `<div class="return-seats">
 						<h3>${esc(t("Return seats"))} <small class="muted">${esc(t("Select {0} seat(s).", state.selected.size))}</small></h3>
-						<div class="bus-frame"><div class="bus-front"><span class="steering" aria-hidden="true">◎</span>${esc(t("Front"))}</div>
-						<div class="seat-map" data-ret-seat-map role="group" aria-label="${esc(t("Return seat map"))}"><div class="skeleton skeleton-map"></div></div></div>
+						<div class="seat-map" data-ret-seat-map role="group" aria-label="${esc(t("Return seat map"))}"><div class="skeleton skeleton-map"></div></div>
 					</div>` : ""}`;
 				const active = $('.date-strip [aria-selected="true"]', body);
 				if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
@@ -1360,8 +1656,7 @@
 					else state.retSeats.set(seat.seat_number, seat.price);
 				}
 			}
-			mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
-			mapEl.innerHTML = seatGridHTML(data, state.retSeats, mine, trip.currency);
+			renderCabin(mapEl, data, state.retSeats, mine, trip.currency);
 			if (!data.seats.some((x) => x.status === "Available" || mine.has(x.seat_number))) {
 				mapEl.insertAdjacentHTML("beforebegin", `<div class="notice notice-warn">${esc(t("No free seat left on this trip. Choose another return trip."))}</div>`);
 			}
@@ -1396,7 +1691,7 @@
 					return;
 				}
 				const seat = e.target.closest("[data-ret-seat-map] .seat");
-				if (seat && !seat.disabled) {
+				if (seat && !seatBlocked(seat)) {
 					const s = seat.dataset.seat;
 					if (state.retSeats.has(s)) state.retSeats.delete(s);
 					else {
@@ -1910,8 +2205,7 @@
 					: `<p class="muted">${esc(t("No return trips on this day. Returns must leave at least {0} h from now and after you arrive.", rt.cutoff_hours))}</p>`;
 				body.innerHTML = `<div class="date-strip" role="tablist">${strip}</div><div class="return-list">${list}</div>
 					${st.trip ? `<div class="return-seats"><h3>${esc(t("Return seats"))} <small class="muted">${esc(t("Select {0} seat(s).", count))}</small></h3>
-					<div class="bus-frame"><div class="bus-front"><span class="steering" aria-hidden="true">◎</span>${esc(t("Front"))}</div>
-					<div class="seat-map" data-ret-seat-map><div class="skeleton skeleton-map"></div></div></div></div>` : ""}`;
+					<div class="seat-map" data-ret-seat-map><div class="skeleton skeleton-map"></div></div></div>` : ""}`;
 				const active = $('.date-strip [aria-selected="true"]', body);
 				if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
 				confirmBtn.disabled = !(st.trip && st.seats.size === count);
@@ -1939,8 +2233,7 @@
 					mapEl.innerHTML = `<div class="notice notice-error">${esc(e.message)}</div>`;
 					return;
 				}
-				mapEl.style.gridTemplateColumns = `repeat(${data.columns}, auto)`;
-				mapEl.innerHTML = seatGridHTML(data, st.seats, new Set(), d.currency, { showPrice: false });
+				renderCabin(mapEl, data, st.seats, new Set(), d.currency, { showPrice: false });
 				if (!data.seats.some((x) => x.status === "Available")) {
 					mapEl.insertAdjacentHTML("beforebegin", `<div class="notice notice-warn" data-no-seat>${esc(t("No seat on this trip is covered by your return ticket (same class and fare). Choose another trip, or ask an agency."))}</div>`);
 				}
@@ -1956,7 +2249,7 @@
 					return render();
 				}
 				const seat = e.target.closest(".seat");
-				if (seat && !seat.disabled) {
+				if (seat && !seatBlocked(seat)) {
 					const s = seat.dataset.seat;
 					if (st.seats.has(s)) st.seats.delete(s);
 					else if (st.seats.size < count) st.seats.add(s);

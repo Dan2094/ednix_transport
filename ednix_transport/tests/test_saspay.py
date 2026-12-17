@@ -512,15 +512,18 @@ class TestSasPay(TransportTestCase):
 
 		from ednix_transport.website.data import upcoming_trip_dates
 
-		sched = self._create_schedule()
-		doc = frappe.get_doc("Transport Schedule", sched)
+		doc = self._create_schedule()
 		dates = upcoming_trip_dates()
 		from_city = frappe.db.get_value("Bus Terminal", doc.departure_terminal, "city")
 		to_city = frappe.db.get_value("Bus Terminal", doc.destination_terminal, "city")
 		day = str(getdate(doc.departure_datetime))
-		self.assertIn(day, dates["routes"][f"{from_city}|{to_city}"])
-		self.assertIn(day, dates["any"])
-		self.assertEqual(
-			dates["routes"][f"{from_city}|{to_city}"], sorted(dates["routes"][f"{from_city}|{to_city}"])
-		)
+		route = dates["routes"][f"{from_city}|{to_city}"]
+		# Days are listed in order, from today, at most a few per route.
+		self.assertEqual(route, sorted(route))
+		self.assertTrue(route and len(route) <= 6)
 		self.assertTrue(all(d >= str(add_days(getdate(), 0)) for d in dates["any"]))
+		# The new trip's day is listed unless enough earlier days already fill the list.
+		if day <= route[-1]:
+			self.assertIn(day, route)
+		if day <= dates["any"][-1]:
+			self.assertIn(day, dates["any"])

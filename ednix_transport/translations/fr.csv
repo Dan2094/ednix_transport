@@ -688,3 +688,24 @@ Insufficient Balance Message,Message solde insuffisant
 Payment Not Confirmed Message,Message paiement non confirmé
 Favicon,Icône du site (favicon)
 Mobile Money,Mobile Money
+Window,Fenêtre
+Aisle,Couloir
+Seat {0} ({1}),Place {0} ({1})
+Free,Libre
+Free ({0}),Libre ({0})
+from {0},dès {0}
+Selected,Sélectionné
+Show seats,Afficher les sièges
+All seats,Tous les sièges
+Front seats,Places à l'avant
+Priority / reduced mobility,Prioritaire / PMR
+VIP / Premium,VIP / Premium
+Direction of travel,Sens de marche
+Your selection,Votre sélection
+Your selection ({0}),Votre sélection ({0})
+1 seat,1 place
+Confirm and continue,Confirmer et continuer
+Show cities,Afficher les villes
+Next: {0},Prochain : {0}
+No trip planned,Aucun départ prévu
+No matching city,Aucune ville trouvée

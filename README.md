@@ -504,10 +504,21 @@ motion get no animation.
 - **Phone**, **WhatsApp** and **Email**: when empty, the Transport Company's values are used.
 - **FAQ**: the questions you list replace the built-in answers. Rows can be limited to one language.
 
-**Search form.** Each field offers every city except the one chosen in the other field. When both
+**Search form.** Each city field opens a drop-down list (on phones, a tap opens it without the
+keyboard; on a computer you can also type to filter and use the arrow keys). Each list offers every
+city except the one chosen in the other field, and shows the next departure on that route. When both
 cities are chosen, the departure date jumps to the closest day with a trip that still has free
 seats, and the quick-date buttons under it show the next three such days (on any route until a
 route is chosen). "Today" and "Tomorrow" are used as labels when they are among them.
+
+**Seat selection.** The bus is drawn from above: driver and doors at the front, windows down both
+sides, the aisle in the middle. Seats are chairs with their number; taken seats show a person,
+chosen seats turn orange with a tick. Filters (all, window, aisle, front seats) dim the other seats,
+and hovering (or tapping) a seat shows its name, price and status. Seats of type *Special* get a
+wheelchair badge (priority / reduced mobility), *VIP* and *Premium* a star. When a seat layout does
+not mark window and aisle seats, the outer columns count as window seats and the seats next to the
+aisle as aisle seats. The summary lists "Your selection (N seats)" with each seat's position and
+price; on phones it is a bar at the bottom with the number of seats, the total and *Continue*.
 
 Online payment options follow Mobile Money Settings (MTN / Orange enabled directly or through SasPay), shown with the MTN MoMo and Orange Money logos. The seat hold time,
 payment deadline, maximum seats per booking and refund table come from the existing settings.
